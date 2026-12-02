@@ -1,5 +1,5 @@
 /** Roles Clerk stores in `publicMetadata.role`; the backend enforces them, the UI only hides. */
-export const USER_ROLES = ["planner", "sales", "management", "instructor", "trainer", "admin"] as const;
+export const USER_ROLES = ["planner", "sales", "management", "instructor", "admin"] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
 

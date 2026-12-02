@@ -42,7 +42,6 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   sales: "Sales",
   management: "Geschäftsleitung",
   instructor: "Ausbilder",
-  trainer: "Berufsbildner",
   admin: "Admin",
 };
 

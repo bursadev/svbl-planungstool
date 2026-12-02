@@ -23,7 +23,6 @@ export enum UserRole {
   Sales = 'sales',
   Management = 'management',
   Instructor = 'instructor',
-  Trainer = 'trainer',
   Admin = 'admin',
 }
 export const USER_ROLE_ENUM = 'user_role';

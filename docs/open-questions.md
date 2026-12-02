@@ -17,5 +17,5 @@ Or is a learner simply assigned to a school, and a school teaches in one languag
 Or is knowing the Lernende enough?
 
 - **Built today (2026-12-02):** both are gone: the tables `training_company` and `trainer`, their API, the pages under «Lernende → Lehrbetriebe», the Lehrbetrieb column and filter on the Lernende list, and the link from a user account to a Berufsbildner. The planning run never read them.
-- **Why it is open:** the requirements foresee Berufsbildner logging in to see or register their learners. The user role «Berufsbildner» still exists, but an account with that role can no longer be linked to a person or a company.
-- **If the answer is "yes":** bring back the two tables and the links `apprentice.training_company_id` / `apprentice.trainer_id` / `user.trainer_id`. OdAOrg delivers the company name per learner (2,944 companies in the last import), but no Berufsbildner.
+- **Why it is open:** the requirements foresee Berufsbildner logging in to see or register their learners. The user role «Berufsbildner» is removed as well, so there is no login for them.
+- **If the answer is "yes":** bring back the two tables and the links `apprentice.training_company_id` / `apprentice.trainer_id` / `user.trainer_id`, and the user role `trainer`. OdAOrg delivers the company name per learner (2,944 companies in the last import), but no Berufsbildner.
