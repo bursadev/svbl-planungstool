@@ -20,29 +20,20 @@ import {
 import { listCohorts } from "@/lib/api/curriculum";
 import { serverApiFetch } from "@/lib/api/server";
 import { listVocationalSchools } from "@/lib/api/vocational-schools";
-import { TRACK_LABELS } from "@/lib/labels";
-import { first, hasFilters, oneOf, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
+import { first, hasFilters, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Lernende" };
-
-/** A four-digit year from the URL, else undefined. */
-function yearParam(value: string | string[] | undefined): number | undefined {
-  const text = first(value);
-  return text && /^\d{4}$/.test(text) ? Number(text) : undefined;
-}
 
 const SORTABLE = ["name", "school", "cohort"] as const;
 
 /** Learners have a status, not an archive flag: finished and dropped are the «archived» scope. */
 const STATUS_LABELS = { active: "Aktiv", archived: "Abgeschlossen / abgebrochen", all: "Alle Status" };
 
-const TRACK_OPTIONS = Object.entries(TRACK_LABELS).map(([value, label]) => ({ value, label }));
-
 /**
- * `/lernende`: read-only, paged list with the filters in the URL (`?q=&schule=&klasse=&lehrjahr=
- * &lehrgang=&archiv=`). Lehrjahr (start year) and Lehrgang (EFZ / EBA) are independent; the Klasse filter
- * belongs to the chosen Berufsschule and only shows once one is chosen. Export only: the school export is the source, so no import and no bulk
- * actions. «Archiviert» are the finished and dropped Lernende.
+ * `/lernende`: paged list with the filters in the URL (`?q=&schule=&klasse=&jahrgang=&archiv=`). The
+ * Jahrgang is start year and Lehrgang in one («2025 EFZ»), as planning is organised. The Klasse filter
+ * belongs to the chosen Berufsschule and only shows once one is chosen. No import and no bulk actions:
+ * the school export is the source.
  */
 export default async function LernendePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
@@ -51,8 +42,7 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
     q: first(params.q),
     vocationalSchoolId: uuidParam(params.schule),
     schoolClassId: uuidParam(params.schule) ? uuidParam(params.klasse) : undefined,
-    startYear: yearParam(params.lehrjahr),
-    track: oneOf(params.lehrgang, ["efz", "eba"]),
+    cohortId: uuidParam(params.jahrgang),
     archive: list.archive,
   };
   const [page, schools, cohorts] = await Promise.all([
@@ -62,8 +52,10 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
   ]);
 
   const school = schools.find((candidate) => candidate.id === filters.vocationalSchoolId);
-  // Newest first; one entry per year even though EFZ and EBA are separate Jahrgänge.
-  const startYears = [...new Set(cohorts.map((cohort) => cohort.startYear))].sort((a, b) => b - a);
+  // Newest first, EFZ before EBA within a year.
+  const cohortOptions = [...cohorts]
+    .sort((a, b) => b.startYear - a.startYear || b.track.localeCompare(a.track))
+    .map((cohort) => ({ value: cohort.id, label: cohort.label }));
 
   return (
     <>
@@ -108,18 +100,11 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
             />
           ) : null}
           <UrlSelect
-            param="lehrjahr"
-            label="Lehrjahr"
-            allLabel="Alle Lehrjahre"
-            options={startYears.map((year) => ({ value: String(year), label: `Start ${year}` }))}
-            className="w-40"
-          />
-          <UrlSelect
-            param="lehrgang"
-            label="Lehrgang"
-            allLabel="Alle Lehrgänge"
-            options={TRACK_OPTIONS}
-            className="w-40"
+            param="jahrgang"
+            label="Jahrgang"
+            allLabel="Alle Jahrgänge"
+            options={cohortOptions}
+            className="w-44"
           />
           <ArchiveFilter label="Status" labels={STATUS_LABELS} className="w-60" />
           <ResetFilters />

@@ -5,11 +5,10 @@ import { SortableHead } from "@/components/data/sortable-head";
 import { StatusDot } from "@/components/data/status-dot";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { ApprenticeRow } from "@/lib/api/apprentices";
-import { TRACK_LABELS } from "@/lib/format";
 import { APPRENTICE_STATUS_LABELS } from "@/lib/labels";
 import { APPRENTICE_STATUS_TONES } from "./labels";
 
-const COLUMNS = 6;
+const COLUMNS = 5;
 
 const dash = <span className="text-muted-foreground">–</span>;
 
@@ -34,7 +33,6 @@ export function ApprenticesTable({ apprentices, sortable = false }: ApprenticesT
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           {head("name", "Name")}
-          <DataTableHead>Lehrgang</DataTableHead>
           {head("cohort", "Jahrgang")}
           {head("school", "Berufsschule")}
           <DataTableHead>Klasse</DataTableHead>
@@ -54,7 +52,6 @@ export function ApprenticesTable({ apprentices, sortable = false }: ApprenticesT
                     {apprentice.lastName}, {apprentice.firstName}
                   </Link>
                 </DataTableCell>
-                <DataTableCell>{TRACK_LABELS[apprentice.track]}</DataTableCell>
                 <DataTableCell>{apprentice.cohort.label}</DataTableCell>
                 <DataTableCell>
                   <span title={apprentice.vocationalSchool.name}>{apprentice.vocationalSchool.shortName}</span>

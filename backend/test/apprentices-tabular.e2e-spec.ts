@@ -19,6 +19,7 @@ describe('Apprentices CSV export and list (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
   let schoolId: string;
+  let cohortId: string;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -40,6 +41,7 @@ describe('Apprentices CSV export and list (e2e)', () => {
     const cohort = await ds
       .getRepository(Cohort)
       .save({ track: 'efz', startYear: 2084, label: 'E2E-BS-L 2084 EFZ' });
+    cohortId = cohort.id;
     const cls = await ds.getRepository(SchoolClass).save({
       vocationalSchoolId: school.id,
       code: 'E2E-BS-LK1',
@@ -134,16 +136,10 @@ describe('Apprentices CSV export and list (e2e)', () => {
     expect(names(efz.body)).toEqual(['Luc']);
     expect(efz.body[0].track).toBe('efz');
     const year = await api()
-      .get(
-        `/apprentices?vocationalSchoolId=${schoolId}&startYear=2084&archive=active`,
-      )
+      .get(`/apprentices?cohortId=${cohortId}&archive=active`)
       .set(asInstructor)
       .expect(200);
     expect(names(year.body).sort()).toEqual(['Anna', 'Luc', 'Zoë']);
-    await api()
-      .get(`/apprentices?vocationalSchoolId=${schoolId}&startYear=2085`)
-      .set(asInstructor)
-      .expect(200, []);
     const zoe = year.body.find(
       (a: { firstName: string }) => a.firstName === 'Zoë',
     );

@@ -59,9 +59,8 @@ export type ApprenticeFilters = ListPageParams & {
   vocationalSchoolId?: string;
   /** A class of that school. */
   schoolClassId?: string;
-  /** The year the Jahrgang started, across EFZ and EBA. */
-  startYear?: number;
-  track?: Track;
+  /** One Jahrgang: start year and Lehrgang together («2025 EFZ»). */
+  cohortId?: string;
 };
 
 export const APPRENTICES_PATH = "/apprentices";
