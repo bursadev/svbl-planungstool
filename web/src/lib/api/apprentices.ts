@@ -57,7 +57,10 @@ export type ApprenticeFilters = ListPageParams & {
   /** Matches first and last name, e-mail and class, ignoring accents. */
   q?: string;
   vocationalSchoolId?: string;
-  cohortId?: string;
+  /** A class of that school. */
+  schoolClassId?: string;
+  /** The year the Jahrgang started, across EFZ and EBA. */
+  startYear?: number;
   track?: Track;
 };
 

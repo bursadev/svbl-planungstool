@@ -27,6 +27,27 @@ type ComboboxProps = Omit<ComponentProps<typeof Button>, "value" | "onChange" | 
   clearLabel?: string;
 };
 
+/** Lower case without accents, so «zurich» finds «Zürich». */
+function normalize(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+/**
+ * Every typed word must occur in the option's label or keywords. Replaces cmdk's fuzzy scoring,
+ * which matches letters scattered across a long name and so barely narrows a list of schools.
+ */
+function matches(_value: string, search: string, keywords: string[] = []): number {
+  const haystack = normalize(keywords.join(" "));
+  return normalize(search)
+    .split(/\s+/)
+    .every((word) => haystack.includes(word))
+    ? 1
+    : 0;
+}
+
 /**
  * Select with a search field, for lists too long to scan (Berufsschulen, Klassen). Works inside
  * `FormControl`: the id and ARIA attributes it passes land on the trigger button.
@@ -66,22 +87,27 @@ export function Combobox({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-56 p-0">
-        <Command>
+        <Command filter={matches}>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup>
               {clearLabel ? (
-                <CommandItem value={clearLabel} data-checked={value === ""} onSelect={() => select("")}>
+                <CommandItem
+                  value={clearLabel}
+                  keywords={[clearLabel]}
+                  data-checked={value === ""}
+                  onSelect={() => select("")}
+                >
                   <span className="text-muted-foreground">{clearLabel}</span>
                 </CommandItem>
               ) : null}
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  // cmdk filters on `value`; the id keeps two options with the same label apart.
-                  value={`${option.label} ${option.value}`}
-                  keywords={option.keywords}
+                  // `value` only identifies the item (two options may share a label); the search reads the keywords.
+                  value={option.value}
+                  keywords={[option.label, ...(option.keywords ?? [])]}
                   data-checked={option.value === value}
                   onSelect={() => select(option.value)}
                 >

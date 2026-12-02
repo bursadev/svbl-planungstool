@@ -1,6 +1,8 @@
+import { Type } from 'class-transformer';
 import {
   IsEmail,
   IsEnum,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
@@ -26,6 +28,17 @@ export class ListApprenticesQuery extends ListPageQuery {
   @IsOptional()
   @IsUUID()
   cohortId?: string;
+
+  /** A class of the school; only meaningful together with its school. */
+  @IsOptional()
+  @IsUUID()
+  schoolClassId?: string;
+
+  /** The year the cohort started (Lehrjahr), across both tracks. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  startYear?: number;
 
   /** The track of the cohort. */
   @IsOptional()

@@ -7,6 +7,7 @@ export { SearchInput } from "./search-input";
 export { StatusDot, type StatusTone } from "./status-dot";
 export { UrlTabs, type UrlTab } from "./url-tabs";
 export * from "./url-select";
+export { UrlCombobox } from "./url-combobox";
 export * from "./checkbox-list";
 export * from "./number-input";
 export * from "./section-header";

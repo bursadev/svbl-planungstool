@@ -133,6 +133,25 @@ describe('Apprentices CSV export and list (e2e)', () => {
       .expect(200);
     expect(names(efz.body)).toEqual(['Luc']);
     expect(efz.body[0].track).toBe('efz');
+    const year = await api()
+      .get(
+        `/apprentices?vocationalSchoolId=${schoolId}&startYear=2084&archive=active`,
+      )
+      .set(asInstructor)
+      .expect(200);
+    expect(names(year.body).sort()).toEqual(['Anna', 'Luc', 'Zoë']);
+    await api()
+      .get(`/apprentices?vocationalSchoolId=${schoolId}&startYear=2085`)
+      .set(asInstructor)
+      .expect(200, []);
+    const zoe = year.body.find(
+      (a: { firstName: string }) => a.firstName === 'Zoë',
+    );
+    const inClass = await api()
+      .get(`/apprentices?schoolClassId=${zoe.schoolClass.id}`)
+      .set(asInstructor)
+      .expect(200);
+    expect(names(inClass.body)).toEqual(['Zoë']);
     const eba = await api()
       .get(`/apprentices?vocationalSchoolId=${schoolId}&track=eba`)
       .set(asInstructor)

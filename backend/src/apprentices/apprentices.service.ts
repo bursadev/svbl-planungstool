@@ -118,6 +118,16 @@ export class ApprenticesService {
     }
     if (query.cohortId)
       qb.andWhere('a.cohortId = :cohortId', { cohortId: query.cohortId });
+    if (query.schoolClassId) {
+      qb.andWhere('a.schoolClassId = :classId', {
+        classId: query.schoolClassId,
+      });
+    }
+    if (query.startYear) {
+      qb.andWhere('cohort.startYear = :startYear', {
+        startYear: query.startYear,
+      });
+    }
     if (query.track) {
       qb.andWhere('cohort.track = :track', { track: query.track });
     }
