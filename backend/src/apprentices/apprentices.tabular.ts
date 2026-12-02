@@ -4,8 +4,8 @@ import { enumOf, readOnly, text } from '../common/tabular.js';
 import { Apprentice } from './apprentice.entity.js';
 
 /**
- * CSV export of `/apprentices`. Export only: the school export is the source
- * of truth (Requirements §7), so there is no import and no bulk action. The
+ * CSV export of `/apprentices`. Export only: Lernende come from the school
+ * export or are entered one by one, so there is no CSV import and no bulk action. The
  * AHV number is left out on purpose (sensitive).
  */
 export const APPRENTICES_TABULAR: TabularSpec<Apprentice> = {

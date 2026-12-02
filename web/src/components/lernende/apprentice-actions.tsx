@@ -7,7 +7,13 @@ import type { Apprentice } from "@/lib/api/apprentices";
 import { ApprenticeDialog, type SchoolOption } from "./apprentice-dialog";
 
 /** «Bearbeiten» in the detail header; rendered for planners and admins only. */
-export function ApprenticeActions({ apprentice, schools }: { apprentice: Apprentice; schools: SchoolOption[] }) {
+export function ApprenticeActions({
+  apprentice,
+  schools,
+}: {
+  apprentice: Apprentice;
+  schools: SchoolOption[];
+}) {
   const [editing, setEditing] = useState(false);
 
   return (
@@ -16,7 +22,12 @@ export function ApprenticeActions({ apprentice, schools }: { apprentice: Apprent
         <PencilIcon data-icon="inline-start" />
         Bearbeiten
       </Button>
-      <ApprenticeDialog open={editing} onOpenChange={setEditing} apprentice={apprentice} schools={schools} />
+      <ApprenticeDialog
+        open={editing}
+        onOpenChange={setEditing}
+        apprentice={apprentice}
+        schools={schools}
+      />
     </>
   );
 }

@@ -29,6 +29,7 @@ import { uuidPipe } from '../common/uuid.pipe.js';
 import { ApprenticesService } from './apprentices.service.js';
 import { APPRENTICES_TABULAR } from './apprentices.tabular.js';
 import {
+  CreateApprenticeDto,
   ListApprenticesQuery,
   UpdateApprenticeDto,
 } from './dto/apprentice.dto.js';
@@ -231,7 +232,7 @@ export class ApprenticesController {
     return sendPage(res, await this.apprentices.list(query));
   }
 
-  // The school export is the source, so no create, delete, template, import or bulk.
+  // Most Lernende come from the school export: no delete, template, CSV import or bulk.
 
   /** All Lernende matching the list filters (no paging) as CSV, without the AHV number. */
   @Get('export.csv')
@@ -248,6 +249,13 @@ export class ApprenticesController {
   @Get(':id')
   get(@Param('id', uuidPipe) id: string, @CurrentUser() user: AuthUser) {
     return this.apprentices.get(id, user);
+  }
+
+  /** A Lernende/r entered by hand; the creation is the first history entry. */
+  @Post()
+  @Roles(...WRITE_ROLES)
+  create(@Body() dto: CreateApprenticeDto, @CurrentUser() user: AuthUser) {
+    return this.apprentices.create(dto, user);
   }
 
   /** Corrections of AHV number, e-mail, school and class. */

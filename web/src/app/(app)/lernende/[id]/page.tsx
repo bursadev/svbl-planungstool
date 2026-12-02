@@ -23,10 +23,14 @@ const loadApprentice = cache((id: string) => getApprentice(id, serverApiFetch));
 
 /** 404 for an unknown id, 400 for a malformed one: both are «Nicht gefunden» for the user. */
 function isMissing(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 404 || error.status === 400);
+  return (
+    error instanceof ApiError && (error.status === 404 || error.status === 400)
+  );
 }
 
-export async function generateMetadata({ params }: LernendePageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: LernendePageProps): Promise<Metadata> {
   const { id } = await params;
   try {
     const apprentice = await loadApprentice(id);
@@ -40,7 +44,9 @@ export async function generateMetadata({ params }: LernendePageProps): Promise<M
  * `/lernende/[id]`: the Stammdaten as facts under the header, then the tabs. Planners and admins
  * can correct AHV number, e-mail, school and class, and see those corrections under «Verlauf».
  */
-export default async function LernendeDetailPage({ params }: LernendePageProps) {
+export default async function LernendeDetailPage({
+  params,
+}: LernendePageProps) {
   const { id } = await params;
   const [apprentice, me] = await Promise.all([
     loadApprentice(id).catch((error: unknown) => {
@@ -54,7 +60,10 @@ export default async function LernendeDetailPage({ params }: LernendePageProps) 
   // The edit dialog and the history (it contains the AHV number) are for the roles that may write.
   const canEdit = me.role === "planner" || me.role === "admin";
   const [schools, history] = canEdit
-    ? await Promise.all([listVocationalSchools(undefined, serverApiFetch), getApprenticeHistory(id, serverApiFetch)])
+    ? await Promise.all([
+        listVocationalSchools(undefined, serverApiFetch),
+        getApprenticeHistory(id, serverApiFetch),
+      ])
     : [[], []];
   const schoolOptions = schools.map((school) => ({
     id: school.id,
@@ -81,7 +90,9 @@ export default async function LernendeDetailPage({ params }: LernendePageProps) 
       label: (
         <>
           Verlauf
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">{history.length}</span>
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+            {history.length}
+          </span>
         </>
       ),
       content: <ApprenticeHistory entries={history} />,
@@ -100,7 +111,14 @@ export default async function LernendeDetailPage({ params }: LernendePageProps) 
         </Link>
         <PageHeader
           title={`${apprentice.firstName} ${apprentice.lastName}`}
-          actions={canEdit ? <ApprenticeActions apprentice={apprentice} schools={schoolOptions} /> : null}
+          actions={
+            canEdit ? (
+              <ApprenticeActions
+                apprentice={apprentice}
+                schools={schoolOptions}
+              />
+            ) : null
+          }
         />
       </div>
 

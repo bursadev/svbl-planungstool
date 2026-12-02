@@ -1,6 +1,7 @@
 import {
   IsEmail,
   IsEnum,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -40,6 +41,38 @@ export class ListApprenticesQuery extends ListPageQuery {
 
 /** Swiss AHV number as printed on the insurance card: `756.1234.5678.97`. */
 export const AHV_NUMBER = /^756\.\d{4}\.\d{4}\.\d{2}$/;
+
+/**
+ * A Lernende/r entered by hand (most come from the school export). Name,
+ * Jahrgang and school are required; the class must belong to the school.
+ */
+export class CreateApprenticeDto {
+  @IsString()
+  @IsNotEmpty()
+  firstName: string;
+
+  @IsString()
+  @IsNotEmpty()
+  lastName: string;
+
+  @IsUUID()
+  cohortId: string;
+
+  @IsUUID()
+  vocationalSchoolId: string;
+
+  @IsOptional()
+  @IsUUID()
+  schoolClassId?: string | null;
+
+  @IsOptional()
+  @Matches(AHV_NUMBER)
+  ahvNumber?: string | null;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string | null;
+}
 
 /**
  * What a planner may correct on a Lernende/r. `null` clears the AHV number,

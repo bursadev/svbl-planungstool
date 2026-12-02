@@ -16,7 +16,9 @@ import {
 import type { Track } from '../database/enums.js';
 import { Apprentice } from './apprentice.entity.js';
 import { AuditService } from '../system/audit.service.js';
+import { Cohort } from '../curriculum/cohort.entity.js';
 import type {
+  CreateApprenticeDto,
   ListApprenticesQuery,
   UpdateApprenticeDto,
 } from './dto/apprentice.dto.js';
@@ -50,16 +52,29 @@ export interface ApprenticeChange {
   after: string | null;
 }
 
+/**
+ * How an entry came about: entered by hand, created by an import (actor null),
+ * or a later correction.
+ */
+export type ApprenticeHistoryKind = 'created' | 'imported' | 'updated';
+
 export interface ApprenticeHistoryEntry {
   id: string;
+  kind: ApprenticeHistoryKind;
   occurredAt: Date;
   actor: string | null;
   summary: string;
   changes: ApprenticeChange[];
 }
 
-/** The fields a planner may correct, as they are written to the audit entry and listed in the history. */
+/**
+ * The fields written to every audit entry of a Lernende/r and listed in the
+ * history: a creation lists the values it started with, a correction the
+ * fields that changed.
+ */
 const AUDITED_FIELDS = [
+  ['name', 'Name'],
+  ['cohort', 'Jahrgang'],
   ['ahvNumber', 'AHV-Nummer'],
   ['email', 'E-Mail'],
   ['vocationalSchool', 'Berufsschule'],
@@ -67,9 +82,10 @@ const AUDITED_FIELDS = [
 ] as const;
 
 /**
- * The school export is the source of truth (Requirements §7): no create and
- * no delete here. Planners may correct the AHV number, the e-mail, the school
- * and the class; every correction is audited.
+ * Most Lernende come from the school export (audit action `import`); planners
+ * can also enter one by hand (`create`) and correct the AHV number, the
+ * e-mail, the school and the class (`update`). No delete: a Lernende/r leaves
+ * through the status.
  */
 @Injectable()
 export class ApprenticesService {
@@ -80,6 +96,8 @@ export class ApprenticesService {
     private readonly schools: Repository<VocationalSchool>,
     @InjectRepository(SchoolClass)
     private readonly classes: Repository<SchoolClass>,
+    @InjectRepository(Cohort)
+    private readonly cohorts: Repository<Cohort>,
     private readonly audit: AuditService,
   ) {}
 
@@ -150,6 +168,50 @@ export class ApprenticesService {
     };
   }
 
+  /** Enters a Lernende/r by hand; the audit entry `create` is the first of its history. */
+  async create(
+    dto: CreateApprenticeDto,
+    actor: AuthUser,
+  ): Promise<ApprenticeDetail> {
+    const cohort = await this.cohorts.findOneBy({ id: dto.cohortId });
+    if (!cohort) throw new BadRequestException('Unbekannter Jahrgang.');
+    const school = await this.schools.findOneBy({ id: dto.vocationalSchoolId });
+    if (!school) throw new BadRequestException('Unbekannte Berufsschule.');
+    const cls = dto.schoolClassId
+      ? await this.classes.findOneBy({ id: dto.schoolClassId })
+      : null;
+    if (dto.schoolClassId && !cls) {
+      throw new BadRequestException('Unbekannte Klasse.');
+    }
+    if (cls && cls.vocationalSchoolId !== school.id) {
+      throw new BadRequestException(
+        'Die Klasse gehört nicht zu dieser Berufsschule.',
+      );
+    }
+
+    const a = await this.apprentices.save(
+      this.apprentices.create({
+        firstName: dto.firstName.trim(),
+        lastName: dto.lastName.trim(),
+        ahvNumber: dto.ahvNumber ?? null,
+        email: dto.email ?? null,
+        cohortId: cohort.id,
+        vocationalSchoolId: school.id,
+        schoolClassId: cls?.id ?? null,
+      }),
+    );
+    Object.assign(a, { cohort, vocationalSchool: school, schoolClass: cls });
+    await this.audit.record({
+      actorUserId: actor.dbUserId,
+      entityType: 'apprentice',
+      entityId: a.id,
+      action: 'create',
+      after: auditView(a),
+      summary: `hat Lernende/n «${a.firstName} ${a.lastName}» angelegt`,
+    });
+    return this.get(a.id, actor);
+  }
+
   /**
    * Corrects the AHV number, e-mail, school and class. The class must belong
    * to the (new) school; changing the school without naming a class clears it.
@@ -216,17 +278,25 @@ export class ApprenticesService {
       throw new NotFoundException('Lernende/r nicht gefunden.');
     }
     const entries = await this.audit.history('apprentice', id);
-    return entries.map((e) => ({
-      id: e.id,
-      occurredAt: e.occurredAt,
-      actor: e.actor,
-      summary: e.summary,
-      changes: AUDITED_FIELDS.map(([key, label]) => ({
+    return entries.map((e) => {
+      const kind = historyKind(e.action);
+      const changes = AUDITED_FIELDS.map(([key, label]) => ({
         label,
         before: text(e.before?.[key]),
         after: text(e.after?.[key]),
-      })).filter((c) => c.before !== c.after),
-    }));
+      }));
+      return {
+        id: e.id,
+        kind,
+        occurredAt: e.occurredAt,
+        actor: e.actor,
+        summary: e.summary,
+        // A creation lists what it started with, a correction what it changed.
+        changes: changes.filter((c) =>
+          kind === 'updated' ? c.before !== c.after : c.after !== null,
+        ),
+      };
+    });
   }
 
   private async load(id: string): Promise<Apprentice> {
@@ -239,9 +309,21 @@ export class ApprenticesService {
   }
 }
 
-/** The audited fields with school and class as the names a reader recognises. */
+function historyKind(action: string): ApprenticeHistoryKind {
+  if (action === 'create') return 'created';
+  if (action === 'import') return 'imported';
+  return 'updated';
+}
+
+/**
+ * The audited fields with Jahrgang, school and class as the names a reader
+ * recognises. The migration `ApprenticeImportHistory` writes the same shape in
+ * SQL for learners imported before the history existed.
+ */
 function auditView(a: Apprentice): Record<string, string | null> {
   return {
+    name: `${a.firstName} ${a.lastName}`,
+    cohort: a.cohort.label,
     ahvNumber: a.ahvNumber,
     email: a.email,
     vocationalSchool: a.vocationalSchool.shortName,

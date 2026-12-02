@@ -26,6 +26,17 @@ export type Apprentice = ApprenticeRow & {
   email: string | null;
 };
 
+/** `POST /apprentices`: a Lernende/r entered by hand; the class must belong to the school. */
+export type CreateApprentice = {
+  firstName: string;
+  lastName: string;
+  cohortId: string;
+  vocationalSchoolId: string;
+  schoolClassId?: string | null;
+  ahvNumber?: string | null;
+  email?: string | null;
+};
+
 /** `PATCH /apprentices/:id`: the fields a planner may correct; `null` clears a value. */
 export type UpdateApprentice = {
   ahvNumber?: string | null;
@@ -36,11 +47,17 @@ export type UpdateApprentice = {
 };
 
 /** One corrected field of a history entry, with the values as shown to the user. */
-export type ApprenticeChange = { label: string; before: string | null; after: string | null };
+export type ApprenticeChange = {
+  label: string;
+  before: string | null;
+  after: string | null;
+};
 
 /** One entry of `GET /apprentices/:id/history`, newest first. */
 export type ApprenticeHistoryEntry = {
   id: string;
+  /** Entered by hand, created by an import, or a later correction. */
+  kind: "created" | "imported" | "updated";
   /** ISO timestamp. */
   occurredAt: string;
   /** Display name of the user; `null` for system jobs and deleted users. */
@@ -66,7 +83,9 @@ export type ApprenticeFilters = ListPageParams & {
 export const APPRENTICES_PATH = "/apprentices";
 
 /** The filters as API query parameters (also for «Gefilterte Ansicht exportieren»). */
-export function apprenticeQuery(filters: ApprenticeFilters = {}): Record<string, string | number | undefined> {
+export function apprenticeQuery(
+  filters: ApprenticeFilters = {},
+): Record<string, string | number | undefined> {
   return { ...filters };
 }
 
@@ -78,7 +97,9 @@ export function listApprentices(
   filters: ApprenticeFilters = {},
   fetcher: ApiFetcher = apiFetch,
 ): Promise<ApprenticeRow[]> {
-  return fetcher<ApprenticeRow[]>(withQuery(APPRENTICES_PATH, apprenticeQuery(filters)));
+  return fetcher<ApprenticeRow[]>(
+    withQuery(APPRENTICES_PATH, apprenticeQuery(filters)),
+  );
 }
 
 /** One page of Lernende with the total number of matches. */
@@ -86,14 +107,27 @@ export function listApprenticesPage(
   filters: ApprenticeFilters,
   fetcher: ApiFetcher = apiFetch,
 ): Promise<Page<ApprenticeRow>> {
-  return fetchPage<ApprenticeRow>(withQuery(APPRENTICES_PATH, apprenticeQuery(filters)), fetcher);
+  return fetchPage<ApprenticeRow>(
+    withQuery(APPRENTICES_PATH, apprenticeQuery(filters)),
+    fetcher,
+  );
 }
 
 /** One Lernende/r with all Stammdaten; throws `ApiError` 404 when the id does not exist. */
-export function getApprentice(id: string, fetcher: ApiFetcher = apiFetch): Promise<Apprentice> {
+export function getApprentice(
+  id: string,
+  fetcher: ApiFetcher = apiFetch,
+): Promise<Apprentice> {
   return fetcher<Apprentice>(`/apprentices/${encodeURIComponent(id)}`);
 }
 
+/** Planner and admin only: enters a Lernende/r by hand; the creation starts its history. */
+export function createApprentice(
+  dto: CreateApprentice,
+  fetcher: ApiFetcher = apiFetch,
+): Promise<Apprentice> {
+  return fetcher<Apprentice>(APPRENTICES_PATH, { method: "POST", body: dto });
+}
 
 /** Planner and admin only: corrects AHV number, e-mail, school and class; the change is audited. */
 export function updateApprentice(
@@ -101,10 +135,18 @@ export function updateApprentice(
   dto: UpdateApprentice,
   fetcher: ApiFetcher = apiFetch,
 ): Promise<Apprentice> {
-  return fetcher<Apprentice>(`/apprentices/${encodeURIComponent(id)}`, { method: "PATCH", body: dto });
+  return fetcher<Apprentice>(`/apprentices/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: dto,
+  });
 }
 
 /** Planner and admin only: the audited corrections of one Lernende/r, newest first. */
-export function getApprenticeHistory(id: string, fetcher: ApiFetcher = apiFetch): Promise<ApprenticeHistoryEntry[]> {
-  return fetcher<ApprenticeHistoryEntry[]>(`/apprentices/${encodeURIComponent(id)}/history`);
+export function getApprenticeHistory(
+  id: string,
+  fetcher: ApiFetcher = apiFetch,
+): Promise<ApprenticeHistoryEntry[]> {
+  return fetcher<ApprenticeHistoryEntry[]>(
+    `/apprentices/${encodeURIComponent(id)}/history`,
+  );
 }

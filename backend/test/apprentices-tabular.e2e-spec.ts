@@ -320,4 +320,63 @@ describe('Apprentices CSV export and list (e2e)', () => {
       ],
     });
   });
+
+  it('lets planners create a Lernende/r and starts its history with the creation', async () => {
+    const zoe = (
+      await api()
+        .get(`/apprentices?vocationalSchoolId=${schoolId}&q=zoe`)
+        .set(asPlanner)
+        .expect(200)
+    ).body[0];
+    const base = {
+      firstName: 'Nina',
+      lastName: 'E2E-BS-L Neu',
+      cohortId,
+      vocationalSchoolId: schoolId,
+    };
+    await api().post('/apprentices').set(asInstructor).send(base).expect(403);
+    const missing = await api()
+      .post('/apprentices')
+      .set(asPlanner)
+      .send({ ...base, firstName: '', cohortId: undefined })
+      .expect(400);
+    expect(missing.body.errors.map((e: { field: string }) => e.field)).toEqual(
+      expect.arrayContaining(['firstName', 'cohortId']),
+    );
+
+    const created = await api()
+      .post('/apprentices')
+      .set(asPlanner)
+      .send({
+        ...base,
+        email: 'nina@example.ch',
+        schoolClassId: zoe.schoolClass.id,
+      })
+      .expect(201);
+    expect(created.body).toMatchObject({
+      firstName: 'Nina',
+      status: 'active',
+      track: 'efz',
+      email: 'nina@example.ch',
+      schoolClass: { code: 'E2E-BS-LK1' },
+    });
+
+    const history = await api()
+      .get(`/apprentices/${created.body.id}/history`)
+      .set(asPlanner)
+      .expect(200);
+    expect(history.body).toEqual([
+      expect.objectContaining({
+        kind: 'created',
+        summary: 'hat Lernende/n «Nina E2E-BS-L Neu» angelegt',
+        changes: [
+          { label: 'Name', before: null, after: 'Nina E2E-BS-L Neu' },
+          { label: 'Jahrgang', before: null, after: 'E2E-BS-L 2084 EFZ' },
+          { label: 'E-Mail', before: null, after: 'nina@example.ch' },
+          { label: 'Berufsschule', before: null, after: 'E2E-BS-LS' },
+          { label: 'Klasse', before: null, after: 'E2E-BS-LK1' },
+        ],
+      }),
+    ]);
+  });
 });

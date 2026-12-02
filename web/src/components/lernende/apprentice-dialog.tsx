@@ -7,9 +7,29 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Combobox, FormDialog, applyApiErrors } from "@/components/form";
-import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { updateApprentice, type Apprentice, type UpdateApprentice } from "@/lib/api/apprentices";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  createApprentice,
+  updateApprentice,
+  type Apprentice,
+  type CreateApprentice,
+  type UpdateApprentice,
+} from "@/lib/api/apprentices";
 
 /** What the pickers need of a Berufsschule; the page trims `VocationalSchool` to this. */
 export type SchoolOption = {
@@ -19,51 +39,100 @@ export type SchoolOption = {
   classes: { id: string; code: string }[];
 };
 
-/** Mirrors `UpdateApprenticeDto`: AHV number and e-mail optional but well-formed, the school required. */
+/** A Jahrgang to pick when creating: «2025 EFZ». */
+export type CohortOption = { id: string; label: string };
+
+/**
+ * Mirrors `CreateApprenticeDto` / `UpdateApprenticeDto`: name, Jahrgang and school required, AHV
+ * number and e-mail optional but well-formed. When editing, name and Jahrgang are not shown and
+ * keep the apprentice's values.
+ */
 const schema = z.object({
+  firstName: z.string().trim().min(1, "Pflichtfeld."),
+  lastName: z.string().trim().min(1, "Pflichtfeld."),
+  cohortId: z.string().min(1, "Pflichtfeld."),
   ahvNumber: z
     .string()
     .trim()
-    .refine((value) => value === "" || /^756\.\d{4}\.\d{4}\.\d{2}$/.test(value), "Format: 756.1234.5678.97"),
+    .refine(
+      (value) => value === "" || /^756\.\d{4}\.\d{4}\.\d{2}$/.test(value),
+      "Format: 756.1234.5678.97",
+    ),
   email: z
     .string()
     .trim()
-    .refine((value) => value === "" || z.email().safeParse(value).success, "Ungültige E-Mail-Adresse."),
+    .refine(
+      (value) => value === "" || z.email().safeParse(value).success,
+      "Ungültige E-Mail-Adresse.",
+    ),
   vocationalSchoolId: z.string().min(1, "Pflichtfeld."),
   schoolClassId: z.string(),
 });
 
 type FormValues = z.infer<typeof schema>;
 
-function toFormValues(apprentice: Apprentice): FormValues {
+function toFormValues(apprentice?: Apprentice): FormValues {
   return {
-    ahvNumber: apprentice.ahvNumber ?? "",
-    email: apprentice.email ?? "",
-    vocationalSchoolId: apprentice.vocationalSchool.id,
-    schoolClassId: apprentice.schoolClass?.id ?? "",
+    firstName: apprentice?.firstName ?? "",
+    lastName: apprentice?.lastName ?? "",
+    cohortId: apprentice?.cohort.id ?? "",
+    ahvNumber: apprentice?.ahvNumber ?? "",
+    email: apprentice?.email ?? "",
+    vocationalSchoolId: apprentice?.vocationalSchool.id ?? "",
+    schoolClassId: apprentice?.schoolClass?.id ?? "",
+  };
+}
+
+function toCreateDto(values: FormValues): CreateApprentice {
+  return {
+    firstName: values.firstName,
+    lastName: values.lastName,
+    cohortId: values.cohortId,
+    vocationalSchoolId: values.vocationalSchoolId,
+    schoolClassId: values.schoolClassId || null,
+    ahvNumber: values.ahvNumber || null,
+    email: values.email || null,
   };
 }
 
 /** Only what changed goes to the API, so the history lists exactly the corrected fields. */
-function toDto(values: FormValues, initial: FormValues): UpdateApprentice {
+function toUpdateDto(
+  values: FormValues,
+  initial: FormValues,
+): UpdateApprentice {
   const dto: UpdateApprentice = {};
-  if (values.ahvNumber !== initial.ahvNumber) dto.ahvNumber = values.ahvNumber || null;
+  if (values.ahvNumber !== initial.ahvNumber)
+    dto.ahvNumber = values.ahvNumber || null;
   if (values.email !== initial.email) dto.email = values.email || null;
-  const schoolChanged = values.vocationalSchoolId !== initial.vocationalSchoolId;
+  const schoolChanged =
+    values.vocationalSchoolId !== initial.vocationalSchoolId;
   if (schoolChanged) dto.vocationalSchoolId = values.vocationalSchoolId;
-  if (schoolChanged || values.schoolClassId !== initial.schoolClassId) dto.schoolClassId = values.schoolClassId || null;
+  if (schoolChanged || values.schoolClassId !== initial.schoolClassId)
+    dto.schoolClassId = values.schoolClassId || null;
   return dto;
 }
 
 type ApprenticeDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  apprentice: Apprentice;
+  /** Present for «Lernende/n bearbeiten», absent for «Lernende/n erfassen». */
+  apprentice?: Apprentice;
   schools: SchoolOption[];
+  /** The Jahrgänge to pick from; only used when creating. */
+  cohorts?: CohortOption[];
 };
 
-/** «Lernende/n bearbeiten»: AHV number, e-mail, Berufsschule and the Klasse of that school. */
-export function ApprenticeDialog({ open, onOpenChange, apprentice, schools }: ApprenticeDialogProps) {
+/**
+ * Create and edit share this dialog. Creating asks for name and Jahrgang as well and then opens
+ * the new Lernende/r; editing corrects AHV number, e-mail, Berufsschule and Klasse.
+ */
+export function ApprenticeDialog({
+  open,
+  onOpenChange,
+  apprentice,
+  schools,
+  cohorts = [],
+}: ApprenticeDialogProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -74,20 +143,29 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools }: Ap
     if (open) form.reset(toFormValues(apprentice));
   }, [open, apprentice, form]);
 
-  const schoolId = useWatch({ control: form.control, name: "vocationalSchoolId" });
-  const classes = schools.find((school) => school.id === schoolId)?.classes ?? [];
+  const schoolId = useWatch({
+    control: form.control,
+    name: "vocationalSchoolId",
+  });
+  const classes =
+    schools.find((school) => school.id === schoolId)?.classes ?? [];
 
   async function onSubmit(values: FormValues) {
-    const dto = toDto(values, toFormValues(apprentice));
-    if (Object.keys(dto).length === 0) {
-      onOpenChange(false);
-      return;
-    }
     try {
-      await updateApprentice(apprentice.id, dto);
-      toast.success("Lernende/r gespeichert");
+      if (!apprentice) {
+        const created = await createApprentice(toCreateDto(values));
+        toast.success("Lernende/r erfasst");
+        onOpenChange(false);
+        router.push(`/lernende/${created.id}`);
+        return;
+      }
+      const dto = toUpdateDto(values, toFormValues(apprentice));
+      if (Object.keys(dto).length > 0) {
+        await updateApprentice(apprentice.id, dto);
+        toast.success("Lernende/r gespeichert");
+        router.refresh();
+      }
       onOpenChange(false);
-      router.refresh();
     } catch (error) {
       applyApiErrors(form, error);
     }
@@ -95,13 +173,74 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools }: Ap
 
   return (
     <FormDialog
-      title="Lernende/n bearbeiten"
-      description={`${apprentice.firstName} ${apprentice.lastName}. Name, Jahrgang und Status kommen aus dem Export der Berufsschule.`}
+      title={apprentice ? "Lernende/n bearbeiten" : "Lernende/n erfassen"}
+      description={
+        apprentice
+          ? `${apprentice.firstName} ${apprentice.lastName} · ${apprentice.cohort.label}`
+          : "Für Lernende, die nicht über den Export der Berufsschule kommen."
+      }
+      submitLabel={apprentice ? "Speichern" : "Erfassen"}
       open={open}
       onOpenChange={onOpenChange}
       form={form}
       onSubmit={onSubmit}
     >
+      {apprentice ? null : (
+        <>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="firstName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Vorname</FormLabel>
+                  <FormControl>
+                    <Input {...field} autoComplete="off" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="lastName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nachname</FormLabel>
+                  <FormControl>
+                    <Input {...field} autoComplete="off" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <FormField
+            control={form.control}
+            name="cohortId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Jahrgang</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Jahrgang wählen" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {cohorts.map((cohort) => (
+                      <SelectItem key={cohort.id} value={cohort.id}>
+                        {cohort.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </>
+      )}
       <FormField
         control={form.control}
         name="ahvNumber"
@@ -109,9 +248,17 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools }: Ap
           <FormItem>
             <FormLabel>AHV-Nummer</FormLabel>
             <FormControl>
-              <Input {...field} inputMode="numeric" autoComplete="off" placeholder="756.1234.5678.97" className="font-mono" />
+              <Input
+                {...field}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="756.1234.5678.97"
+                className="font-mono"
+              />
             </FormControl>
-            <FormDescription>13 Ziffern mit Punkten, wie auf der Versichertenkarte.</FormDescription>
+            <FormDescription>
+              13 Ziffern mit Punkten, wie auf der Versichertenkarte.
+            </FormDescription>
             <FormMessage />
           </FormItem>
         )}
@@ -143,7 +290,8 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools }: Ap
                 onChange={(next) => {
                   field.onChange(next);
                   // A class belongs to one school: a new school starts without one.
-                  if (next !== field.value) form.setValue("schoolClassId", "", { shouldDirty: true });
+                  if (next !== field.value)
+                    form.setValue("schoolClassId", "", { shouldDirty: true });
                 }}
                 options={schools.map((school) => ({
                   value: school.id,
@@ -169,7 +317,10 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools }: Ap
               <Combobox
                 value={field.value}
                 onChange={field.onChange}
-                options={classes.map((cls) => ({ value: cls.id, label: cls.code }))}
+                options={classes.map((cls) => ({
+                  value: cls.id,
+                  label: cls.code,
+                }))}
                 placeholder="Klasse wählen"
                 searchPlaceholder="Klasse suchen"
                 emptyText="Diese Berufsschule hat keine passende Klasse."

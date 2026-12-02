@@ -41,6 +41,10 @@ describe('Schools and apprentices (e2e)', () => {
 
   async function cleanup(): Promise<void> {
     await ds.query(`DELETE FROM "apprentice" WHERE last_name LIKE 'E2ES%'`);
+    // Classes first: a run that failed midway leaves some behind.
+    await ds.query(
+      `DELETE FROM "school_class" WHERE vocational_school_id IN (SELECT id FROM "vocational_school" WHERE short_name LIKE 'E2ES%')`,
+    );
     await ds.query(
       `DELETE FROM "vocational_school" WHERE short_name LIKE 'E2ES%'`,
     );
@@ -160,7 +164,8 @@ describe('Schools and apprentices (e2e)', () => {
         track: 'efz',
       }),
     ]);
-    await api().post('/apprentices').set(asPlanner).send({}).expect(404);
+    // Manual creation validates its input (covered in apprentices-tabular).
+    await api().post('/apprentices').set(asPlanner).send({}).expect(400);
 
     const asPlannerDetail = await api()
       .get(`/apprentices/${apprentice.id}`)

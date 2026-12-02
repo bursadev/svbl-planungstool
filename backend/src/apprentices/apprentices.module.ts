@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { Cohort } from '../curriculum/cohort.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { SystemModule } from '../system/system.module.js';
 import { Apprentice } from './apprentice.entity.js';
@@ -30,6 +31,7 @@ import { VocationalSchool } from './vocational-school.entity.js';
       Attendance,
       // Read-only here: reference validation.
       Location,
+      Cohort,
     ]),
     SystemModule,
   ],
