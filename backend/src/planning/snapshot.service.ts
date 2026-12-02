@@ -297,16 +297,19 @@ export class SnapshotService {
       blockedWeekdays: blockedOf(k.id),
     }));
 
+    // Track and language are not stored per apprentice: the cohort has one
+    // track, the school one teaching language.
+    const trackOfCohort = new Map(cohorts.map((c) => [c.id, c.track]));
+    const languageOfSchool = new Map(schools.map((s) => [s.id, s.language]));
     const snapshotApprentices: SnapshotApprentice[] = apprentices.map((a) => ({
       id: a.id,
       firstName: a.firstName,
       lastName: a.lastName,
       cohortId: a.cohortId,
-      track: a.track,
-      language: a.language,
+      track: trackOfCohort.get(a.cohortId)!,
+      language: languageOfSchool.get(a.vocationalSchoolId)!,
       schoolId: a.vocationalSchoolId,
       schoolClassId: a.schoolClassId,
-      trainingCompanyId: a.trainingCompanyId,
       status: a.status,
       coveredCourseTypeIds: (coveredOf.get(a.id) ?? []).map(
         (x) => x.course_type_id,

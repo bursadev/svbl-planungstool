@@ -134,9 +134,6 @@ describe('Schools and apprentices (e2e)', () => {
     const apprentice = await ds.getRepository(Apprentice).save({
       firstName: 'Lea',
       lastName: 'E2ES Lernende',
-      birthDate: '2064-05-01',
-      language: 'de',
-      track: 'efz',
       cohortId,
       vocationalSchoolId: schoolId,
       schoolClassId: cls.body.id,
@@ -160,7 +157,7 @@ describe('Schools and apprentices (e2e)', () => {
         lastName: 'E2ES Lernende',
         cohort: { id: cohortId, label: 'E2ES 2080 EFZ' },
         schoolClass: { id: cls.body.id, code: 'LOG80a' },
-        trainingCompany: null,
+        track: 'efz',
       }),
     ]);
     await api().post('/apprentices').set(asPlanner).send({}).expect(404);

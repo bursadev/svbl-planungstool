@@ -15,11 +15,10 @@ type UsersTableProps = {
   /** True for admins: shows the edit action; everyone else only reads. */
   canEdit: boolean;
   instructors: PersonOption[];
-  trainers: PersonOption[];
 };
 
 /** The `/benutzer` list: the Clerk mirror with role, links and status. */
-export function UsersTable({ users, canEdit, instructors, trainers }: UsersTableProps) {
+export function UsersTable({ users, canEdit, instructors }: UsersTableProps) {
   const columns = canEdit ? 6 : 5;
   // The dialog keeps its last target while closing, so the title does not flip mid-animation.
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -61,20 +60,10 @@ export function UsersTable({ users, canEdit, instructors, trainers }: UsersTable
                   <Badge variant="outline">{ROLE_LABELS[user.role]}</Badge>
                 </DataTableCell>
                 <DataTableCell className="max-w-xs">
-                  {user.instructor || user.trainer ? (
-                    <>
-                      {user.instructor ? (
-                        <Link href={`/ausbilder/${user.instructor.id}`} className="block truncate hover:underline">
-                          {user.instructor.firstName} {user.instructor.lastName}
-                        </Link>
-                      ) : null}
-                      {user.trainer ? (
-                        <span className="block truncate">
-                          {user.trainer.firstName} {user.trainer.lastName}
-                          <span className="text-xs text-muted-foreground"> · Berufsbildner</span>
-                        </span>
-                      ) : null}
-                    </>
+                  {user.instructor ? (
+                    <Link href={`/ausbilder/${user.instructor.id}`} className="block truncate hover:underline">
+                      {user.instructor.firstName} {user.instructor.lastName}
+                    </Link>
                   ) : (
                     <span className="text-muted-foreground">–</span>
                   )}
@@ -104,7 +93,6 @@ export function UsersTable({ users, canEdit, instructors, trainers }: UsersTable
           onOpenChange={setDialogOpen}
           user={editTarget}
           instructors={instructors}
-          trainers={trainers}
         />
       ) : null}
     </>

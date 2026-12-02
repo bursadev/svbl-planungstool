@@ -18,7 +18,6 @@ const NONE = "none";
 const schema = z.object({
   active: z.boolean(),
   instructorId: z.string(),
-  trainerId: z.string(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -27,7 +26,6 @@ function toFormValues(user: UserRow): FormValues {
   return {
     active: user.status === "active",
     instructorId: user.instructor?.id ?? NONE,
-    trainerId: user.trainer?.id ?? NONE,
   };
 }
 
@@ -35,7 +33,6 @@ function toDto(values: FormValues): UpdateUser {
   return {
     status: values.active ? "active" : "disabled",
     instructorId: values.instructorId === NONE ? null : values.instructorId,
-    trainerId: values.trainerId === NONE ? null : values.trainerId,
   };
 }
 
@@ -47,12 +44,10 @@ type UserDialogProps = {
   user: UserRow;
   /** Options of the «Ausbilder» link picker. */
   instructors: PersonOption[];
-  /** Options of the «Berufsbildner» link picker. */
-  trainers: PersonOption[];
 };
 
-/** Admin only: status and the links of an account; roles are managed in Clerk. */
-export function UserDialog({ open, onOpenChange, user, instructors, trainers }: UserDialogProps) {
+/** Admin only: status and the link of an account; roles are managed in Clerk. */
+export function UserDialog({ open, onOpenChange, user, instructors }: UserDialogProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -98,32 +93,6 @@ export function UserDialog({ open, onOpenChange, user, instructors, trainers }: 
               <SelectContent>
                 <SelectItem value={NONE}>Keine Verknüpfung</SelectItem>
                 {instructors.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="trainerId"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Verknüpfter Berufsbildner</FormLabel>
-            <Select value={field.value} onValueChange={field.onChange}>
-              <FormControl>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                <SelectItem value={NONE}>Keine Verknüpfung</SelectItem>
-                {trainers.map((option) => (
                   <SelectItem key={option.id} value={option.id}>
                     {option.label}
                   </SelectItem>

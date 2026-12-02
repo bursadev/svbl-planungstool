@@ -94,7 +94,6 @@ export function buildSnapshot(
     language,
     schoolId,
     schoolClassId,
-    trainingCompanyId: null,
     status: ApprenticeStatus.Active,
     coveredCourseTypeIds: id === 'a01' ? ['UK-1'] : [],
   });

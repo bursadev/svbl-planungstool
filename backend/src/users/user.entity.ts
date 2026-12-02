@@ -1,5 +1,4 @@
 import { Column, Entity, JoinColumn, ManyToOne, type Relation } from 'typeorm';
-import { Trainer } from '../apprentices/trainer.entity.js';
 import { BaseEntity } from '../database/base.entity.js';
 import {
   LANGUAGE_ENUM,
@@ -13,7 +12,7 @@ import { Instructor } from '../instructors/instructor.entity.js';
 
 /**
  * Benutzer: mirror of the Clerk account (ADR-0003), created by webhook or on
- * first login; carries the links to instructor and trainer.
+ * first login; carries the link to the instructor.
  */
 @Entity()
 export class User extends BaseEntity {
@@ -56,11 +55,4 @@ export class User extends BaseEntity {
   @ManyToOne(() => Instructor, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'instructor_id' })
   instructor: Relation<Instructor> | null;
-
-  @Column({ type: 'uuid', nullable: true, unique: true })
-  trainerId: string | null;
-
-  @ManyToOne(() => Trainer, { nullable: true, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'trainer_id' })
-  trainer: Relation<Trainer> | null;
 }

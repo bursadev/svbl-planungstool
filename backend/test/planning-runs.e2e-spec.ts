@@ -107,9 +107,6 @@ describe('Planning runs (e2e)', () => {
       apprentices.save({
         firstName,
         lastName: 'E2ER Lernende',
-        birthDate: '2070-01-01',
-        language: 'de',
-        track: 'eba',
         cohortId: ids.cohort,
         vocationalSchoolId: ids.school,
         schoolClassId,

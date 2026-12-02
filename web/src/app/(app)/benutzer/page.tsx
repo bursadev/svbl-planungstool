@@ -5,14 +5,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { listInstructors } from "@/lib/api/instructors";
 import { getMe } from "@/lib/api/me";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
-import { listTrainers } from "@/lib/api/training-companies";
 import { listUsers } from "@/lib/api/users";
 
 export const metadata: Metadata = { title: "Benutzer" };
 
 /**
  * `/benutzer`: the Clerk mirror (ADR-0003). Planners read, admins additionally set status and the
- * links to Ausbilder / Berufsbildner; roles and invitations are managed in Clerk itself.
+ * link to an Ausbilder; roles and invitations are managed in Clerk itself.
  */
 export default async function BenutzerPage() {
   const [me, users] = await Promise.all([
@@ -37,13 +36,8 @@ export default async function BenutzerPage() {
   }
 
   const canEdit = me.role === "admin";
-  // The link pickers are only needed for admins; everyone else gets a read-only table.
-  const [instructors, trainers] = canEdit
-    ? await Promise.all([
-        listInstructors({}, serverApiFetch).catch(() => []),
-        listTrainers(undefined, serverApiFetch).catch(() => []),
-      ])
-    : [[], []];
+  // The link picker is only needed for admins; everyone else gets a read-only table.
+  const instructors = canEdit ? await listInstructors({}, serverApiFetch).catch(() => []) : [];
 
   return (
     <>
@@ -51,7 +45,7 @@ export default async function BenutzerPage() {
         <PageHeader title="Benutzer" />
         <p className="text-sm text-muted-foreground">
           Konten, Rollen und Einladungen werden in Clerk verwaltet; hier stehen Status und die Verknüpfung zu
-          Ausbildern und Berufsbildnern.
+          Ausbildern.
         </p>
       </div>
       <UsersTable
@@ -60,10 +54,6 @@ export default async function BenutzerPage() {
         instructors={instructors.map((instructor) => ({
           id: instructor.id,
           label: `${instructor.lastName} ${instructor.firstName}`,
-        }))}
-        trainers={trainers.map((trainer) => ({
-          id: trainer.id,
-          label: `${trainer.lastName} ${trainer.firstName} (${trainer.trainingCompany.name})`,
         }))}
       />
     </>

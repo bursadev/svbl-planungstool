@@ -53,7 +53,6 @@ function columnLabel(column: string): string {
     location_id: 'Der Standort',
     weekday: 'Der Wochentag',
     instructor_id: 'Der Ausbilder',
-    trainer_id: 'Der Berufsbildner',
   };
   return labels[column] ?? 'Der Wert';
 }

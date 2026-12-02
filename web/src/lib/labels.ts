@@ -1,4 +1,4 @@
-import type { ApprenticeStatus, Gender } from "./api/apprentices";
+import type { ApprenticeStatus } from "./api/apprentices";
 import type { CourseKind, WeekdayRule } from "./api/course-types";
 import type { DeviceCategory } from "./api/device-types";
 import type { DeviceMobility, DeviceStatus } from "./api/devices";
@@ -114,8 +114,3 @@ export const APPRENTICE_STATUS_LABELS: Record<ApprenticeStatus, string> = {
   dropped: "abgebrochen",
 };
 
-export const GENDER_LABELS: Record<Gender, string> = {
-  m: "männlich",
-  f: "weiblich",
-  other: "divers",
-};

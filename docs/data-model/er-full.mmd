@@ -1,6 +1,5 @@
 erDiagram
   USER |o--o| INSTRUCTOR : "logs in as"
-  USER |o--o| TRAINER : "logs in as"
 
   CUSTOMER ||--o{ LOCATION : "has on-site"
   LOCATION ||--o{ ROOM : has
@@ -54,13 +53,9 @@ erDiagram
   VOCATIONAL_SCHOOL ||--o{ SCHOOL_HOLIDAY : has
   VOCATIONAL_SCHOOL ||--o{ SCHOOL_CLASS : has
   SCHOOL_CLASS ||--o{ SCHOOL_CLASS_DAY : "meets on"
-  TRAINING_COMPANY ||--o{ TRAINER : employs
-  TRAINING_COMPANY |o--o{ APPRENTICE : employs
-  TRAINER |o--o{ APPRENTICE : "responsible for"
   VOCATIONAL_SCHOOL ||--o{ APPRENTICE : sends
   SCHOOL_CLASS |o--o{ APPRENTICE : groups
   COHORT ||--o{ APPRENTICE : groups
-  IMPORT_BATCH |o--o{ APPRENTICE : sourced
   CUSTOMER |o--o{ PARTICIPANT : sends
 
   COURSE ||--o{ ENROLLMENT : has

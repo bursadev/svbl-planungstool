@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Trainer } from '../apprentices/trainer.entity.js';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import { UserStatus, type UserRole } from '../database/enums.js';
 import { Instructor } from '../instructors/instructor.entity.js';
@@ -23,7 +22,6 @@ export interface UserView {
   status: User['status'];
   lastLoginAt: Date | null;
   instructor: { id: string; firstName: string; lastName: string } | null;
-  trainer: { id: string; firstName: string; lastName: string } | null;
 }
 
 /** What the auth layer knows about the signed-in person. */
@@ -39,7 +37,7 @@ const TOUCH_INTERVAL_MS = 10 * 60_000;
 
 /**
  * Mirrors Clerk accounts into the `user` table (ADR-0003): the row carries
- * the links to instructor/trainer and is what audit entries point to.
+ * the link to the instructor and is what audit entries point to.
  */
 @Injectable()
 export class UsersService {
@@ -52,8 +50,6 @@ export class UsersService {
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Instructor)
     private readonly instructors: Repository<Instructor>,
-    @InjectRepository(Trainer)
-    private readonly trainers: Repository<Trainer>,
     private readonly audit: AuditService,
   ) {}
 
@@ -98,7 +94,7 @@ export class UsersService {
 
   async list(): Promise<UserView[]> {
     const users = await this.users.find({
-      relations: { instructor: true, trainer: true },
+      relations: { instructor: true },
       order: { displayName: 'ASC' },
     });
     return users.map(toView);
@@ -113,16 +109,15 @@ export class UsersService {
     // link column when TypeORM persists the row.
     const user = await this.users.findOneBy({ id });
     if (!user) throw new NotFoundException('Benutzer nicht gefunden.');
-    if (dto.instructorId && !(await this.instructors.existsBy({ id: dto.instructorId }))) {
+    if (
+      dto.instructorId &&
+      !(await this.instructors.existsBy({ id: dto.instructorId }))
+    ) {
       throw new BadRequestException('Unbekannter Ausbilder.');
-    }
-    if (dto.trainerId && !(await this.trainers.existsBy({ id: dto.trainerId }))) {
-      throw new BadRequestException('Unbekannter Berufsbildner.');
     }
     const before = snapshot(user);
     if (dto.status !== undefined) user.status = dto.status;
     if (dto.instructorId !== undefined) user.instructorId = dto.instructorId;
-    if (dto.trainerId !== undefined) user.trainerId = dto.trainerId;
     await this.users.save(user);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -137,7 +132,7 @@ export class UsersService {
     this.touched.delete(user.clerkUserId);
     const fresh = await this.users.findOneOrFail({
       where: { id },
-      relations: { instructor: true, trainer: true },
+      relations: { instructor: true },
     });
     return toView(fresh);
   }
@@ -157,13 +152,6 @@ function toView(user: User): UserView {
           id: user.instructor.id,
           firstName: user.instructor.firstName,
           lastName: user.instructor.lastName,
-        }
-      : null,
-    trainer: user.trainer
-      ? {
-          id: user.trainer.id,
-          firstName: user.trainer.firstName,
-          lastName: user.trainer.lastName,
         }
       : null,
   };

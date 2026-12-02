@@ -23,7 +23,6 @@ export * from "./planning-runs";
 export * from "./curriculum";
 export * from "./vocational-schools";
 export * from "./apprentices";
-export * from "./training-companies";
 export * from "./users";
 export * from "./settings";
 export * from "./tabular";

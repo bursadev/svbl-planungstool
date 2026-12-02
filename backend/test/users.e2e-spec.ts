@@ -51,7 +51,6 @@ describe('Users (e2e)', () => {
       role: 'sales',
       status: 'active',
       instructor: null,
-      trainer: null,
     });
   });
 

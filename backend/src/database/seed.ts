@@ -4,7 +4,6 @@ import { Apprentice } from '../apprentices/apprentice.entity.js';
 import { Enrollment } from '../apprentices/enrollment.entity.js';
 import { SchoolClassDay } from '../apprentices/school-class-day.entity.js';
 import { SchoolClass } from '../apprentices/school-class.entity.js';
-import { TrainingCompany } from '../apprentices/training-company.entity.js';
 import { VocationalSchool } from '../apprentices/vocational-school.entity.js';
 import { Assignment } from '../courses/assignment.entity.js';
 import { CourseDay } from '../courses/course-day.entity.js';
@@ -1402,110 +1401,68 @@ async function seed(em: EntityManager): Promise<void> {
   const apprenticeData = [
     {
       name: 'Albert Einstein',
-      birth: '2008-03-14',
       cohort: '2025 EFZ',
       school: 'BBZ Aarau',
-      company: 'Galliker Transport AG',
-      lang: Language.De,
       enrolledIn: 'c1',
     },
     {
       name: 'Marie Curie',
-      birth: '2008-11-07',
       cohort: '2025 EFZ',
       school: 'GIBB Bern',
-      company: 'Planzer Transport AG',
-      lang: Language.De,
       enrolledIn: 'c1',
     },
     {
       name: 'Ada Lovelace',
-      birth: '2008-12-10',
       cohort: '2025 EFZ',
       school: 'BZ Zürich',
-      company: 'Coop Logistik',
-      lang: Language.De,
     },
     {
       name: 'Alan Turing',
-      birth: '2009-06-23',
       cohort: '2026 EFZ',
       school: 'GIBB Bern',
-      company: 'Die Post CH AG',
-      lang: Language.De,
       enrolledIn: 'c2',
     },
     {
       name: 'Nikola Tesla',
-      birth: '2009-07-10',
       cohort: '2026 EFZ',
       school: 'BBZ Olten',
-      company: 'Migros Verteilbetrieb',
-      lang: Language.De,
     },
     {
       name: 'Rosa Parks',
-      birth: '2009-02-04',
       cohort: '2026 EFZ',
       school: 'EPAC Fribourg',
-      company: 'Nestlé Suisse SA',
-      lang: Language.Fr,
     },
     {
       name: 'Frida Kahlo',
-      birth: '2009-07-06',
       cohort: '2026 EBA',
       school: 'CPT Bellinzona',
-      company: 'Camion Transport SA',
-      lang: Language.It,
       enrolledIn: 'c7',
     },
     {
       name: 'Nelson Mandela',
-      birth: '2008-07-18',
       cohort: '2025 EFZ',
       school: 'BZ Zürich',
-      company: 'Digitec Galaxus AG',
-      lang: Language.De,
     },
     {
       name: 'Leonardo da Vinci',
-      birth: '2009-04-15',
       cohort: '2026 EFZ',
       school: 'BBZ Aarau',
-      company: 'Rhenus Logistics',
-      lang: Language.De,
     },
     {
       name: 'Greta Thunberg',
-      birth: '2009-01-03',
       cohort: '2026 EBA',
       school: 'BBZ Olten',
-      company: 'Lidl Schweiz',
-      lang: Language.De,
     },
   ];
-  const companies = new Map<string, TrainingCompany>();
   for (const a of apprenticeData) {
-    if (!companies.has(a.company))
-      companies.set(
-        a.company,
-        await insert(TrainingCompany, { name: a.company }),
-      );
     const cohort = cohorts.get(a.cohort)!;
     const [firstName, ...rest] = a.name.split(' ');
     const apprentice = await insert(Apprentice, {
       firstName,
       lastName: rest.join(' '),
-      birthDate: a.birth,
-      language: a.lang,
-      track: cohort.track,
       cohortId: cohort.id,
       vocationalSchoolId: schools.get(a.school)!.id,
       schoolClassId: classes.get(`${a.school}|${a.cohort}`)!.id,
-      trainingCompanyId: companies.get(a.company)!.id,
-      apprenticeshipStart: `${cohort.startYear}-08-01`,
-      apprenticeshipEnd: `${cohort.expectedEndYear}-07-31`,
     });
     if (a.enrolledIn) {
       await insert(Enrollment, {

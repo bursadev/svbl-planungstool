@@ -17,14 +17,12 @@ export type UserRow = {
   /** ISO timestamp of the last sign-in; null before the first one. */
   lastLoginAt: string | null;
   instructor: { id: string; firstName: string; lastName: string } | null;
-  trainer: { id: string; firstName: string; lastName: string } | null;
 };
 
 /** What an admin may change; the role lives in Clerk and is read-only here. */
 export type UpdateUser = {
   status?: UserStatus;
   instructorId?: string | null;
-  trainerId?: string | null;
 };
 
 /**
@@ -35,7 +33,7 @@ export function listUsers(fetcher: ApiFetcher = apiFetch): Promise<UserRow[]> {
   return fetcher<UserRow[]>("/users");
 }
 
-/** Admin only: status and the links to Ausbilder / Berufsbildner. */
+/** Admin only: status and the link to an Ausbilder. */
 export function updateUser(id: string, dto: UpdateUser, fetcher: ApiFetcher = apiFetch): Promise<UserRow> {
   return fetcher<UserRow>(`/users/${encodeURIComponent(id)}`, { method: "PATCH", body: dto });
 }

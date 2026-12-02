@@ -60,8 +60,6 @@ flowchart LR
     school_holiday["Schulferien<br/><span style='font-size:13px'>school_holiday</span>"]
     school_class["Schulklasse<br/><span style='font-size:13px'>school_class</span>"]
     school_class_day["Schultag<br/><span style='font-size:13px'>school_class_day</span>"]
-    training_company["Lehrbetrieb<br/><span style='font-size:13px'>training_company</span>"]
-    trainer["Berufsbildner<br/><span style='font-size:13px'>trainer</span>"]
     apprentice["Lernende/r<br/><span style='font-size:13px'>apprentice</span>"]
     enrollment["Kursanmeldung<br/><span style='font-size:13px'>enrollment</span>"]
     attendance["Anwesenheit<br/><span style='font-size:13px'>attendance</span>"]
@@ -88,7 +86,6 @@ flowchart LR
 
   %% Zugang
   user --> instructor
-  user --> trainer
 
   %% Standorte
   location --> room
@@ -134,8 +131,6 @@ flowchart LR
   vocational_school --> school_class
   school_class --> school_class_day
   school_class --> apprentice
-  training_company --> trainer
-  trainer --> apprentice
   apprentice --> enrollment
   enrollment --> course
   enrollment --> attendance
@@ -149,7 +144,6 @@ flowchart LR
   demand --> course
 
   %% System
-  import_batch --> apprentice
   import_batch --> validation_issue
 
   %% invisible links that only steer the layout (no data meaning)

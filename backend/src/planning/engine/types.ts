@@ -192,11 +192,12 @@ export interface SnapshotApprentice {
   firstName: string;
   lastName: string;
   cohortId: string;
+  /** The track of the cohort. */
   track: Track;
+  /** The teaching language of the school: the language of the courses the apprentice attends. */
   language: Language;
   schoolId: string;
   schoolClassId: string | null;
-  trainingCompanyId: string | null;
   status: ApprenticeStatus;
   /** Course types with an enrollment registered, confirmed or attended on a non-cancelled course. */
   coveredCourseTypeIds: string[];

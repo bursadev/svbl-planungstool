@@ -16,13 +16,6 @@ import { SchoolClassDay } from './school-class-day.entity.js';
 import { SchoolClass } from './school-class.entity.js';
 import { SchoolHoliday } from './school-holiday.entity.js';
 import { SchoolsService } from './schools.service.js';
-import { Trainer } from './trainer.entity.js';
-import {
-  TrainersController,
-  TrainingCompaniesController,
-} from './training-companies.controller.js';
-import { TrainingCompaniesService } from './training-companies.service.js';
-import { TrainingCompany } from './training-company.entity.js';
 import { VocationalSchool } from './vocational-school.entity.js';
 
 @Module({
@@ -32,8 +25,6 @@ import { VocationalSchool } from './vocational-school.entity.js';
       SchoolHoliday,
       SchoolClass,
       SchoolClassDay,
-      TrainingCompany,
-      Trainer,
       Apprentice,
       Enrollment,
       Attendance,
@@ -46,11 +37,9 @@ import { VocationalSchool } from './vocational-school.entity.js';
     VocationalSchoolsController,
     SchoolClassesController,
     SchoolHolidaysController,
-    TrainingCompaniesController,
-    TrainersController,
     ApprenticesController,
   ],
-  providers: [SchoolsService, ApprenticesService, TrainingCompaniesService],
+  providers: [SchoolsService, ApprenticesService],
   exports: [TypeOrmModule, SchoolsService, ApprenticesService],
 })
 export class ApprenticesModule {}

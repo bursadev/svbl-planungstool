@@ -4,7 +4,6 @@ import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { Apprentice } from '../src/apprentices/apprentice.entity.js';
 import { SchoolClass } from '../src/apprentices/school-class.entity.js';
-import { TrainingCompany } from '../src/apprentices/training-company.entity.js';
 import { VocationalSchool } from '../src/apprentices/vocational-school.entity.js';
 import { parseCsv } from '../src/common/csv.js';
 import { Cohort } from '../src/curriculum/cohort.entity.js';
@@ -41,20 +40,13 @@ describe('Apprentices CSV export and list (e2e)', () => {
     const cohort = await ds
       .getRepository(Cohort)
       .save({ track: 'efz', startYear: 2084, label: 'E2E-BS-L 2084 EFZ' });
-    const cls = await ds
-      .getRepository(SchoolClass)
-      .save({
-        vocationalSchoolId: school.id,
-        code: 'E2E-BS-LK1',
-        track: 'efz',
-        startYear: 2084,
-      });
-    const company = await ds
-      .getRepository(TrainingCompany)
-      .save({ name: 'E2E-BS-L Gärtnerei Müller', postalCode: '5000' });
-    const base = {
-      birthDate: '2068-03-04',
+    const cls = await ds.getRepository(SchoolClass).save({
+      vocationalSchoolId: school.id,
+      code: 'E2E-BS-LK1',
       track: 'efz',
+      startYear: 2084,
+    });
+    const base = {
       cohortId: cohort.id,
       vocationalSchoolId: school.id,
     } as const;
@@ -63,34 +55,26 @@ describe('Apprentices CSV export and list (e2e)', () => {
         ...base,
         firstName: 'Zoë',
         lastName: 'E2E-BS-L Ackermann',
-        externalId: 'E2E-BS-L-001',
         email: 'zoe@example.ch',
-        language: 'de',
         schoolClassId: cls.id,
-        trainingCompanyId: company.id,
         ahvNumber: '756.9999.0000.01',
-        apprenticeshipStart: '2084-08-01',
-        gender: 'f',
       },
       {
         ...base,
         firstName: 'Anna',
         lastName: 'E2E-BS-L Ackermann',
-        language: 'de',
       },
-      { ...base, firstName: 'Luc', lastName: 'E2E-BS-L Blanc', language: 'fr' },
+      { ...base, firstName: 'Luc', lastName: 'E2E-BS-L Blanc' },
       {
         ...base,
         firstName: 'Max',
         lastName: 'E2E-BS-L Fertig',
-        language: 'de',
         status: 'finished',
       },
       {
         ...base,
         firstName: 'Mia',
         lastName: 'E2E-BS-L Weg',
-        language: 'de',
         status: 'dropped',
       },
     ] as never);
@@ -106,9 +90,6 @@ describe('Apprentices CSV export and list (e2e)', () => {
     await ds.query(`DELETE FROM "school_class" WHERE code LIKE 'E2E-BS-L%'`);
     await ds.query(
       `DELETE FROM "vocational_school" WHERE short_name LIKE 'E2E-BS-L%'`,
-    );
-    await ds.query(
-      `DELETE FROM "training_company" WHERE name LIKE 'E2E-BS-L%'`,
     );
     await ds.query(`DELETE FROM "cohort" WHERE label LIKE 'E2E-BS-L%'`);
     await ds.query(`DELETE FROM "location" WHERE code LIKE 'E2E-BS-L%'`);
@@ -135,25 +116,25 @@ describe('Apprentices CSV export and list (e2e)', () => {
     expect(names(archived.body).sort()).toEqual(['Max', 'Mia']);
   });
 
-  it('searches name, external id, e-mail, company and class ignoring accents', async () => {
-    for (const q of [
-      'zoe',
-      'E2E-BS-L-001',
-      'zoe@example',
-      'gartnerei muller',
-      'E2E-BS-LK1',
-    ]) {
+  it('searches name, e-mail and class ignoring accents, and filters by the track of the cohort', async () => {
+    for (const q of ['zoe', 'zoe@example', 'E2E-BS-LK1']) {
       const res = await api()
         .get(`/apprentices?q=${encodeURIComponent(q)}`)
         .set(asInstructor)
         .expect(200);
       expect(names(res.body)).toEqual(['Zoë']);
     }
-    const french = await api()
-      .get(`/apprentices?vocationalSchoolId=${schoolId}&language=fr`)
+    const efz = await api()
+      .get(`/apprentices?vocationalSchoolId=${schoolId}&track=efz&q=luc`)
       .set(asInstructor)
       .expect(200);
-    expect(names(french.body)).toEqual(['Luc']);
+    expect(names(efz.body)).toEqual(['Luc']);
+    expect(efz.body[0].track).toBe('efz');
+    const eba = await api()
+      .get(`/apprentices?vocationalSchoolId=${schoolId}&track=eba`)
+      .set(asInstructor)
+      .expect(200);
+    expect(eba.body).toEqual([]);
   });
 
   it('sorts by last then first name and pages with X-Total-Count', async () => {
@@ -175,13 +156,6 @@ describe('Apprentices CSV export and list (e2e)', () => {
       .set(asInstructor)
       .expect(200);
     expect(names(desc.body)).toEqual(['Mia']);
-    const byCompany = await api()
-      .get(
-        `/apprentices?vocationalSchoolId=${schoolId}&sort=company&page=1&pageSize=1`,
-      )
-      .set(asInstructor)
-      .expect(200);
-    expect(names(byCompany.body)).toEqual(['Zoë']);
   });
 
   it('exports the filtered rows without the AHV number and has no import', async () => {
@@ -197,22 +171,18 @@ describe('Apprentices CSV export and list (e2e)', () => {
     expect(res.text).not.toContain('756.9999');
     const [header, ...rows] = parseCsv(res.text);
     expect(header).not.toContain('AHV-Nummer');
+    expect(header).toHaveLength(8);
     expect(rows).toHaveLength(3);
     const zoe = Object.fromEntries(
       header.map((h, i) => [h, rows.find((r) => r.includes('Zoë'))![i]]),
     );
     expect(zoe).toMatchObject({
-      'Externe ID': 'E2E-BS-L-001',
       Nachname: 'E2E-BS-L Ackermann',
-      Geburtsdatum: '04.03.2068',
-      Geschlecht: 'weiblich',
-      Sprache: 'Deutsch',
+      'E-Mail': 'zoe@example.ch',
       Lehrgang: 'EFZ',
       Jahrgang: 'E2E-BS-L 2084 EFZ',
       Berufsschule: 'E2E-BS-LS',
       Klasse: 'E2E-BS-LK1',
-      Lehrbetrieb: 'E2E-BS-L Gärtnerei Müller',
-      Lehrbeginn: '01.08.2084',
       Status: 'aktiv',
     });
 

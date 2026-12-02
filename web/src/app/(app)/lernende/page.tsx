@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ArchiveFilter, CsvMenu, Pagination, ResetFilters, SearchInput } from "@/components/data";
 import { UrlSelect } from "@/components/data/url-select";
 import { ApprenticesTable } from "@/components/lernende/apprentices-table";
-import { LernendeTabs } from "@/components/lernende/lernende-tabs";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -14,19 +13,18 @@ import {
 import { listCohorts } from "@/lib/api/curriculum";
 import { serverApiFetch } from "@/lib/api/server";
 import { listVocationalSchools } from "@/lib/api/vocational-schools";
-import { LANGUAGES, LANGUAGE_LABELS, TRACK_LABELS } from "@/lib/labels";
+import { TRACK_LABELS } from "@/lib/labels";
 import { first, hasFilters, oneOf, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Lernende" };
 
-const SORTABLE = ["name", "school", "cohort", "company"] as const;
+const SORTABLE = ["name", "school", "cohort"] as const;
 
 const TRACK_OPTIONS = Object.entries(TRACK_LABELS).map(([value, label]) => ({ value, label }));
-const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({ value, label: LANGUAGE_LABELS[value] }));
 
 /**
  * `/lernende`: read-only, paged list with the filters in the URL (`?q=&schule=&jahrgang=&lehrgang=
- * &sprache=&archiv=`). Export only: the school export is the source, so no import and no bulk
+ * &archiv=`). Export only: the school export is the source, so no import and no bulk
  * actions. «Archiviert» are the finished and dropped Lernende.
  */
 export default async function LernendePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -37,7 +35,6 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
     vocationalSchoolId: uuidParam(params.schule),
     cohortId: uuidParam(params.jahrgang),
     track: oneOf(params.lehrgang, ["efz", "eba"]),
-    language: oneOf(params.sprache, ["de", "fr", "it"]),
     archive: list.archive,
   };
   const [page, schools, cohorts] = await Promise.all([
@@ -60,7 +57,6 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
           />
         }
       />
-      <LernendeTabs />
       <Card size="sm">
         <CardContent className="text-muted-foreground">
           Lernende werden nicht im Tool bearbeitet. Der Export der Berufsschule ist die Quelle. Import: kommt mit
@@ -69,7 +65,7 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
       </Card>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <SearchInput placeholder="Name, E-Mail, Lehrbetrieb, Klasse" className="w-72" />
+          <SearchInput placeholder="Name, E-Mail, Klasse" className="w-64" />
           <UrlSelect
             param="schule"
             label="Berufsschule"
@@ -91,7 +87,6 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
             options={TRACK_OPTIONS}
             className="w-40"
           />
-          <UrlSelect param="sprache" label="Sprache" allLabel="Alle Sprachen" options={LANGUAGE_OPTIONS} />
           <ArchiveFilter />
           <ResetFilters />
         </div>

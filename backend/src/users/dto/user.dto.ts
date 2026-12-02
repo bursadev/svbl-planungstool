@@ -3,7 +3,7 @@ import { UserStatus } from '../../database/enums.js';
 
 /**
  * What an admin may change: the role mirrors Clerk and is read-only here;
- * `instructorId` / `trainerId` link the account to its master-data person
+ * `instructorId` links the account to its master-data person
  * (null unlinks).
  */
 export class UpdateUserDto {
@@ -14,8 +14,4 @@ export class UpdateUserDto {
   @IsOptional()
   @IsUUID()
   instructorId?: string | null;
-
-  @IsOptional()
-  @IsUUID()
-  trainerId?: string | null;
 }

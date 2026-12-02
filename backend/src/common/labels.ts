@@ -5,7 +5,6 @@ import {
   DeviceMobility,
   DeviceStatus,
   EmploymentType,
-  Gender,
   InstructorStatus,
   Language,
   LocationKind,
@@ -87,8 +86,3 @@ export const APPRENTICE_STATUS_LABELS: Record<ApprenticeStatus, string> = {
   [ApprenticeStatus.Dropped]: 'abgebrochen',
 };
 
-export const GENDER_LABELS: Record<Gender, string> = {
-  [Gender.M]: 'männlich',
-  [Gender.F]: 'weiblich',
-  [Gender.Other]: 'divers',
-};

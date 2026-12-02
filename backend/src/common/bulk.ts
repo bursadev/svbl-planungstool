@@ -62,8 +62,6 @@ const REFERENCING_TABLES: Record<string, string> = {
   room: 'Räumen',
   school_class: 'Schulklassen',
   time_window: 'Zeitfenstern',
-  trainer: 'Berufsbildnern',
-  training_company: 'Lehrbetrieben',
   user: 'Benutzern',
   vocational_school: 'Berufsschulen',
 };

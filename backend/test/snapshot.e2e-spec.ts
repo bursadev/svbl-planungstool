@@ -125,9 +125,6 @@ describe('Planning snapshot (e2e)', () => {
       ds.getRepository(Apprentice).save({
         firstName: first,
         lastName: 'E2EP Lernende',
-        birthDate: '2009-05-05',
-        language: 'de',
-        track: 'efz',
         cohortId: ids.cohort,
         vocationalSchoolId: ids.school,
         schoolClassId,

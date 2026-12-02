@@ -2,49 +2,28 @@ import { apiFetch } from "./client";
 import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
-import type { Language, Track } from "../format";
+import type { Track } from "../format";
 
 export type ApprenticeStatus = "active" | "finished" | "dropped";
-export type Gender = "m" | "f" | "other";
 
 /** One row of `GET /apprentices`. */
 export type ApprenticeRow = {
   id: string;
   firstName: string;
   lastName: string;
-  /** `YYYY-MM-DD`. */
-  birthDate: string;
+  /** The track of the Jahrgang. */
   track: Track;
-  language: Language;
   status: ApprenticeStatus;
   cohort: { id: string; label: string };
   vocationalSchool: { id: string; shortName: string; name: string };
   schoolClass: { id: string; code: string } | null;
-  trainingCompany: { id: string; name: string } | null;
 };
 
-/** `GET /apprentices/:id`: the row plus the Stammdaten from the school export. */
+/** `GET /apprentices/:id`: the row plus the Stammdaten. */
 export type Apprentice = ApprenticeRow & {
-  /** Only planners and admins see it; `null` for every other role. */
+  /** Only planners and admins see it; `null` for every other role and while no source delivers it. */
   ahvNumber: string | null;
-  externalId: string | null;
-  gender: Gender | null;
   email: string | null;
-  phone: string | null;
-  addressLine: string | null;
-  postalCode: string | null;
-  city: string | null;
-  nativeLanguage: string | null;
-  professionCode: string | null;
-  /** `YYYY-MM-DD`. */
-  apprenticeshipStart: string | null;
-  /** `YYYY-MM-DD`. */
-  apprenticeshipEnd: string | null;
-  hasBm1: boolean;
-  trainer: { id: string; firstName: string; lastName: string; email: string | null; phone: string | null } | null;
-  importBatchId: string | null;
-  /** ISO timestamp of the import that created or last updated the record. */
-  importedAt: string | null;
 };
 
 /**
@@ -52,13 +31,11 @@ export type Apprentice = ApprenticeRow & {
  * = `active`, archived = finished or dropped.
  */
 export type ApprenticeFilters = ListPageParams & {
-  /** Matches first and last name, external id, e-mail, Lehrbetrieb and class, ignoring accents. */
+  /** Matches first and last name, e-mail and class, ignoring accents. */
   q?: string;
   vocationalSchoolId?: string;
   cohortId?: string;
-  trainingCompanyId?: string;
   track?: Track;
-  language?: Language;
 };
 
 export const APPRENTICES_PATH = "/apprentices";

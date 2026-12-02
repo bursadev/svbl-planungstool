@@ -143,13 +143,6 @@ export enum AssignmentStatus {
 }
 export const ASSIGNMENT_STATUS_ENUM = 'assignment_status';
 
-export enum Gender {
-  M = 'm',
-  F = 'f',
-  Other = 'other',
-}
-export const GENDER_ENUM = 'gender';
-
 export enum ApprenticeStatus {
   Active = 'active',
   Finished = 'finished',
