@@ -3,17 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
-import { StatusDot } from "@/components/data/status-dot";
-import { UrlTabs } from "@/components/data/url-tabs";
-import { ApprenticeStammdaten } from "@/components/lernende/apprentice-stammdaten";
-import { APPRENTICE_STATUS_LABELS } from "@/lib/labels";
-import { APPRENTICE_STATUS_TONES } from "@/components/lernende/labels";
+import { UrlTabs, type UrlTab } from "@/components/data/url-tabs";
+import { ApprenticeActions } from "@/components/lernende/apprentice-actions";
+import { ApprenticeFacts } from "@/components/lernende/apprentice-facts";
+import { ApprenticeHistory } from "@/components/lernende/apprentice-history";
 import { PageHeader } from "@/components/shell/page-header";
 import { PlaceholderCard } from "@/components/shell/placeholder-card";
-import { Badge } from "@/components/ui/badge";
-import { getApprentice } from "@/lib/api/apprentices";
+import { getApprentice, getApprenticeHistory } from "@/lib/api/apprentices";
+import { getMe } from "@/lib/api/me";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
-import { TRACK_LABELS } from "@/lib/format";
+import { listVocationalSchools } from "@/lib/api/vocational-schools";
 
 type LernendePageProps = {
   params: Promise<{ id: string }>;
@@ -37,14 +36,57 @@ export async function generateMetadata({ params }: LernendePageProps): Promise<M
   }
 }
 
-/** `/lernende/[id]`: read-only detail; the school export is the source, so there are no actions. */
+/**
+ * `/lernende/[id]`: the Stammdaten as facts under the header, then the tabs. Planners and admins
+ * can correct AHV number, e-mail, school and class, and see those corrections under «Verlauf».
+ */
 export default async function LernendeDetailPage({ params }: LernendePageProps) {
   const { id } = await params;
-  const apprentice = await loadApprentice(id).catch((error: unknown) => {
-    if (isMissing(error)) return null;
-    throw error;
-  });
+  const [apprentice, me] = await Promise.all([
+    loadApprentice(id).catch((error: unknown) => {
+      if (isMissing(error)) return null;
+      throw error;
+    }),
+    getMe(serverApiFetch),
+  ]);
   if (!apprentice) notFound();
+
+  // The edit dialog and the history (it contains the AHV number) are for the roles that may write.
+  const canEdit = me.role === "planner" || me.role === "admin";
+  const [schools, history] = canEdit
+    ? await Promise.all([listVocationalSchools(undefined, serverApiFetch), getApprenticeHistory(id, serverApiFetch)])
+    : [[], []];
+  const schoolOptions = schools.map((school) => ({
+    id: school.id,
+    shortName: school.shortName,
+    name: school.name,
+    classes: school.classes.map((cls) => ({ id: cls.id, code: cls.code })),
+  }));
+
+  const tabs: UrlTab[] = [
+    {
+      value: "bildungsplan",
+      label: "Bildungsplan",
+      content: <PlaceholderCard>Kommt mit dem Import.</PlaceholderCard>,
+    },
+    {
+      value: "kursteilnahmen",
+      label: "Kursteilnahmen",
+      content: <PlaceholderCard>Kommt mit dem Zeitplan.</PlaceholderCard>,
+    },
+  ];
+  if (canEdit) {
+    tabs.push({
+      value: "verlauf",
+      label: (
+        <>
+          Verlauf
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">{history.length}</span>
+        </>
+      ),
+      content: <ApprenticeHistory entries={history} />,
+    });
+  }
 
   return (
     <>
@@ -56,36 +98,15 @@ export default async function LernendeDetailPage({ params }: LernendePageProps) 
           <ArrowLeftIcon aria-hidden className="size-3.5" />
           Lernende
         </Link>
-        <PageHeader title={`${apprentice.firstName} ${apprentice.lastName}`} />
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge variant="outline">{TRACK_LABELS[apprentice.track]}</Badge>
-          <span>{apprentice.cohort.label}</span>
-          <span aria-hidden className="text-muted-foreground">
-            ·
-          </span>
-          <StatusDot tone={APPRENTICE_STATUS_TONES[apprentice.status]} label={APPRENTICE_STATUS_LABELS[apprentice.status]} />
-        </div>
+        <PageHeader
+          title={`${apprentice.firstName} ${apprentice.lastName}`}
+          actions={canEdit ? <ApprenticeActions apprentice={apprentice} schools={schoolOptions} /> : null}
+        />
       </div>
 
-      <UrlTabs
-        tabs={[
-          {
-            value: "stammdaten",
-            label: "Stammdaten",
-            content: <ApprenticeStammdaten apprentice={apprentice} />,
-          },
-          {
-            value: "bildungsplan",
-            label: "Bildungsplan",
-            content: <PlaceholderCard>Kommt mit dem Import.</PlaceholderCard>,
-          },
-          {
-            value: "kursteilnahmen",
-            label: "Kursteilnahmen",
-            content: <PlaceholderCard>Kommt mit dem Zeitplan.</PlaceholderCard>,
-          },
-        ]}
-      />
+      <ApprenticeFacts apprentice={apprentice} />
+
+      <UrlTabs tabs={tabs} />
     </>
   );
 }

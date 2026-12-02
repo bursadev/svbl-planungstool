@@ -59,8 +59,8 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
       />
       <Card size="sm">
         <CardContent className="text-muted-foreground">
-          Lernende werden nicht im Tool bearbeitet. Der Export der Berufsschule ist die Quelle. Import: kommt mit
-          dem Import-Schritt.
+          Lernende kommen aus dem Export der Berufsschule und werden hier weder angelegt noch gelöscht. AHV-Nummer,
+          E-Mail, Berufsschule und Klasse lassen sich auf der Detailseite korrigieren.
         </CardContent>
       </Card>
       <div className="flex flex-col gap-4">

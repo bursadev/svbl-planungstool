@@ -86,6 +86,9 @@ describe('Apprentices CSV export and list (e2e)', () => {
   });
 
   async function cleanup(): Promise<void> {
+    await ds.query(
+      `DELETE FROM "audit_entry" WHERE entity_type = 'apprentice' AND summary LIKE '%E2E-BS-L%'`,
+    );
     await ds.query(`DELETE FROM "apprentice" WHERE last_name LIKE 'E2E-BS-L%'`);
     await ds.query(`DELETE FROM "school_class" WHERE code LIKE 'E2E-BS-L%'`);
     await ds.query(
@@ -196,5 +199,110 @@ describe('Apprentices CSV export and list (e2e)', () => {
       .send({ csv: 'x' })
       .expect(404);
     await api().post('/apprentices/bulk').set(asPlanner).send({}).expect(404);
+  });
+
+  it('lets planners correct AHV number, e-mail, school and class, and lists the changes', async () => {
+    const list = await api()
+      .get(`/apprentices?vocationalSchoolId=${schoolId}&q=anna`)
+      .set(asPlanner)
+      .expect(200);
+    const anna = list.body[0];
+    const zoe = (
+      await api()
+        .get(`/apprentices?vocationalSchoolId=${schoolId}&q=zoe`)
+        .set(asPlanner)
+        .expect(200)
+    ).body[0];
+    const path = `/apprentices/${anna.id}`;
+
+    await api()
+      .patch(path)
+      .set(asInstructor)
+      .send({ email: 'a@b.ch' })
+      .expect(403);
+    await api().get(`${path}/history`).set(asInstructor).expect(403);
+    const invalid = await api()
+      .patch(path)
+      .set(asPlanner)
+      .send({ ahvNumber: '123', email: 'no-mail' })
+      .expect(400);
+    expect(invalid.body.errors).toEqual([
+      { field: 'ahvNumber', message: 'Ungültiges Format.' },
+      { field: 'email', message: 'Ungültige E-Mail-Adresse.' },
+    ]);
+    // Zoë already carries this number.
+    await api()
+      .patch(path)
+      .set(asPlanner)
+      .send({ ahvNumber: '756.9999.0000.01' })
+      .expect(409);
+
+    const updated = await api()
+      .patch(path)
+      .set(asPlanner)
+      .send({
+        ahvNumber: '756.9999.0000.02',
+        email: 'anna@example.ch',
+        schoolClassId: zoe.schoolClass.id,
+      })
+      .expect(200);
+    expect(updated.body).toMatchObject({
+      ahvNumber: '756.9999.0000.02',
+      email: 'anna@example.ch',
+      schoolClass: { code: 'E2E-BS-LK1' },
+    });
+    // Saving the same values again is not a change.
+    await api()
+      .patch(path)
+      .set(asPlanner)
+      .send({ email: 'anna@example.ch' })
+      .expect(200);
+
+    // A class of another school is refused; moving school clears the class.
+    const other = await ds.getRepository(VocationalSchool).save({
+      name: 'E2E-BS-L Andere Schule',
+      shortName: 'E2E-BS-LS2',
+      language: 'fr',
+      nearestLocationId: (
+        await ds
+          .getRepository(VocationalSchool)
+          .findOneByOrFail({ id: schoolId })
+      ).nearestLocationId,
+    } as never);
+    const otherId = (other as unknown as { id: string }).id;
+    await api()
+      .patch(path)
+      .set(asPlanner)
+      .send({ vocationalSchoolId: otherId, schoolClassId: zoe.schoolClass.id })
+      .expect(400);
+    const moved = await api()
+      .patch(path)
+      .set(asPlanner)
+      .send({ vocationalSchoolId: otherId, email: null })
+      .expect(200);
+    expect(moved.body).toMatchObject({
+      email: null,
+      vocationalSchool: { shortName: 'E2E-BS-LS2' },
+      schoolClass: null,
+    });
+
+    const history = await api()
+      .get(`${path}/history`)
+      .set(asPlanner)
+      .expect(200);
+    expect(history.body).toHaveLength(2);
+    expect(history.body[0].changes).toEqual([
+      { label: 'E-Mail', before: 'anna@example.ch', after: null },
+      { label: 'Berufsschule', before: 'E2E-BS-LS', after: 'E2E-BS-LS2' },
+      { label: 'Klasse', before: 'E2E-BS-LK1', after: null },
+    ]);
+    expect(history.body[1]).toMatchObject({
+      summary: 'hat Lernende/n «Anna E2E-BS-L Ackermann» geändert',
+      changes: [
+        { label: 'AHV-Nummer', before: null, after: '756.9999.0000.02' },
+        { label: 'E-Mail', before: null, after: 'anna@example.ch' },
+        { label: 'Klasse', before: null, after: 'E2E-BS-LK1' },
+      ],
+    });
   });
 });

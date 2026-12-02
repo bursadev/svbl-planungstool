@@ -14,6 +14,11 @@ export function formatDate(value: DateInput): string {
   return format(toDate(value), "d.M.yyyy");
 }
 
+/** Swiss short date with time: `1.10.2026, 14:05`. */
+export function formatDateTime(value: DateInput): string {
+  return format(toDate(value), "d.M.yyyy, HH:mm");
+}
+
 /** Short date with two-letter German weekday: `Do 1.10.2026`. */
 export function formatDateWithWeekday(value: DateInput): string {
   return format(toDate(value), "EEEEEE d.M.yyyy", { locale: de });

@@ -92,7 +92,7 @@ REST, plural English nouns, arrays with server-side filters, no pagination. Ever
 | Kurstypen | `/course-types` (+ `PUT /:id/requirements`) |
 | Bildungsplan | `/curriculum-modules` (+ `?track=`), `/cohorts`, `/time-windows` (+ `?cohortId=`) |
 | Berufsschulen | `/vocational-schools`, `/vocational-schools/:id/classes`, `/school-classes/:id` (+ `PUT /:id/days`) |
-| Lernende | `GET /apprentices` (+ filters), `GET /apprentices/:id` |
+| Lernende | `GET /apprentices` (+ filters), `GET /apprentices/:id`, `PATCH /apprentices/:id` (AHV number, e-mail, school, class; audited), `GET /apprentices/:id/history` |
 | Me | `GET /me` |
 | Durchführungen | `GET /courses` (+ filters, `?staffing=unstaffed`, `?planningRunId=`), `GET /courses/:id`, `GET /courses/:id/candidates`, `GET /courses/:id/check/:instructorId`, `POST /courses/:id/assignments`, `POST /courses/staff` (automatic staffing), `POST /assignments/:id/confirm`, `DELETE /assignments/:id` |
 | Planungslauf | `GET /planning/overview`, `/planning-runs`, `POST /planning-runs/:id/{demand,courses,staffing,commit}`, `GET /planning-runs/:id/{demand,courses,issues,summary}`, `GET /planning-runs/:id/courses/:courseId/fix-options`, `POST …/fix`, `DELETE /planning-runs/:id` (discard) |

@@ -11,7 +11,7 @@ const QUICK_LINKS = [
 export default function DashboardPage() {
   return (
     <>
-      <PageHeader title="Dashboard" />
+      <PageHeader title="Dashboard" today />
       <section aria-label="Schnellzugriff" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {QUICK_LINKS.map((link) => (
           <Link key={link.href} href={link.href} className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">

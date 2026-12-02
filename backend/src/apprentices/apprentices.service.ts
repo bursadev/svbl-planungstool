@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
@@ -11,7 +15,13 @@ import {
 } from '../common/list-query.js';
 import type { Track } from '../database/enums.js';
 import { Apprentice } from './apprentice.entity.js';
-import type { ListApprenticesQuery } from './dto/apprentice.dto.js';
+import { AuditService } from '../system/audit.service.js';
+import type {
+  ListApprenticesQuery,
+  UpdateApprenticeDto,
+} from './dto/apprentice.dto.js';
+import { SchoolClass } from './school-class.entity.js';
+import { VocationalSchool } from './vocational-school.entity.js';
 
 export interface ApprenticeRow {
   id: string;
@@ -33,12 +43,44 @@ export interface ApprenticeDetail extends ApprenticeRow {
   updatedAt: Date;
 }
 
-/** Read-only: the school export is the source of truth (Requirements §7). */
+/** One changed field of a history entry, with the values as the UI shows them. */
+export interface ApprenticeChange {
+  label: string;
+  before: string | null;
+  after: string | null;
+}
+
+export interface ApprenticeHistoryEntry {
+  id: string;
+  occurredAt: Date;
+  actor: string | null;
+  summary: string;
+  changes: ApprenticeChange[];
+}
+
+/** The fields a planner may correct, as they are written to the audit entry and listed in the history. */
+const AUDITED_FIELDS = [
+  ['ahvNumber', 'AHV-Nummer'],
+  ['email', 'E-Mail'],
+  ['vocationalSchool', 'Berufsschule'],
+  ['schoolClass', 'Klasse'],
+] as const;
+
+/**
+ * The school export is the source of truth (Requirements §7): no create and
+ * no delete here. Planners may correct the AHV number, the e-mail, the school
+ * and the class; every correction is audited.
+ */
 @Injectable()
 export class ApprenticesService {
   constructor(
     @InjectRepository(Apprentice)
     private readonly apprentices: Repository<Apprentice>,
+    @InjectRepository(VocationalSchool)
+    private readonly schools: Repository<VocationalSchool>,
+    @InjectRepository(SchoolClass)
+    private readonly classes: Repository<SchoolClass>,
+    private readonly audit: AuditService,
   ) {}
 
   /**
@@ -93,15 +135,7 @@ export class ApprenticesService {
   }
 
   async get(id: string, actor: AuthUser): Promise<ApprenticeDetail> {
-    const a = await this.apprentices.findOne({
-      where: { id },
-      relations: {
-        cohort: true,
-        vocationalSchool: true,
-        schoolClass: true,
-      },
-    });
-    if (!a) throw new NotFoundException('Lernende/r nicht gefunden.');
+    const a = await this.load(id);
     return {
       ...toRow(a),
       ahvNumber: WRITE_ROLES.includes(actor.role) ? a.ahvNumber : null,
@@ -110,6 +144,108 @@ export class ApprenticesService {
       updatedAt: a.updatedAt,
     };
   }
+
+  /**
+   * Corrects the AHV number, e-mail, school and class. The class must belong
+   * to the (new) school; changing the school without naming a class clears it.
+   */
+  async update(
+    id: string,
+    dto: UpdateApprenticeDto,
+    actor: AuthUser,
+  ): Promise<ApprenticeDetail> {
+    const a = await this.load(id);
+    const before = auditView(a);
+
+    if (dto.ahvNumber !== undefined) a.ahvNumber = dto.ahvNumber;
+    if (dto.email !== undefined) a.email = dto.email;
+    if (
+      dto.vocationalSchoolId !== undefined &&
+      dto.vocationalSchoolId !== a.vocationalSchoolId
+    ) {
+      const school = await this.schools.findOneBy({
+        id: dto.vocationalSchoolId,
+      });
+      if (!school) throw new BadRequestException('Unbekannte Berufsschule.');
+      a.vocationalSchoolId = school.id;
+      a.vocationalSchool = school;
+      a.schoolClassId = null;
+      a.schoolClass = null;
+    }
+    if (dto.schoolClassId !== undefined) {
+      const cls = dto.schoolClassId
+        ? await this.classes.findOneBy({ id: dto.schoolClassId })
+        : null;
+      if (dto.schoolClassId && !cls) {
+        throw new BadRequestException('Unbekannte Klasse.');
+      }
+      if (cls && cls.vocationalSchoolId !== a.vocationalSchoolId) {
+        throw new BadRequestException(
+          'Die Klasse gehört nicht zu dieser Berufsschule.',
+        );
+      }
+      a.schoolClassId = cls?.id ?? null;
+      a.schoolClass = cls;
+    }
+
+    const after = auditView(a);
+    if (AUDITED_FIELDS.every(([key]) => before[key] === after[key])) {
+      return this.get(id, actor);
+    }
+    await this.apprentices.save(a);
+    await this.audit.record({
+      actorUserId: actor.dbUserId,
+      entityType: 'apprentice',
+      entityId: id,
+      action: 'update',
+      before,
+      after,
+      summary: `hat Lernende/n «${a.firstName} ${a.lastName}» geändert`,
+    });
+    return this.get(id, actor);
+  }
+
+  /** The audited corrections of one Lernende/r, newest first, as field-level changes. */
+  async history(id: string): Promise<ApprenticeHistoryEntry[]> {
+    if (!(await this.apprentices.existsBy({ id }))) {
+      throw new NotFoundException('Lernende/r nicht gefunden.');
+    }
+    const entries = await this.audit.history('apprentice', id);
+    return entries.map((e) => ({
+      id: e.id,
+      occurredAt: e.occurredAt,
+      actor: e.actor,
+      summary: e.summary,
+      changes: AUDITED_FIELDS.map(([key, label]) => ({
+        label,
+        before: text(e.before?.[key]),
+        after: text(e.after?.[key]),
+      })).filter((c) => c.before !== c.after),
+    }));
+  }
+
+  private async load(id: string): Promise<Apprentice> {
+    const a = await this.apprentices.findOne({
+      where: { id },
+      relations: { cohort: true, vocationalSchool: true, schoolClass: true },
+    });
+    if (!a) throw new NotFoundException('Lernende/r nicht gefunden.');
+    return a;
+  }
+}
+
+/** The audited fields with school and class as the names a reader recognises. */
+function auditView(a: Apprentice): Record<string, string | null> {
+  return {
+    ahvNumber: a.ahvNumber,
+    email: a.email,
+    vocationalSchool: a.vocationalSchool.shortName,
+    schoolClass: a.schoolClass?.code ?? null,
+  };
+}
+
+function text(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
 }
 
 function toRow(a: Apprentice): ApprenticeRow {

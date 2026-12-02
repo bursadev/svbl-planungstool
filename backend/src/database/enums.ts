@@ -161,7 +161,6 @@ export const ENROLLMENT_STATUS_ENUM = 'enrollment_status';
 
 export enum EnrollmentChannel {
   Planner = 'planner',
-  Trainer = 'trainer',
   Import = 'import',
 }
 export const ENROLLMENT_CHANNEL_ENUM = 'enrollment_channel';

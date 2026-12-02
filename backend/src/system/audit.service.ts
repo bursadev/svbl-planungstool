@@ -15,7 +15,19 @@ export interface AuditRecord {
   summary: string;
 }
 
-/** Writes one audit_entry per change; every write service calls it. */
+/** One entry of an entity's history, newest first. */
+export interface AuditEntryView {
+  id: string;
+  occurredAt: Date;
+  /** Display name of the user; null for system jobs and deleted users. */
+  actor: string | null;
+  action: string;
+  summary: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+}
+
+/** Writes one audit_entry per change (every write service calls it) and reads the history of one entity. */
 @Injectable()
 export class AuditService {
   constructor(
@@ -34,6 +46,27 @@ export class AuditService {
     entry.before = record.before ?? null;
     entry.after = record.after ?? null;
     await this.entries.save(entry);
+  }
+
+  /** The entries of one entity, newest first. */
+  async history(
+    entityType: string,
+    entityId: string,
+  ): Promise<AuditEntryView[]> {
+    const entries = await this.entries.find({
+      where: { entityType, entityId },
+      relations: { actorUser: true },
+      order: { occurredAt: 'DESC' },
+    });
+    return entries.map((e) => ({
+      id: e.id,
+      occurredAt: e.occurredAt,
+      actor: e.actorUser?.displayName ?? null,
+      action: e.action,
+      summary: e.summary,
+      before: e.before,
+      after: e.after,
+    }));
   }
 }
 

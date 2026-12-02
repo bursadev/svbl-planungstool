@@ -28,7 +28,10 @@ import {
 import { uuidPipe } from '../common/uuid.pipe.js';
 import { ApprenticesService } from './apprentices.service.js';
 import { APPRENTICES_TABULAR } from './apprentices.tabular.js';
-import { ListApprenticesQuery } from './dto/apprentice.dto.js';
+import {
+  ListApprenticesQuery,
+  UpdateApprenticeDto,
+} from './dto/apprentice.dto.js';
 import {
   CreateSchoolClassDto,
   CreateSchoolHolidayDto,
@@ -228,7 +231,7 @@ export class ApprenticesController {
     return sendPage(res, await this.apprentices.list(query));
   }
 
-  // Export only: the school export is the source, so no template, import or bulk.
+  // The school export is the source, so no create, delete, template, import or bulk.
 
   /** All Lernende matching the list filters (no paging) as CSV, without the AHV number. */
   @Get('export.csv')
@@ -245,5 +248,23 @@ export class ApprenticesController {
   @Get(':id')
   get(@Param('id', uuidPipe) id: string, @CurrentUser() user: AuthUser) {
     return this.apprentices.get(id, user);
+  }
+
+  /** Corrections of AHV number, e-mail, school and class. */
+  @Patch(':id')
+  @Roles(...WRITE_ROLES)
+  update(
+    @Param('id', uuidPipe) id: string,
+    @Body() dto: UpdateApprenticeDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.apprentices.update(id, dto, user);
+  }
+
+  /** The audited corrections; they contain the AHV number, so writers only. */
+  @Get(':id/history')
+  @Roles(...WRITE_ROLES)
+  history(@Param('id', uuidPipe) id: string) {
+    return this.apprentices.history(id);
   }
 }

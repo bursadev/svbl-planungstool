@@ -60,7 +60,7 @@ function TabsView({ tabs, value, onValueChange, className }: TabsViewProps) {
     <Tabs value={value} onValueChange={onValueChange} className={className}>
       <TabsList variant="line" className="w-full justify-start border-b border-border">
         {tabs.map((tab) => (
-          <TabsTrigger key={tab.value} value={tab.value} className="px-2.5">
+          <TabsTrigger key={tab.value} value={tab.value} className="flex-none px-2.5">
             {tab.label}
           </TabsTrigger>
         ))}

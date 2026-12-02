@@ -26,6 +26,29 @@ export type Apprentice = ApprenticeRow & {
   email: string | null;
 };
 
+/** `PATCH /apprentices/:id`: the fields a planner may correct; `null` clears a value. */
+export type UpdateApprentice = {
+  ahvNumber?: string | null;
+  email?: string | null;
+  vocationalSchoolId?: string;
+  /** Must belong to the school; a new school without a class clears the class. */
+  schoolClassId?: string | null;
+};
+
+/** One corrected field of a history entry, with the values as shown to the user. */
+export type ApprenticeChange = { label: string; before: string | null; after: string | null };
+
+/** One entry of `GET /apprentices/:id/history`, newest first. */
+export type ApprenticeHistoryEntry = {
+  id: string;
+  /** ISO timestamp. */
+  occurredAt: string;
+  /** Display name of the user; `null` for system jobs and deleted users. */
+  actor: string | null;
+  summary: string;
+  changes: ApprenticeChange[];
+};
+
 /**
  * Filters of `GET /apprentices` and its CSV export. The archive scope maps onto the status: active
  * = `active`, archived = finished or dropped.
@@ -47,8 +70,7 @@ export function apprenticeQuery(filters: ApprenticeFilters = {}): Record<string,
 
 /**
  * Lernende sorted by last name, then first name; all of them unless `page` is set. Defaults to the
- * browser client; Server Components pass `serverApiFetch` from `@/lib/api/server`. Read-only: the
- * school export is the source.
+ * browser client; Server Components pass `serverApiFetch` from `@/lib/api/server`.
  */
 export function listApprentices(
   filters: ApprenticeFilters = {},
@@ -70,3 +92,17 @@ export function getApprentice(id: string, fetcher: ApiFetcher = apiFetch): Promi
   return fetcher<Apprentice>(`/apprentices/${encodeURIComponent(id)}`);
 }
 
+
+/** Planner and admin only: corrects AHV number, e-mail, school and class; the change is audited. */
+export function updateApprentice(
+  id: string,
+  dto: UpdateApprentice,
+  fetcher: ApiFetcher = apiFetch,
+): Promise<Apprentice> {
+  return fetcher<Apprentice>(`/apprentices/${encodeURIComponent(id)}`, { method: "PATCH", body: dto });
+}
+
+/** Planner and admin only: the audited corrections of one Lernende/r, newest first. */
+export function getApprenticeHistory(id: string, fetcher: ApiFetcher = apiFetch): Promise<ApprenticeHistoryEntry[]> {
+  return fetcher<ApprenticeHistoryEntry[]>(`/apprentices/${encodeURIComponent(id)}/history`);
+}

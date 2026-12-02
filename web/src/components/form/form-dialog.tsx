@@ -59,12 +59,13 @@ export function FormDialog<TFieldValues extends FieldValues>({
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex min-w-0 flex-col gap-4">
             <DialogHeader>
               <DialogTitle>{title}</DialogTitle>
               {description ? <DialogDescription>{description}</DialogDescription> : null}
             </DialogHeader>
-            <div className="flex flex-col gap-3.5">{children}</div>
+            {/* `min-w-0` lets a field with a long value (a select showing a long name) shrink instead of widening the dialog. */}
+            <div className="flex min-w-0 flex-col gap-3.5 *:min-w-0">{children}</div>
             <DialogFooter>
               <Button type="button" variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
                 {cancelLabel}

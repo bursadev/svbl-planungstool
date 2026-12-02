@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Zeitplan" };
 export default function ZeitplanPage() {
   return (
     <>
-      <PageHeader title="Zeitplan" />
+      <PageHeader title="Zeitplan" today />
       <PlaceholderCard>Kommt mit dem Zeitplan.</PlaceholderCard>
     </>
   );

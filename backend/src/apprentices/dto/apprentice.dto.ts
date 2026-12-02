@@ -1,4 +1,11 @@
-import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsEmail,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+} from 'class-validator';
 import { ListPageQuery } from '../../common/list-query.js';
 import { Track } from '../../database/enums.js';
 
@@ -24,4 +31,29 @@ export class ListApprenticesQuery extends ListPageQuery {
   @IsOptional()
   @IsEnum(Track)
   track?: Track;
+}
+
+/** Swiss AHV number as printed on the insurance card: `756.1234.5678.97`. */
+export const AHV_NUMBER = /^756\.\d{4}\.\d{4}\.\d{2}$/;
+
+/**
+ * What a planner may correct on a Lernende/r. `null` clears the AHV number,
+ * the e-mail or the class; a new school without a class clears the class.
+ */
+export class UpdateApprenticeDto {
+  @IsOptional()
+  @Matches(AHV_NUMBER)
+  ahvNumber?: string | null;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  vocationalSchoolId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  schoolClassId?: string | null;
 }
