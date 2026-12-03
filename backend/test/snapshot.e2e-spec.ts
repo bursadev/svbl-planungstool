@@ -135,7 +135,6 @@ describe('Planning snapshot (e2e)', () => {
         employmentType: 'employee',
         homeLocationId: location.id,
         languages: ['de'],
-        preferences: { preferredLocationIds: [location.id] },
       })
     ).id;
     await ds
@@ -269,7 +268,7 @@ describe('Planning snapshot (e2e)', () => {
 
     expect(s.instructors.get(ids.instructor)).toMatchObject({
       lastName: 'E2EP Lehrer',
-      preferredLocationIds: [ids.location],
+      preferredLocationIds: [],
       skillIds: [ids.skill],
       certificates: [
         { certificateTypeId: ids.certificateType, validUntil: '2029-01-15' },

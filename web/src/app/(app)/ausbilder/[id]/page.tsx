@@ -5,20 +5,20 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 import { AvailabilitiesPanel } from "@/components/ausbilder/availabilities-panel";
 import { CertificatesPanel } from "@/components/ausbilder/certificates-panel";
-import { ContactCard } from "@/components/ausbilder/contact-card";
 import { InstructorActions } from "@/components/ausbilder/instructor-actions";
-import { KnowledgeCard } from "@/components/ausbilder/knowledge-card";
+import { InstructorHistory } from "@/components/ausbilder/instructor-history";
 import { EMPLOYMENT_TYPE_LABELS, INSTRUCTOR_STATUS_LABELS } from "@/lib/labels";
 import { LanguageBadges } from "@/components/ausbilder/language-badges";
 import { toLocationOptions } from "@/components/ausbilder/options";
 import { SkillsPanel } from "@/components/ausbilder/skills-panel";
-import { ActiveBadge, MetaItem, MetaList, UrlTabs } from "@/components/data";
+import { ActiveBadge, MetaItem, MetaList, UrlTabs, type UrlTab } from "@/components/data";
 import { InitialsAvatar } from "@/components/data/initials-avatar";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { listCertificateTypes } from "@/lib/api/certificate-types";
-import { getInstructor } from "@/lib/api/instructors";
+import { getInstructor, getInstructorHistory } from "@/lib/api/instructors";
 import { listLocations } from "@/lib/api/locations";
+import { getMe } from "@/lib/api/me";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
 import { listSkills } from "@/lib/api/skills";
 
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: AusbilderDetailPageProps): Pr
 
 export default async function AusbilderDetailPage({ params }: AusbilderDetailPageProps) {
   const { id } = await params;
-  const [instructor, locations, skills, certificateTypes] = await Promise.all([
+  const [instructor, locations, skills, certificateTypes, me] = await Promise.all([
     loadInstructor(id).catch((error: unknown) => {
       if (isMissing(error)) return null;
       throw error;
@@ -55,8 +55,12 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
     // The pickers degrade to empty lists when a catalogue endpoint is unavailable.
     listSkills(serverApiFetch).catch(() => []),
     listCertificateTypes(serverApiFetch).catch(() => []),
+    getMe(serverApiFetch),
   ]);
   if (!instructor) notFound();
+  // The Verlauf is for the roles that may write.
+  const canEdit = me.role === "planner" || me.role === "admin";
+  const history = canEdit ? await getInstructorHistory(instructor.id, serverApiFetch) : [];
 
   const name = `${instructor.firstName} ${instructor.lastName}`;
   const locationOptions = toLocationOptions(locations);
@@ -80,6 +84,24 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
         <CardContent className="flex items-start gap-4">
           <InitialsAvatar name={name} size="md" />
           <MetaList className="min-w-0 flex-1">
+            <MetaItem label="E-Mail">
+              {instructor.email ? (
+                <a href={`mailto:${instructor.email}`} className="text-accent hover:underline">
+                  {instructor.email}
+                </a>
+              ) : (
+                <span className="text-muted-foreground">–</span>
+              )}
+            </MetaItem>
+            <MetaItem label="Telefon">
+              {instructor.phone ? (
+                <a href={`tel:${instructor.phone}`} className="text-accent hover:underline">
+                  {instructor.phone}
+                </a>
+              ) : (
+                <span className="text-muted-foreground">–</span>
+              )}
+            </MetaItem>
             <MetaItem label="Anstellung">{EMPLOYMENT_TYPE_LABELS[instructor.employmentType]}</MetaItem>
             <MetaItem label="Heimstandort">
               <Link href={`/standorte/${instructor.homeLocation.id}`} className="hover:underline">
@@ -89,18 +111,6 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
             <MetaItem label="Sprachen">
               <LanguageBadges languages={instructor.languages} />
             </MetaItem>
-            <MetaItem label="Wochenstunden">
-              {instructor.weeklyHours !== null ? (
-                <span className="font-mono tabular-nums">{instructor.weeklyHours}</span>
-              ) : (
-                <span className="text-muted-foreground">–</span>
-              )}
-            </MetaItem>
-            {instructor.externalRef ? (
-              <MetaItem label="Externe Referenz">
-                <span className="font-mono">{instructor.externalRef}</span>
-              </MetaItem>
-            ) : null}
             <MetaItem label="Status">
               <ActiveBadge
                 active={instructor.status === "active"}
@@ -116,16 +126,8 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
         tabs={[
           {
             value: "skills",
-            label: "Skills & Wissen",
-            content: (
-              <div className="flex flex-col gap-4">
-                <SkillsPanel instructor={instructor} allSkills={skills} />
-                <div className="grid gap-4 md:grid-cols-2">
-                  <ContactCard instructor={instructor} locations={locationOptions} />
-                  <KnowledgeCard instructor={instructor} />
-                </div>
-              </div>
-            ),
+            label: "Skills",
+            content: <SkillsPanel instructor={instructor} allSkills={skills} />,
           },
           {
             value: "zertifikate",
@@ -165,6 +167,20 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
             ),
             content: <AvailabilitiesPanel instructorId={instructor.id} availabilities={instructor.availabilities} />,
           },
+          ...(canEdit
+            ? [
+                {
+                  value: "verlauf",
+                  label: (
+                    <>
+                      Verlauf
+                      <span className="font-mono text-xs text-muted-foreground tabular-nums">{history.length}</span>
+                    </>
+                  ),
+                  content: <InstructorHistory entries={history} />,
+                } satisfies UrlTab,
+              ]
+            : []),
         ]}
       />
     </>

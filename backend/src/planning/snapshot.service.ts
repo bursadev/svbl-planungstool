@@ -251,8 +251,8 @@ export class SnapshotService {
       homeLocationId: i.homeLocationId,
       languages: i.languages,
       status: i.status,
-      preferredLocationIds: i.preferences?.preferredLocationIds ?? [],
-      avoidInstructorIds: i.preferences?.avoidInstructorIds ?? [],
+      preferredLocationIds: [],
+      avoidInstructorIds: [],
       skillIds: (skillsOfInstructor.get(i.id) ?? []).map((x) => x.skillId),
       certificates: (certificatesOfInstructor.get(i.id) ?? []).map((c) => ({
         certificateTypeId: c.certificateTypeId,

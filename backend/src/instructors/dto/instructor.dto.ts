@@ -1,19 +1,14 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { Type } from 'class-transformer';
 import {
   ArrayNotEmpty,
   IsArray,
   IsEmail,
   IsEnum,
   IsIn,
-  IsInt,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
-  Min,
-  ValidateNested,
 } from 'class-validator';
 import { ListPageQuery } from '../../common/list-query.js';
 import {
@@ -21,22 +16,6 @@ import {
   InstructorStatus,
   Language,
 } from '../../database/enums.js';
-
-export class InstructorPreferencesDto {
-  @IsOptional()
-  @IsArray()
-  @IsUUID('all', { each: true })
-  preferredLocationIds?: string[];
-
-  @IsOptional()
-  @IsArray()
-  @IsUUID('all', { each: true })
-  avoidInstructorIds?: string[];
-
-  @IsOptional()
-  @IsString()
-  notes?: string;
-}
 
 export class CreateInstructorDto {
   @IsString()
@@ -67,35 +46,6 @@ export class CreateInstructorDto {
   languages: Language[];
 
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  weeklyHours?: number | null;
-
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  overtimeCapHours?: number | null;
-
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  costRate?: number | null;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  maxTravelMinutes?: number | null;
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => InstructorPreferencesDto)
-  preferences?: InstructorPreferencesDto | null;
-
-  @IsOptional()
-  @IsString()
-  externalRef?: string | null;
-
-  @IsOptional()
   @IsEnum(InstructorStatus)
   status?: InstructorStatus;
 }
@@ -112,9 +62,9 @@ export class ReplaceSkillsDto {
 export const CERTIFICATE_STATUSES = ['valid', 'expiring', 'expired'] as const;
 export type CertificateStatusFilter = (typeof CERTIFICATE_STATUSES)[number];
 
-/** Filters of GET /instructors (and its CSV export); all optional. */
+/** Filters of GET /instructors; all optional. */
 export class ListInstructorsQuery extends ListPageQuery {
-  /** Words matched against name, e-mail, phone, external ref and home location name. */
+  /** Words matched against name, e-mail, phone and home location name. */
   @IsOptional()
   @IsString()
   q?: string;
@@ -150,18 +100,3 @@ export class ListInstructorsQuery extends ListPageQuery {
   @IsIn(CERTIFICATE_STATUSES)
   certificateStatus?: CertificateStatusFilter;
 }
-
-/**
- * One CSV import row: the create fields plus the skills (`Skills` column, by name), which
- * the import writes into `instructor_skill` after saving the row.
- */
-export class ImportInstructorDto extends CreateInstructorDto {
-  @IsOptional()
-  @IsArray()
-  @IsUUID('all', { each: true })
-  skillIds?: string[] | null;
-}
-
-export class UpdateImportInstructorDto extends PartialType(
-  ImportInstructorDto,
-) {}

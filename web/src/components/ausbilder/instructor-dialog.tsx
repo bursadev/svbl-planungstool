@@ -7,7 +7,6 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { CheckboxList } from "@/components/data/checkbox-list";
-import { NumberInput } from "@/components/data/number-input";
 import { FormDialog, SwitchRow, applyApiErrors } from "@/components/form";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -23,25 +22,22 @@ import { EMPLOYMENT_TYPE_LABELS, LANGUAGES, LANGUAGE_LABELS } from "@/lib/labels
 import type { LocationOption } from "./options";
 
 const optionalText = z.string().trim();
-const minutesMessage = "Ganze Zahl ab 0.";
-const hoursMessage = "Zahl ab 0.";
 
 /**
- * Mirrors `CreateInstructorDto`: names required, e-mail optional but valid, at least one language,
- * numbers ≥ 0 (travel time integer). `active` maps onto `status`.
+ * Mirrors `CreateInstructorDto`: names required, e-mail optional but valid, at least one language
+ * (bilingual Ausbilder have two). `active` maps onto `status`.
  */
 const schema = z.object({
   firstName: z.string().trim().min(1, "Pflichtfeld."),
   lastName: z.string().trim().min(1, "Pflichtfeld."),
-  email: optionalText.refine((value) => value === "" || z.email().safeParse(value).success, "Ungültige E-Mail-Adresse."),
+  email: optionalText.refine(
+    (value) => value === "" || z.email().safeParse(value).success,
+    "Ungültige E-Mail-Adresse.",
+  ),
   phone: optionalText,
   employmentType: z.enum(["employee", "freelancer"], { error: "Ungültiger Wert." }),
   homeLocationId: z.string().min(1, "Pflichtfeld."),
   languages: z.array(z.enum(["de", "fr", "it"])).min(1, "Mindestens eine Sprache."),
-  maxTravelMinutes: z.number({ error: minutesMessage }).int(minutesMessage).min(0, minutesMessage).nullable(),
-  weeklyHours: z.number({ error: hoursMessage }).min(0, hoursMessage).nullable(),
-  overtimeCapHours: z.number({ error: hoursMessage }).min(0, hoursMessage).nullable(),
-  externalRef: optionalText,
   active: z.boolean(),
 });
 
@@ -56,10 +52,6 @@ function toFormValues(instructor?: Instructor): FormValues {
     employmentType: instructor?.employmentType ?? "employee",
     homeLocationId: instructor?.homeLocation.id ?? "",
     languages: instructor?.languages ?? ["de"],
-    maxTravelMinutes: instructor?.maxTravelMinutes ?? null,
-    weeklyHours: instructor?.weeklyHours ?? null,
-    overtimeCapHours: instructor?.overtimeCapHours ?? null,
-    externalRef: instructor?.externalRef ?? "",
     active: instructor ? instructor.status === "active" : true,
   };
 }
@@ -76,17 +68,13 @@ function toCreateDto(values: FormValues): CreateInstructor {
     employmentType: values.employmentType,
     homeLocationId: values.homeLocationId,
     languages: LANGUAGES.filter((language) => values.languages.includes(language)),
-    maxTravelMinutes: values.maxTravelMinutes,
   };
 }
 
-/** «Bearbeiten» additionally sends status, hours and the external reference; never `preferences`. */
+/** «Bearbeiten» additionally sends the status. */
 function toUpdateDto(values: FormValues): UpdateInstructor {
   return {
     ...toCreateDto(values),
-    weeklyHours: values.weeklyHours,
-    overtimeCapHours: values.overtimeCapHours,
-    externalRef: text(values.externalRef),
     status: values.active ? "active" : "inactive",
   };
 }
@@ -269,75 +257,12 @@ export function InstructorDialog({ open, onOpenChange, locations, instructor, on
         )}
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      {instructor ? (
         <FormField
           control={form.control}
-          name="maxTravelMinutes"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Max. Reisezeit (Minuten)</FormLabel>
-              <FormControl>
-                <NumberInput {...field} nullable min={0} step={5} placeholder="optional" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          name="active"
+          render={({ field }) => <SwitchRow label="Aktiv" checked={field.value} onCheckedChange={field.onChange} />}
         />
-        {instructor ? (
-          <FormField
-            control={form.control}
-            name="active"
-            render={({ field }) => (
-              <SwitchRow label="Aktiv" checked={field.value} onCheckedChange={field.onChange} />
-            )}
-          />
-        ) : null}
-      </div>
-
-      {instructor ? (
-        <>
-          <div className="grid grid-cols-2 gap-3">
-            <FormField
-              control={form.control}
-              name="weeklyHours"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Wochenstunden</FormLabel>
-                  <FormControl>
-                    <NumberInput {...field} nullable min={0} step={0.5} inputMode="decimal" placeholder="optional" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="overtimeCapHours"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Überstundenlimit (h)</FormLabel>
-                  <FormControl>
-                    <NumberInput {...field} nullable min={0} step={0.5} inputMode="decimal" placeholder="optional" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name="externalRef"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Externe Referenz</FormLabel>
-                <FormControl>
-                  <Input {...field} autoComplete="off" placeholder="z. B. Personalnummer" className="font-mono" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </>
       ) : null}
     </FormDialog>
   );

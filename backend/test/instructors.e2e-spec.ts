@@ -23,7 +23,6 @@ describe('Instructors (e2e)', () => {
     employmentType: 'employee',
     homeLocationId: locationId,
     languages: ['de', 'fr'],
-    maxTravelMinutes: 45,
   });
 
   beforeAll(async () => {
@@ -103,7 +102,6 @@ describe('Instructors (e2e)', () => {
       skills: [],
       certificates: [],
       availabilities: [],
-      maxTravelMinutes: 45,
     });
 
     const withSkills = await api()
@@ -141,17 +139,41 @@ describe('Instructors (e2e)', () => {
     const updated = await api()
       .patch(`/instructors/${id}`)
       .set(asPlanner)
-      .send({
-        employmentType: 'freelancer',
-        weeklyHours: 20.5,
-        preferences: { preferredLocationIds: [locationId], notes: 'Nur Di–Do' },
-      })
+      .send({ employmentType: 'freelancer', languages: ['de'] })
       .expect(200);
     expect(updated.body).toMatchObject({
       employmentType: 'freelancer',
-      weeklyHours: 20.5,
-      preferences: { preferredLocationIds: [locationId], notes: 'Nur Di–Do' },
+      languages: ['de'],
     });
+    // Dropped fields are refused, not ignored.
+    await api()
+      .patch(`/instructors/${id}`)
+      .set(asPlanner)
+      .send({ weeklyHours: 20 })
+      .expect(400);
+
+    // Verlauf: creation, skills and the change, newest first, for writers only;
+    // the refused skills call above wrote nothing.
+    await api().get(`/instructors/${id}/history`).set(asInstructor).expect(403);
+    const history = await api()
+      .get(`/instructors/${id}/history`)
+      .set(asPlanner)
+      .expect(200);
+    expect(history.body.map((e: { kind: string }) => e.kind)).toEqual([
+      'instructor',
+      'skills',
+      'instructor',
+    ]);
+    expect(history.body[0].changes).toEqual([
+      { label: 'Anstellung', before: 'Angestellt', after: 'Freelancer' },
+      { label: 'Sprachen', before: 'Deutsch, Französisch', after: 'Deutsch' },
+    ]);
+    expect(history.body[2].changes).toEqual(
+      expect.arrayContaining([
+        { label: 'Name', before: null, after: 'Ida E2EI Test' },
+        { label: 'Heimstandort', before: null, after: 'E2EI Ort' },
+      ]),
+    );
 
     await api().delete(`/instructors/${id}`).set(asPlanner).expect(204);
     await api().get(`/instructors/${id}`).set(asPlanner).expect(404);

@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
+import { EMPLOYMENT_TYPE_LABELS, LANGUAGE_LABELS } from '../common/labels.js';
 import { applyArchive, applySearch, type Page } from '../common/list-query.js';
 import {
   AvailabilityKind,
@@ -15,6 +16,7 @@ import {
   UserRole,
 } from '../database/enums.js';
 import { Location } from '../locations/location.entity.js';
+import { AuditEntry } from '../system/audit-entry.entity.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
 import { Availability } from './availability.entity.js';
 import { CertificateType } from './certificate-type.entity.js';
@@ -64,26 +66,41 @@ export interface InstructorRow {
   status: Instructor['status'];
   homeLocation: Pick<Location, 'id' | 'code' | 'name'>;
   skills: Pick<Skill, 'id' | 'name'>[];
-  weeklyHours: number | null;
-  overtimeCapHours: number | null;
-  costRate: number | null;
-  maxTravelMinutes: number | null;
-  externalRef: string | null;
 }
 
 export interface InstructorDetail extends InstructorRow {
-  preferences: Instructor['preferences'];
   certificates: InstructorCertificateView[];
   availabilities: Availability[];
   createdAt: Date;
   updatedAt: Date;
 }
 
-const numeric = (v: number | null | undefined): string | null | undefined =>
-  v === undefined ? undefined : v === null ? null : String(v);
+/** What an entry of the Verlauf is about. */
+export type InstructorHistoryKind =
+  'instructor' | 'skills' | 'certificate' | 'absence' | 'assignment';
 
-const decimal = (v: string | null): number | null =>
-  v === null ? null : Number(v);
+/** One changed field of a history entry, with the values as the UI shows them. */
+export interface InstructorChange {
+  label: string;
+  before: string | null;
+  after: string | null;
+}
+
+export interface InstructorHistoryEntry {
+  id: string;
+  kind: InstructorHistoryKind;
+  action: string;
+  occurredAt: Date;
+  actor: string | null;
+  summary: string;
+  changes: InstructorChange[];
+}
+
+const HISTORY_KINDS: Record<string, InstructorHistoryKind> = {
+  availability: 'absence',
+  instructor_certificate: 'certificate',
+  assignment: 'assignment',
+};
 
 /** Sort keys of `GET /instructors` → query-builder paths (ties: by id). */
 const SORTABLE: Record<string, string[]> = {
@@ -100,23 +117,6 @@ const CERTIFICATE_STATUS_SQL: Record<CertificateStatus, string> = {
     'c.valid_until >= CURRENT_DATE AND c.valid_until < CURRENT_DATE + t.warning_lead_days',
   expired: 'c.valid_until < CURRENT_DATE',
 };
-
-/**
- * DTO fields → entity columns: the decimals are stored as numeric strings.
- * Fields absent from the DTO stay absent; preferences are handled by the caller.
- */
-export function instructorColumns(dto: object): Partial<Instructor> {
-  const columns: Record<string, unknown> = {
-    ...(dto as Record<string, unknown>),
-  };
-  delete columns.preferences;
-  for (const field of ['weeklyHours', 'overtimeCapHours', 'costRate']) {
-    if (field in columns) {
-      columns[field] = numeric(columns[field] as number | null | undefined);
-    }
-  }
-  return columns as Partial<Instructor>;
-}
 
 @Injectable()
 export class InstructorsService {
@@ -143,7 +143,7 @@ export class InstructorsService {
   /**
    * Instructors with home location and skills, filtered and (with `page`)
    * paged; the total goes into `X-Total-Count`. `q` matches name, e-mail,
-   * phone, external ref and home location, word by word and ignoring accents.
+   * phone and home location, word by word and ignoring accents.
    * Archived means `status = inactive`.
    */
   async list(query: ListInstructorsQuery = {}): Promise<Page<InstructorRow>> {
@@ -154,14 +154,7 @@ export class InstructorsService {
       .leftJoinAndSelect('is.skill', 'skill');
     applySearch(
       qb,
-      [
-        'i.firstName',
-        'i.lastName',
-        'i.email',
-        'i.phone',
-        'i.externalRef',
-        'loc.name',
-      ],
+      ['i.firstName', 'i.lastName', 'i.email', 'i.phone', 'loc.name'],
       query.q,
     );
     applyArchive(qb, query.archive, `i.status = 'active'`);
@@ -227,7 +220,7 @@ export class InstructorsService {
     actor: AuthUser,
   ): Promise<InstructorDetail> {
     await this.assertLocation(dto.homeLocationId);
-    const instructor = this.instructors.create(instructorColumns(dto));
+    const instructor = this.instructors.create(dto);
     await this.instructors.save(instructor);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -248,8 +241,7 @@ export class InstructorsService {
     const instructor = await this.load(id);
     if (dto.homeLocationId) await this.assertLocation(dto.homeLocationId);
     const before = snapshot(instructor);
-    this.instructors.merge(instructor, instructorColumns(dto));
-    if (dto.preferences !== undefined) instructor.preferences = dto.preferences;
+    this.instructors.merge(instructor, dto);
     await this.instructors.save(instructor);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -273,6 +265,51 @@ export class InstructorsService {
       action: 'delete',
       before: snapshot(instructor),
       summary: `hat Ausbilder «${fullName(instructor)}» gelöscht`,
+    });
+  }
+
+  /**
+   * Tab «Verlauf», newest first: changes to the Ausbilder (field by field),
+   * their skills, certificates and absences (also the ones they request
+   * themselves) and their assignments to courses.
+   */
+  async history(id: string): Promise<InstructorHistoryEntry[]> {
+    if (!(await this.instructors.existsBy({ id }))) {
+      throw new NotFoundException('Ausbilder nicht gefunden.');
+    }
+    const entries = await this.ds
+      .getRepository(AuditEntry)
+      .createQueryBuilder('e')
+      .leftJoinAndSelect('e.actorUser', 'actor')
+      .where(
+        `(e.entityType = 'instructor' AND e.entityId = :id)
+         OR (e.entityType IN ('availability', 'instructor_certificate', 'assignment') AND (
+           e.before ->> 'instructorId' = :idText OR e.after ->> 'instructorId' = :idText))`,
+        { id, idText: id },
+      )
+      .orderBy('e.occurredAt', 'DESC')
+      .addOrderBy('e.id', 'DESC')
+      .limit(500)
+      .getMany();
+    const locations = new Map(
+      (await this.locations.find({ select: { id: true, name: true } })).map(
+        (l) => [l.id, l.name],
+      ),
+    );
+    return entries.map((e) => {
+      const kind: InstructorHistoryKind =
+        e.action === 'replace_skills'
+          ? 'skills'
+          : (HISTORY_KINDS[e.entityType] ?? 'instructor');
+      return {
+        id: e.id,
+        kind,
+        action: e.action,
+        occurredAt: e.occurredAt,
+        actor: e.actorUser?.displayName ?? null,
+        summary: e.summary,
+        changes: kind === 'instructor' ? instructorChanges(e, locations) : [],
+      };
     });
   }
 
@@ -558,24 +595,87 @@ export class InstructorsService {
       skills: (i.skills ?? [])
         .map((s) => ({ id: s.skill.id, name: s.skill.name }))
         .sort((a, b) => a.name.localeCompare(b.name)),
-      weeklyHours: decimal(i.weeklyHours),
-      overtimeCapHours: decimal(i.overtimeCapHours),
-      costRate: decimal(i.costRate),
-      maxTravelMinutes: i.maxTravelMinutes,
-      externalRef: i.externalRef,
     };
   }
 
   private toDetail(i: Instructor): InstructorDetail {
     return {
       ...this.toRow(i),
-      preferences: i.preferences,
       certificates: (i.certificates ?? []).map(toCertificateView),
       availabilities: i.availabilities ?? [],
       createdAt: i.createdAt,
       updatedAt: i.updatedAt,
     };
   }
+}
+
+/** The fields of an Ausbilder the Verlauf lists, as the UI names and shows them. */
+const HISTORY_FIELDS: [
+  string,
+  (v: Record<string, unknown>, locations: Map<string, string>) => string | null,
+][] = [
+  [
+    'Name',
+    (v) =>
+      typeof v.firstName === 'string'
+        ? `${v.firstName} ${text(v.lastName) ?? ''}`.trim()
+        : null,
+  ],
+  ['E-Mail', (v) => text(v.email)],
+  ['Telefon', (v) => text(v.phone)],
+  [
+    'Anstellung',
+    (v) =>
+      EMPLOYMENT_TYPE_LABELS[
+        v.employmentType as keyof typeof EMPLOYMENT_TYPE_LABELS
+      ] ?? null,
+  ],
+  [
+    'Heimstandort',
+    (v, locations) =>
+      typeof v.homeLocationId === 'string'
+        ? (locations.get(v.homeLocationId) ?? null)
+        : null,
+  ],
+  [
+    'Sprachen',
+    (v) =>
+      Array.isArray(v.languages) && v.languages.length
+        ? (v.languages as (keyof typeof LANGUAGE_LABELS)[])
+            .map((l) => LANGUAGE_LABELS[l] ?? l)
+            .join(', ')
+        : null,
+  ],
+  [
+    'Status',
+    (v) =>
+      v.status === 'active'
+        ? 'Aktiv'
+        : v.status === 'inactive'
+          ? 'Archiviert'
+          : null,
+  ],
+];
+
+/** A creation lists what it started with, a change what changed. */
+function instructorChanges(
+  e: AuditEntry,
+  locations: Map<string, string>,
+): InstructorChange[] {
+  const before = e.before ?? {};
+  const after = e.after ?? {};
+  const changes = HISTORY_FIELDS.map(([label, read]) => ({
+    label,
+    before: e.before ? read(before, locations) : null,
+    after: e.after ? read(after, locations) : null,
+  }));
+  if (e.action === 'create') return changes.filter((c) => c.after !== null);
+  if (e.action === 'delete') return [];
+  return changes.filter((c) => c.before !== c.after);
+}
+
+function text(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
 }
 
 export function fullName(

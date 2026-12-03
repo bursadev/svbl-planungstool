@@ -1,0 +1,42 @@
+# Ausbilder (`Instructor`): field checklist
+
+**Status: step 1 applied on 2026-12-03** (migration `SlimInstructors`). A ticked box is a field that was kept, an empty box one that was dropped. Steps 2 to 4 are decided and not built yet.
+
+Basis of the analysis (2026-12-03): `backend/src/instructors/`, every consumer in backend and web, and the fill rate of the 523 rows of the OdAOrg import (273 active, 250 archived). The values of the dropped columns are backed up outside the repo.
+
+## 1. Fields
+
+| Keep | Field | UI label | Filled | Note |
+|---|---|---|---|---|
+| [x] | `firstName`, `lastName` | Name | 100% | |
+| [x] | `email` | E-Mail | 94% | Shown in the header card, edited in «Bearbeiten» |
+| [x] | `phone` | Telefon | 88% | Same |
+| [x] | `employmentType` | Anstellung | 100% | Planning: freelancers cost a fee |
+| [x] | `homeLocationId` | Heimstandort | 100% | Planning: site score. Becomes the first entry of the Einsatzstandorte (step 2) |
+| [x] | `languages` | Sprachen | 100% | Stays a list for bilingual Ausbilder; today everyone has exactly one |
+| [x] | `status` | Status | 100% | Archive scope |
+| [ ] | `externalRef` | Externe Referenz | 96% | OdAOrg person id. A later re-import has to recognise people by e-mail or name |
+| [ ] | `weeklyHours` | Wochenstunden | 37% | Workload % × 42 from OdAOrg; planning never read it |
+| [ ] | `overtimeCapHours` | Überstundenlimit | 0% | |
+| [ ] | `costRate` | Kostensatz | 0% | |
+| [ ] | `maxTravelMinutes` | Max. Reisezeit | 0% | |
+| [ ] | `preferences.preferredLocationIds` | Bevorzugte Standorte | 0% | Replaced by the ordered Einsatzstandorte (step 2) |
+| [ ] | `preferences.avoidInstructorIds` | (not shown) | 0% | |
+| [ ] | `preferences.notes` | Implizites Wissen | 100% | Held the OdAOrg «Funktion». Dropped for now; notes for the AI may come back later |
+
+## 2. Steps
+
+- [x] **1. Slim fields, list and Verlauf** (2026-12-03): the fields above; no CSV export, import or bulk actions on `/ausbilder`; «Ausbilder anlegen» in the filter row; tab «Verlauf» with the Ausbilder's changes, skills, certificates, absences (also those requested in «Mein Bereich») and assignments.
+- [ ] **2. Einsatzstandorte:** an ordered list of locations (at least one) instead of Heimstandort and Bevorzugte Standorte. Planning: 1st place scores best, the others fine, a site not on the list stays possible with a penalty.
+- [ ] **3. Qualifikationen:** skills and certificates become one concept. Catalog: name and an optional validity in years. Ausbilder: the qualifications they hold, each with an optional «gültig bis». Kurstyp: the qualifications it needs. Dropped: issuer, document URL, note, issue date, warning lead time (fixed 60 days), probably the «N courses per year» maintenance rule. Which course types need which qualification is open (`docs/open-questions.md`, question 5).
+- [ ] **4. Abwesenheiten:** the tab «Verfügbarkeit» becomes «Abwesenheiten» with Ferien, Weiterbildung, Krankheit and Sperre; only Ferien needs a planner's approval (Ausbilder request it in «Mein Bereich»). Dropped: the kind «Verfügbar» (planning never read it) and the hidden `source`.
+
+## 3. Links
+
+| Link | Data | Decision |
+|---|---|---|
+| Einsätze (`assignment`) | 4,723, on 223 Ausbilder | Keep |
+| Skills (`instructor_skill`) | 1 | Merged into Qualifikationen (step 3) |
+| Zertifikate (`instructor_certificate`) | 0 | Merged into Qualifikationen (step 3) |
+| Verfügbarkeiten (`availability`) | 2 | Abwesenheiten (step 4) |
+| Benutzer-Login (`user.instructor_id`) | 0 | Keep: Ausbilder will log in («Mein Bereich») |

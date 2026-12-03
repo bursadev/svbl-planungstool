@@ -717,10 +717,7 @@ export async function buildPlan(): Promise<Plan> {
         null,
       employmentType: pct ? EmploymentType.Employee : EmploymentType.Freelancer,
       languages: [lang],
-      weeklyHours: pct ? ((42 * pct) / 100).toFixed(2) : null,
       status: archived ? InstructorStatus.Inactive : InstructorStatus.Active,
-      externalRef: p.id,
-      preferences: { notes: str(p.funktion) || undefined },
     });
   }
   const instructorKeyFor = (name: string): string | null => {
@@ -738,11 +735,6 @@ export async function buildPlan(): Promise<Plan> {
       employmentType: EmploymentType.Freelancer,
       languages: [langOfName(majorityLoc(name) ?? '')],
       status: InstructorStatus.Active,
-      externalRef: null,
-      preferences: {
-        notes:
-          'Nur in der Raumplanung erfasst (ohne Ausbildner-Funktion in OdAOrg)',
-      },
     });
     issue(plan, 'instructor known only from Raumplanung');
     return key;

@@ -3,14 +3,14 @@ import { CreateInstructorButton } from "@/components/ausbilder/create-instructor
 import { FiltersBar } from "@/components/ausbilder/filters-bar";
 import { InstructorsTable } from "@/components/ausbilder/instructors-table";
 import { toLocationOptions } from "@/components/ausbilder/options";
-import { ArchiveFilter, CsvMenu, Pagination, ResetFilters, SearchInput } from "@/components/data";
+import { ArchiveFilter, Pagination, ResetFilters, SearchInput } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
 import { listCertificateTypes } from "@/lib/api/certificate-types";
-import { INSTRUCTORS_PATH, instructorQuery, listInstructorsPage, type InstructorFilters } from "@/lib/api/instructors";
+import { listInstructorsPage, type InstructorFilters } from "@/lib/api/instructors";
 import { listLocations } from "@/lib/api/locations";
 import { serverApiFetch } from "@/lib/api/server";
 import { listSkills } from "@/lib/api/skills";
-import { first, hasFilters, oneOf, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
+import { first, oneOf, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Ausbilder" };
 
@@ -28,7 +28,8 @@ type CertificateStatusParam = keyof typeof CERTIFICATE_STATUS_PARAMS;
 /**
  * `/ausbilder`: the list with its filters, sorting and paging in the URL, rendered on the server
  * with the signed-in user's token. Filters: `q`, `skill`, `sprache`, `standort`, `anstellung`,
- * `zertifikat`, `zertifikatsstatus`, `archiv` (archived = inactive).
+ * `zertifikat`, `zertifikatsstatus`, `archiv` (archived = inactive). «Ausbilder anlegen» sits at the
+ * end of the filter row; no CSV and no bulk actions.
  */
 export default async function AusbilderPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
@@ -62,20 +63,7 @@ export default async function AusbilderPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader
-        title="Ausbilder"
-        actions={
-          <>
-            <CsvMenu
-              basePath={INSTRUCTORS_PATH}
-              plural="Ausbilder"
-              filters={instructorQuery(filters)}
-              filtered={hasFilters(params)}
-            />
-            <CreateInstructorButton locations={locationOptions} />
-          </>
-        }
-      />
+      <PageHeader title="Ausbilder" />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput placeholder="Name, E-Mail, Telefon, Standort" className="w-72" />
@@ -86,6 +74,9 @@ export default async function AusbilderPage({ searchParams }: { searchParams: Pr
           />
           <ArchiveFilter />
           <ResetFilters />
+          <div className="ms-auto">
+            <CreateInstructorButton locations={locationOptions} />
+          </div>
         </div>
         <InstructorsTable instructors={page.items} />
         <Pagination total={page.total} page={list.page} pageSize={list.pageSize} />

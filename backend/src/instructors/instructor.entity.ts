@@ -21,13 +21,6 @@ import { Availability } from './availability.entity.js';
 import { InstructorCertificate } from './instructor-certificate.entity.js';
 import { InstructorSkill } from './instructor-skill.entity.js';
 
-/** Soft planning preferences of an instructor, stored as jsonb. */
-export interface InstructorPreferences {
-  preferredLocationIds?: string[];
-  avoidInstructorIds?: string[];
-  notes?: string;
-}
-
 /**
  * Ausbilder (Ausbildner, Instruktor): an employee or freelancer who teaches.
  * `taught` and `teach` from the prototype are derived from assignments.
@@ -68,25 +61,6 @@ export class Instructor extends BaseEntity {
     array: true,
   })
   languages: Language[];
-
-  @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true })
-  weeklyHours: string | null;
-
-  @Column({ type: 'numeric', precision: 6, scale: 2, nullable: true })
-  overtimeCapHours: string | null;
-
-  @Column({ type: 'numeric', precision: 8, scale: 2, nullable: true })
-  costRate: string | null;
-
-  @Column({ type: 'smallint', nullable: true })
-  maxTravelMinutes: number | null;
-
-  @Column({ type: 'jsonb', nullable: true })
-  preferences: InstructorPreferences | null;
-
-  /** Reference in the external HR system (Abacus). */
-  @Column({ type: 'text', nullable: true })
-  externalRef: string | null;
 
   @Column({
     type: 'enum',

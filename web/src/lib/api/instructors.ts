@@ -11,13 +11,6 @@ export type AvailabilityKind = "vacation" | "training" | "sick" | "blocked" | "a
 export type AvailabilityStatus = "requested" | "approved" | "rejected";
 export type AvailabilitySource = "manual" | "request" | "import";
 
-/** Free-form planning preferences; `PATCH /instructors/:id` replaces the whole object. */
-export type InstructorPreferences = {
-  preferredLocationIds?: string[];
-  avoidInstructorIds?: string[];
-  notes?: string;
-};
-
 export type InstructorLocationRef = { id: string; code: string; name: string };
 export type InstructorSkillRef = { id: string; name: string };
 
@@ -33,11 +26,6 @@ export type InstructorRow = {
   status: InstructorStatus;
   homeLocation: InstructorLocationRef;
   skills: InstructorSkillRef[];
-  weeklyHours: number | null;
-  overtimeCapHours: number | null;
-  costRate: number | null;
-  maxTravelMinutes: number | null;
-  externalRef: string | null;
 };
 
 /** A certificate with its type and the status derived for today (`warningLeadDays` of the type). */
@@ -67,19 +55,18 @@ export type Availability = {
   note: string | null;
 };
 
-/** `GET /instructors/:id`: the row plus planning data, certificates (by validity) and availabilities (newest first). */
+/** `GET /instructors/:id`: the row plus certificates (by validity) and availabilities (newest first). */
 export type Instructor = InstructorRow & {
-  preferences: InstructorPreferences | null;
   certificates: InstructorCertificate[];
   availabilities: Availability[];
 };
 
 /**
- * Filters of `GET /instructors` and its CSV export. Archived Ausbilder are the inactive ones, so
+ * Filters of `GET /instructors`. Archived Ausbilder are the inactive ones, so
  * the screen uses `archive`; `status` stays for other callers.
  */
 export type InstructorFilters = ListPageParams & {
-  /** Words matched against name, e-mail, phone, external ref and home location. */
+  /** Words matched against name, e-mail, phone and home location. */
   q?: string;
   skillId?: string;
   language?: Language;
@@ -95,7 +82,7 @@ export type InstructorFilters = ListPageParams & {
 
 export const INSTRUCTORS_PATH = "/instructors";
 
-/** The filters as API query parameters (also for «Gefilterte Ansicht exportieren»). */
+/** The filters as API query parameters. */
 export function instructorQuery(filters: InstructorFilters = {}): Record<string, string | number | undefined> {
   return { ...filters };
 }
@@ -109,12 +96,6 @@ export type CreateInstructor = {
   homeLocationId: string;
   /** At least one. */
   languages: Language[];
-  weeklyHours?: number | null;
-  overtimeCapHours?: number | null;
-  costRate?: number | null;
-  maxTravelMinutes?: number | null;
-  preferences?: InstructorPreferences | null;
-  externalRef?: string | null;
   status?: InstructorStatus;
 };
 
@@ -183,6 +164,27 @@ export function updateInstructor(
 /** Hard delete including skills, certificates and availabilities; 409 while assignments reference the Ausbilder. */
 export function deleteInstructor(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
   return fetcher<void>(instructorPath(id), { method: "DELETE" });
+}
+
+export type InstructorChange = { label: string; before: string | null; after: string | null };
+
+/** One entry of `GET /instructors/:id/history`, newest first. */
+export type InstructorHistoryEntry = {
+  id: string;
+  /** The Ausbilder itself, its skills, a certificate, an absence or an assignment to a course. */
+  kind: "instructor" | "skills" | "certificate" | "absence" | "assignment";
+  /** `create`, `update`, `delete`, `approve`, `reject`, `confirm`, `replace_skills`, … */
+  action: string;
+  occurredAt: string;
+  actor: string | null;
+  summary: string;
+  /** Field by field, only for `kind: "instructor"`. */
+  changes: InstructorChange[];
+};
+
+/** The Verlauf of an Ausbilder; planners and admins only. */
+export function getInstructorHistory(id: string, fetcher: ApiFetcher = apiFetch): Promise<InstructorHistoryEntry[]> {
+  return fetcher<InstructorHistoryEntry[]>(`${instructorPath(id)}/history`);
 }
 
 /** Replaces the whole skill set. */

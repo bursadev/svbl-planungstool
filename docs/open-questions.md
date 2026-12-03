@@ -30,7 +30,7 @@ Or is it enough that they avoid school days and the national public holidays?
 
 ## 4. What happens to Lernende who are missing from a school's file?
 
-The Berufsschulen send SVBL an Excel file per class or per year. A learner who was in last year's file may not be in this one.
+The Berufsschulen send SVBL an Excel file per class. A learner who was in last year's file may not be in this one.
 
 - **Built today (2026-12-03):** nothing happens to them. The import (`backend/src/apprentices/apprentice-import.service.ts`) only adds and updates; learners who left keep their status until a planner changes it on their page.
 - **Why it is open:** a learner can be missing because they finished, dropped out or changed school, or because the school forgot a row. If nobody notices, they stay «aktiv» and the planning run keeps planning ÜK days for them.
@@ -38,3 +38,14 @@ The Berufsschulen send SVBL an Excel file per class or per year. A learner who w
   - List them in the import preview («In der Datei fehlen: …») so the planner can follow up, without changing them.
   - Offer to set them to «ausgetreten» in the same import, as a checkbox the planner ticks.
   - Leave it to a yearly cleanup: everyone of a Jahrgang who was not in any file of the current school year.
+
+## 5. Which course types does an Ausbilder's qualification cover?
+
+Planning may only staff a course with an Ausbilder who holds the qualifications its course type needs. Today no course type needs any, so every Ausbilder qualifies for every course.
+
+- **Found on 2026-12-03:** the OdAOrg import brought 1,624 course types. Many are not courses at all but bookkeeping entries, e.g. «0001 [PERS] #1751 Ausbildner fix RUP», «00 AFFITTO AULA» or «[MBF] Taxe d'inscription examens modules». The skill catalog (59 entries) mostly repeats course names («3.2 EFZ Lagerung und Inventur»), with a few real certificates in between («IPAF – Trainer», «VSAA – Trainer», «SVEB»).
+- **Why it is open:** before qualifications can be linked to course types, it has to be clear which of the 1,624 are real courses and how SVBL groups them (e.g. all Stapler courses need «Stapler-Ausbildner»). That knowledge is not in OdAOrg.
+- **Options:**
+  - Clean up the course types first (separate the bookkeeping entries), then link qualifications to course types.
+  - Link qualifications to groups of course types (by code range, e.g. 3xxx Stapler) instead of single ones.
+  - Start without requirements and add them course type by course type as planners notice gaps.

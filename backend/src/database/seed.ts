@@ -261,8 +261,6 @@ async function seed(em: EntityManager): Promise<void> {
       );
     }
   }
-  const locByName = (name: string): Location =>
-    [...locations.values()].find((l) => l.name === name)!;
 
   // --- Skills, certificate types, device types ----------------------------
   const skills = new Map<string, Skill>();
@@ -935,11 +933,6 @@ async function seed(em: EntityManager): Promise<void> {
       employmentType: i.emp,
       homeLocationId: locations.get(i.loc)!.id,
       languages: i.langs,
-      maxTravelMinutes: i.maxTravel,
-      preferences: {
-        preferredLocationIds: i.pref.map((n) => locByName(n).id),
-        notes: i.notes || undefined,
-      },
     });
     instructors.set(i.key, ins);
     for (const s of i.skills)
@@ -955,16 +948,6 @@ async function seed(em: EntityManager): Promise<void> {
         validUntil: c.until,
       });
   }
-  // Second pass for the avoid-list, which needs the other instructor's id.
-  for (const i of instructorData.filter((x) => x.avoid)) {
-    const ins = instructors.get(i.key)!;
-    ins.preferences = {
-      ...ins.preferences,
-      avoidInstructorIds: i.avoid!.map((k) => instructors.get(k)!.id),
-    };
-    await em.save(ins);
-  }
-
   // --- Absences -----------------------------------------------------------
   const absenceData = [
     {
