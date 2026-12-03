@@ -14,8 +14,9 @@ import type { InstructorRow } from "@/lib/api/instructors";
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/labels";
 import { LanguageBadges } from "./language-badges";
 import { QualificationChips } from "./qualification-chip";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
-const COLUMNS = 6;
+const COLUMNS = 7;
 
 /** The `/ausbilder` list (archived = inactive); every row links to the Ausbilder's detail page. No bulk actions. */
 export function InstructorsTable({ instructors }: { instructors: InstructorRow[] }) {
@@ -35,6 +36,7 @@ export function InstructorsTable({ instructors }: { instructors: InstructorRow[]
           <DataTableHead>Sprachen</DataTableHead>
           <DataTableHead>Qualifikationen</DataTableHead>
           <DataTableHead>Status</DataTableHead>
+          <ReviewHead />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -85,6 +87,9 @@ export function InstructorsTable({ instructors }: { instructors: InstructorRow[]
                 </DataTableCell>
                 <DataTableCell>
                   <ActiveBadge active={instructor.status === "active"} />
+                </DataTableCell>
+                <DataTableCell>
+                  <ReviewBadge type="instructor" id={instructor.id} review={instructor.review} label={`${instructor.lastName} ${instructor.firstName}`} />
                 </DataTableCell>
               </LinkRow>
             );

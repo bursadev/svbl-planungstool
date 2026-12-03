@@ -12,8 +12,9 @@ import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { Location } from "@/lib/api/locations";
 import { LANGUAGE_LABELS } from "@/lib/labels";
 import { UkBadge } from "./uk-badge";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
-const COLUMNS = 4;
+const COLUMNS = 5;
 
 /** The `/standorte` list; every row links to the detail page. */
 export function LocationsTable({ locations }: { locations: Location[] }) {
@@ -27,6 +28,7 @@ export function LocationsTable({ locations }: { locations: Location[] }) {
           <DataTableHead>Sprachregion</DataTableHead>
           <DataTableHead className="text-right">Räume</DataTableHead>
           <DataTableHead>Status</DataTableHead>
+          <ReviewHead />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -53,6 +55,9 @@ export function LocationsTable({ locations }: { locations: Location[] }) {
                 <DataTableCell className="text-right font-mono tabular-nums">{location.rooms.length}</DataTableCell>
                 <DataTableCell>
                   <ActiveBadge active={location.active} />
+                </DataTableCell>
+                <DataTableCell>
+                  <ReviewBadge type="location" id={location.id} review={location.review} label={`${location.code} ${location.name}`} />
                 </DataTableCell>
               </LinkRow>
             );

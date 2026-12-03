@@ -20,9 +20,11 @@ import type {
   ReplaceRequirementsDto,
   UpdateCourseTypeDto,
 } from './dto/course-type.dto.js';
+import { reviewView, type ReviewView } from '../database/review-state.js';
 
 /** A course type as the catalogue shows it: with its requirements and curriculum slot. */
 export interface CourseTypeView {
+  review: ReviewView;
   id: string;
   code: string;
   name: string;
@@ -276,6 +278,7 @@ export class CourseTypesService {
   ): CourseTypeView {
     return {
       id: t.id,
+      review: reviewView(t.review),
       code: t.code,
       name: t.name,
       kind: t.kind,

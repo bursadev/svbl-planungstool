@@ -10,6 +10,7 @@ import {
 import { CourseType } from '../courses/course-type.entity.js';
 import { BaseEntity } from '../database/base.entity.js';
 import { TRACK_ENUM, Track } from '../database/enums.js';
+import { ReviewState } from '../database/review-state.js';
 
 /** ÜK-Modul: one inter-company course in the training plan (Bildungsplan) of a track. */
 @Entity()
@@ -33,4 +34,8 @@ export class CurriculumModule extends BaseEntity {
 
   @Column('smallint')
   sequence: number;
+
+  /** Prüfung of the row (see `ReviewState`). */
+  @Column(() => ReviewState, { prefix: 'review' })
+  review: ReviewState;
 }

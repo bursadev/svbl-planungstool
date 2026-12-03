@@ -1,5 +1,6 @@
 import { Column, Entity } from 'typeorm';
 import { BaseEntity } from '../database/base.entity.js';
+import { ReviewState } from '../database/review-state.js';
 
 /**
  * Qualifikation: what an Ausbilder must hold to teach a course type or to work
@@ -17,4 +18,8 @@ export class Qualification extends BaseEntity {
    */
   @Column({ type: 'smallint', nullable: true })
   validityYears: number | null;
+
+  /** Prüfung of the row (see `ReviewState`). */
+  @Column(() => ReviewState, { prefix: 'review' })
+  review: ReviewState;
 }

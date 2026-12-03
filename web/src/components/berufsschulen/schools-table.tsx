@@ -10,8 +10,9 @@ import {
 } from "@/components/data";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { VocationalSchool } from "@/lib/api/vocational-schools";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
-const COLUMNS = 5;
+const COLUMNS = 6;
 
 /**
  * The `/berufsschulen` list; every row links to the detail page, where a school is archived or
@@ -31,6 +32,7 @@ export function SchoolsTable({ schools }: { schools: VocationalSchool[] }) {
           <DataTableHead className="text-right">Klassen</DataTableHead>
           <DataTableHead className="text-right">Lernende</DataTableHead>
           <DataTableHead>Status</DataTableHead>
+          <ReviewHead />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -51,6 +53,9 @@ export function SchoolsTable({ schools }: { schools: VocationalSchool[] }) {
                 <DataTableCell className="text-right font-mono tabular-nums">{school.apprenticeCount}</DataTableCell>
                 <DataTableCell>
                   <ActiveBadge active={school.active} />
+                </DataTableCell>
+                <DataTableCell>
+                  <ReviewBadge type="vocational_school" id={school.id} review={school.review} label={school.name} />
                 </DataTableCell>
               </LinkRow>
             );

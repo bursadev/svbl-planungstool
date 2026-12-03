@@ -21,8 +21,9 @@ import { KindBadge, TrackBadge } from "./course-badges";
 import { CourseTypeDialog, type CourseTypeTab } from "./course-type-dialog";
 import { formatDuration, formatModuleSlot } from "./labels";
 import type { RequirementOptions } from "./requirements-fields";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
-const COLUMNS = 7;
+const COLUMNS = 8;
 
 type CourseTypesTableProps = {
   courseTypes: CourseType[];
@@ -83,6 +84,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
             <DataTableHead className="text-right">Max. Teilnehmende</DataTableHead>
             <DataTableHead>Sprachen</DataTableHead>
             <DataTableHead>Anforderungen</DataTableHead>
+            <ReviewHead />
             <DataTableHead className="w-0">
               <span className="sr-only">Aktionen</span>
             </DataTableHead>
@@ -120,6 +122,9 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
                 <DataTableCell className="font-mono text-xs uppercase">{courseType.languages.join(" ")}</DataTableCell>
                 <DataTableCell className="max-w-xs">
                   <Requirements courseType={courseType} />
+                </DataTableCell>
+                <DataTableCell>
+                  <ReviewBadge type="course_type" id={courseType.id} review={courseType.review} label={`${courseType.code} ${courseType.name}`} />
                 </DataTableCell>
                 <DataTableCell className="py-1.5 text-right">
                   <DropdownMenu>

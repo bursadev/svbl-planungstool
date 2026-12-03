@@ -13,6 +13,7 @@ import { APPRENTICE_STATUS_ENUM, ApprenticeStatus } from '../database/enums.js';
 import { Enrollment } from './enrollment.entity.js';
 import { SchoolClass } from './school-class.entity.js';
 import { VocationalSchool } from './vocational-school.entity.js';
+import { ReviewState } from '../database/review-state.js';
 
 /** Lernende: a person in EFZ or EBA training who attends ÜK. Track comes from the cohort, language from the school. */
 @Entity()
@@ -69,4 +70,8 @@ export class Apprentice extends BaseEntity {
 
   @OneToMany(() => Enrollment, (enrollment) => enrollment.apprentice)
   enrollments: Relation<Enrollment>[];
+
+  /** Prüfung of the row (see `ReviewState`). */
+  @Column(() => ReviewState, { prefix: 'review' })
+  review: ReviewState;
 }

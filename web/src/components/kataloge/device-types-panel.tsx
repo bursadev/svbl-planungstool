@@ -4,25 +4,17 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import {
-  BulkBar,
-  DataTable,
-  DataTableCell,
-  DataTableEmpty,
-  DataTableHead,
-  SelectAllHead,
-  SelectCell,
-  SelectionProvider,
-} from "@/components/data";
+import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/lib/api/client";
-import { DEVICE_TYPES_PATH, deleteDeviceType, type DeviceType } from "@/lib/api/device-types";
+import { deleteDeviceType, type DeviceType } from "@/lib/api/device-types";
 import type { Qualification } from "@/lib/api/qualifications";
 import { CatalogToolbar } from "./catalog-toolbar";
 import { DeviceTypeDialog } from "./device-type-dialog";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
 const COLUMNS = 6;
 
@@ -81,71 +73,75 @@ export function DeviceTypesPanel({ types, qualifications, filtered }: DeviceType
         </Button>
       </CatalogToolbar>
 
-      <SelectionProvider ids={types.map((type) => type.id)}>
-        <BulkBar basePath={DEVICE_TYPES_PATH} plural="Gerätetypen" canArchive={false} />
-        <DataTable>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <SelectAllHead />
-              <DataTableHead>Code</DataTableHead>
-              <DataTableHead>Name</DataTableHead>
-              <DataTableHead className="text-right">Geräte</DataTableHead>
-              <DataTableHead>Qualifikation</DataTableHead>
-              <DataTableHead className="w-0">
-                <span className="sr-only">Aktionen</span>
-              </DataTableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {types.length === 0 ? (
-              <DataTableEmpty colSpan={COLUMNS}>
-                {filtered ? "Keine Gerätetypen gefunden." : "Noch keine Gerätetypen erfasst."}
-              </DataTableEmpty>
-            ) : (
-              types.map((type) => {
-                return (
-                  <TableRow key={type.id}>
-                    <SelectCell id={type.id} label={type.name} />
-                    <DataTableCell className="font-mono">{type.code}</DataTableCell>
-                    <DataTableCell className="font-medium">{type.name}</DataTableCell>
-                    <DataTableCell className="text-right font-mono tabular-nums">
-                      {type.deviceCount || <span className="text-muted-foreground">–</span>}
-                    </DataTableCell>
-                    <DataTableCell className="max-w-md whitespace-normal">
-                      {type.qualifications.length === 0 ? (
-                        <span className="text-muted-foreground">–</span>
-                      ) : (
-                        <div className="flex flex-wrap gap-1">
-                          {type.qualifications.map((qualification) => (
-                            <Badge key={qualification.id} variant="secondary">
-                              {qualification.name}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                    </DataTableCell>
-                    <DataTableCell className="py-1.5 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="xs" onClick={() => openEdit(type)}>
-                          Bearbeiten
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => openDelete(type)}
-                        >
-                          Löschen
-                        </Button>
+      <DataTable>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <DataTableHead>Code</DataTableHead>
+            <DataTableHead>Name</DataTableHead>
+            <DataTableHead className="text-right">Geräte</DataTableHead>
+            <DataTableHead>Qualifikation</DataTableHead>
+            <ReviewHead />
+            <DataTableHead className="w-0">
+              <span className="sr-only">Aktionen</span>
+            </DataTableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {types.length === 0 ? (
+            <DataTableEmpty colSpan={COLUMNS}>
+              {filtered ? "Keine Gerätetypen gefunden." : "Noch keine Gerätetypen erfasst."}
+            </DataTableEmpty>
+          ) : (
+            types.map((type) => {
+              return (
+                <TableRow key={type.id}>
+                  <DataTableCell className="font-mono">{type.code}</DataTableCell>
+                  <DataTableCell className="font-medium">{type.name}</DataTableCell>
+                  <DataTableCell className="text-right font-mono tabular-nums">
+                    {type.deviceCount || <span className="text-muted-foreground">–</span>}
+                  </DataTableCell>
+                  <DataTableCell className="max-w-md whitespace-normal">
+                    {type.qualifications.length === 0 ? (
+                      <span className="text-muted-foreground">–</span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        {type.qualifications.map((qualification) => (
+                          <Badge key={qualification.id} variant="secondary">
+                            {qualification.name}
+                          </Badge>
+                        ))}
                       </div>
-                    </DataTableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </DataTable>
-      </SelectionProvider>
+                    )}
+                  </DataTableCell>
+                  <DataTableCell>
+                    <ReviewBadge
+                      type="device_type"
+                      id={type.id}
+                      review={type.review}
+                      label={`${type.code} ${type.name}`}
+                    />
+                  </DataTableCell>
+                  <DataTableCell className="py-1.5 text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="xs" onClick={() => openEdit(type)}>
+                        Bearbeiten
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => openDelete(type)}
+                      >
+                        Löschen
+                      </Button>
+                    </div>
+                  </DataTableCell>
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </DataTable>
 
       <DeviceTypeDialog
         open={dialogOpen}

@@ -2,9 +2,12 @@ import { apiFetch } from "./client";
 import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
+import type { Review } from "./reviews";
 
 /** `GET /device-types`: sorted by code, with the Qualifikationen an Ausbilder needs for the type. */
 export type DeviceType = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   code: string;
   name: string;

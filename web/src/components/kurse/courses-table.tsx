@@ -13,8 +13,9 @@ import type { CourseRow } from "@/lib/api/courses";
 import { LANGUAGE_SHORT_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { COURSE_STATUS_LABELS, courseTone, formatDayRange, instructorNames } from "./course-status";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
-const COLUMNS = 8;
+const COLUMNS = 9;
 
 type CoursesTableProps = {
   courses: CourseRow[];
@@ -50,6 +51,7 @@ export function CoursesTable({ courses, query }: CoursesTableProps) {
           <SortableHead sortKey="status" defaultSort="startsOn">
             Status
           </SortableHead>
+          <ReviewHead />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -86,6 +88,9 @@ export function CoursesTable({ courses, query }: CoursesTableProps) {
                 </DataTableCell>
                 <DataTableCell>
                   <StatusDot tone={courseTone(course)} label={COURSE_STATUS_LABELS[course.status]} />
+                </DataTableCell>
+                <DataTableCell>
+                  <ReviewBadge type="course" id={course.id} review={course.review} label={`${course.courseType.code} · ${course.location.code}`} />
                 </DataTableCell>
               </LinkRow>
             );

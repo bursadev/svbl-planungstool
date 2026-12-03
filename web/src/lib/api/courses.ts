@@ -5,6 +5,7 @@ import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language } from "../format";
+import type { Review } from "./reviews";
 
 export type CourseStatus = "demand" | "planned" | "open" | "confirmed" | "running" | "done" | "cancelled";
 export type AssignmentRole = "lead" | "assistant" | "backup";
@@ -30,6 +31,8 @@ export type CourseInstructorRef = {
 
 /** One row of `GET /courses`, sorted by first day unless `sort` says otherwise. */
 export type CourseRow = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   courseType: { id: string; code: string; name: string; kind: CourseKind; durationDays: number };
   location: { id: string; code: string; name: string };

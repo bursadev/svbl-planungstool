@@ -206,3 +206,11 @@ export enum ValidationIssueStatus {
   Dismissed = 'dismissed',
 }
 export const VALIDATION_ISSUE_STATUS_ENUM = 'validation_issue_status';
+
+/** Prüfstatus of a Stammdaten row: scraped and imported rows start unreviewed. */
+export enum ReviewStatus {
+  Unreviewed = 'unreviewed',
+  Ok = 'ok',
+  Flagged = 'flagged',
+}
+export const REVIEW_STATUS_ENUM = 'review_status';

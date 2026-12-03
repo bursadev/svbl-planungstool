@@ -8,6 +8,7 @@ import {
 } from '../database/enums.js';
 import { CourseTypeDevice } from './course-type-device.entity.js';
 import { CourseTypeQualification } from './course-type-qualification.entity.js';
+import { ReviewState } from '../database/review-state.js';
 
 /** Kurstyp: the template that says what a course is; instantiated by courses. */
 @Entity()
@@ -48,4 +49,8 @@ export class CourseType extends BaseEntity {
 
   @OneToMany(() => CourseTypeDevice, (x) => x.courseType)
   requiredDevices: Relation<CourseTypeDevice>[];
+
+  /** Prüfung of the row (see `ReviewState`). */
+  @Column(() => ReviewState, { prefix: 'review' })
+  review: ReviewState;
 }

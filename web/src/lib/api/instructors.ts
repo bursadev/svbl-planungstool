@@ -3,6 +3,7 @@ import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language } from "../format";
+import type { Review } from "./reviews";
 
 export type EmploymentType = "employee" | "freelancer";
 export type InstructorStatus = "active" | "inactive";
@@ -15,6 +16,8 @@ export type InstructorQualificationRef = { id: string; name: string };
 
 /** One row of `GET /instructors`, sorted by last and first name unless `sort` says otherwise. */
 export type InstructorRow = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   firstName: string;
   lastName: string;

@@ -15,8 +15,9 @@ import { deleteCurriculumModule, type CurriculumModule } from "@/lib/api/curricu
 import { TRACK_LABELS, type Track } from "@/lib/format";
 import { ModuleDialog } from "./module-dialog";
 import { SectionHeader } from "@/components/data/section-header";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
-const COLUMNS = 6;
+const COLUMNS = 7;
 
 type ModulesSectionProps = {
   track: Track;
@@ -79,6 +80,7 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
             <DataTableHead>Kurstyp</DataTableHead>
             <DataTableHead className="text-right">Tage</DataTableHead>
             <DataTableHead>Voraussetzungen</DataTableHead>
+            <ReviewHead />
             <DataTableHead className="w-0">
               <span className="sr-only">Aktionen</span>
             </DataTableHead>
@@ -111,6 +113,9 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
                   ) : (
                     <span className="text-muted-foreground">–</span>
                   )}
+                </DataTableCell>
+                <DataTableCell>
+                  <ReviewBadge type="curriculum_module" id={module.id} review={module.review} label={`${module.courseType.code} ${module.courseType.name}`} />
                 </DataTableCell>
                 <DataTableCell className="py-1.5 text-right">
                   <div className="flex justify-end gap-1">

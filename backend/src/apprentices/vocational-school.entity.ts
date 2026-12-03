@@ -2,6 +2,7 @@ import { Column, Entity, JoinColumn, ManyToOne, type Relation } from 'typeorm';
 import { BaseEntity } from '../database/base.entity.js';
 import { LANGUAGE_ENUM, Language } from '../database/enums.js';
 import { Location } from '../locations/location.entity.js';
+import { ReviewState } from '../database/review-state.js';
 
 /**
  * Berufsschule: the school an apprentice attends. The planning run reads two
@@ -28,4 +29,8 @@ export class VocationalSchool extends BaseEntity {
   /** Archived schools leave the list; a school with classes or learners can only be archived. */
   @Column({ type: 'boolean', default: true })
   active: boolean;
+
+  /** Prüfung of the row (see `ReviewState`). */
+  @Column(() => ReviewState, { prefix: 'review' })
+  review: ReviewState;
 }

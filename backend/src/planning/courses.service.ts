@@ -40,6 +40,7 @@ import { Ledger } from './engine/ledger.js';
 import { staffCourses } from './engine/staffing.js';
 import type { IsoDate, PlanningSnapshot } from './engine/types.js';
 import { SnapshotService } from './snapshot.service.js';
+import { reviewView, type ReviewView } from '../database/review-state.js';
 
 export interface CourseInstructorRef {
   assignmentId: string;
@@ -52,6 +53,7 @@ export interface CourseInstructorRef {
 
 /** One row of GET /courses: a Durchführung with its dates, seats and instructors. */
 export interface CourseRow {
+  review: ReviewView;
   id: string;
   courseType: {
     id: string;
@@ -606,6 +608,7 @@ export class CoursesService {
       const d = daysOf.get(c.id);
       return {
         id: c.id,
+        review: reviewView(c.review),
         courseType: {
           id: c.courseType.id,
           code: c.courseType.code,

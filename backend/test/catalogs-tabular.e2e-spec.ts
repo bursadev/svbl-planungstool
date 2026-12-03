@@ -2,10 +2,10 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { asInstructor, asPlanner, createTestApp } from './create-app.js';
+import { asPlanner, createTestApp } from './create-app.js';
 
 /** Search of the Qualifikationen; bulk delete of the Gerätetypen (neither has CSV). */
-describe('Catalogs search and bulk (e2e)', () => {
+describe('Catalogs search (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
 
@@ -122,7 +122,7 @@ describe('Catalogs search and bulk (e2e)', () => {
       ).toEqual(['E2E-KAT Kran']);
     });
 
-    it('deletes in bulk; referenced qualifications refuse deletion until then', async () => {
+    it('has no bulk endpoint; referenced qualifications refuse deletion until the types are gone', async () => {
       const [kran] = await ds.query(
         `SELECT id FROM qualification WHERE name = 'E2E-KAT Kran'`,
       );
@@ -136,16 +136,12 @@ describe('Catalogs search and bulk (e2e)', () => {
       );
       await api()
         .post('/device-types/bulk')
-        .set(asInstructor)
-        .send({ action: 'delete', ids: types.map((t) => t.id) })
-        .expect(403);
-      const deleted = await api()
-        .post('/device-types/bulk')
         .set(asPlanner)
         .send({ action: 'delete', ids: types.map((t) => t.id) })
-        .expect(200);
-      expect(deleted.body.failed).toEqual([]);
-      expect(deleted.body.succeeded).toHaveLength(2);
+        .expect(404);
+      for (const { id } of types) {
+        await api().delete(`/device-types/${id}`).set(asPlanner).expect(204);
+      }
 
       // Without the device types nothing references the qualification any more.
       await api()

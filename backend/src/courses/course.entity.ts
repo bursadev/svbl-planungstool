@@ -24,6 +24,7 @@ import { User } from '../users/user.entity.js';
 import { Assignment } from './assignment.entity.js';
 import { CourseDay } from './course-day.entity.js';
 import { CourseType } from './course-type.entity.js';
+import { ReviewState } from '../database/review-state.js';
 
 /**
  * Kurs, Durchführung: a scheduled instance of a course type. Start and end
@@ -113,4 +114,8 @@ export class Course extends BaseEntity {
 
   @OneToMany(() => Enrollment, (e) => e.course)
   enrollments: Relation<Enrollment>[];
+
+  /** Prüfung of the row (see `ReviewState`). */
+  @Column(() => ReviewState, { prefix: 'review' })
+  review: ReviewState;
 }

@@ -3,11 +3,14 @@ import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Track } from "../format";
+import type { Review } from "./reviews";
 
 export type ApprenticeStatus = "active" | "finished" | "dropped";
 
 /** One row of `GET /apprentices`. */
 export type ApprenticeRow = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   firstName: string;
   lastName: string;

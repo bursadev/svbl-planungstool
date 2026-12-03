@@ -7,6 +7,7 @@ import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { ApprenticeRow } from "@/lib/api/apprentices";
 import { APPRENTICE_STATUS_LABELS } from "@/lib/labels";
 import { APPRENTICE_STATUS_TONES } from "./labels";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
 const dash = <span className="text-muted-foreground">–</span>;
 
@@ -20,7 +21,7 @@ type ApprenticesTableProps = {
 
 /** The Lernende list; every row links to the Lernende/r's detail page. */
 export function ApprenticesTable({ apprentices, sortable = false, inClass = false }: ApprenticesTableProps) {
-  const columns = inClass ? 3 : 5;
+  const columns = inClass ? 4 : 6;
   const head = (sortKey: string, label: string) =>
     sortable ? (
       <SortableHead sortKey={sortKey} defaultSort="name">
@@ -42,6 +43,7 @@ export function ApprenticesTable({ apprentices, sortable = false, inClass = fals
             </>
           )}
           <DataTableHead>Status</DataTableHead>
+          <ReviewHead />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -75,6 +77,9 @@ export function ApprenticesTable({ apprentices, sortable = false, inClass = fals
                     tone={APPRENTICE_STATUS_TONES[apprentice.status]}
                     label={APPRENTICE_STATUS_LABELS[apprentice.status]}
                   />
+                </DataTableCell>
+                <DataTableCell>
+                  <ReviewBadge type="apprentice" id={apprentice.id} review={apprentice.review} label={`${apprentice.lastName} ${apprentice.firstName}`} />
                 </DataTableCell>
               </LinkRow>
             );

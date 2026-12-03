@@ -18,10 +18,12 @@ import type {
   ListModulesQuery,
   UpdateCurriculumModuleDto,
 } from './dto/curriculum.dto.js';
+import { reviewView, type ReviewView } from '../database/review-state.js';
 
 type CourseTypeRef = Pick<CourseType, 'id' | 'code' | 'name' | 'durationDays'>;
 
 export interface CurriculumModuleView {
+  review: ReviewView;
   id: string;
   track: CurriculumModule['track'];
   semester: number;
@@ -220,6 +222,7 @@ function toModuleView(
 ): CurriculumModuleView {
   return {
     id: m.id,
+    review: reviewView(m.review),
     track: m.track,
     semester: m.semester,
     sequence: m.sequence,

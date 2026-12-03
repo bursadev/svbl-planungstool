@@ -26,8 +26,10 @@ import type {
 } from './dto/apprentice.dto.js';
 import { SchoolClass } from './school-class.entity.js';
 import { VocationalSchool } from './vocational-school.entity.js';
+import { reviewView, type ReviewView } from '../database/review-state.js';
 
 export interface ApprenticeRow {
+  review: ReviewView;
   id: string;
   firstName: string;
   lastName: string;
@@ -360,6 +362,7 @@ function text(value: unknown): string | null {
 function toRow(a: Apprentice): ApprenticeRow {
   return {
     id: a.id,
+    review: reviewView(a.review),
     firstName: a.firstName,
     lastName: a.lastName,
     track: a.cohort.track,

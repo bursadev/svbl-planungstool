@@ -4,6 +4,7 @@ import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language } from "../format";
+import type { Review } from "./reviews";
 
 /** One school day of a class in one school year. */
 export type SchoolClassDay = {
@@ -34,6 +35,8 @@ export type SchoolClassDetail = SchoolClass & {
 
 /** `GET /vocational-schools` and `GET /vocational-schools/:id`; both include the classes. */
 export type VocationalSchool = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   name: string;
   /** Language of instruction; the course language of its apprentices. */

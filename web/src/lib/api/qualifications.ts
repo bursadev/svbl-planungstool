@@ -2,9 +2,12 @@ import { apiFetch } from "./client";
 import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
+import type { Review } from "./reviews";
 
 /** `GET /qualifications`: sorted by name. */
 export type Qualification = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   name: string;
   /** Years it stays valid once obtained; `null`: does not expire. */

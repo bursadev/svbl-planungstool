@@ -11,6 +11,7 @@ import { InstructorsModule } from './instructors/instructors.module.js';
 import { LocationsModule } from './locations/locations.module.js';
 import { MeModule } from './me/me.module.js';
 import { PlanningModule } from './planning/planning.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
 import { SystemModule } from './system/system.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module.js';
     CurriculumDomainModule,
     ApprenticesModule,
     PlanningModule,
+    ReviewsModule,
     SystemModule,
   ],
 })

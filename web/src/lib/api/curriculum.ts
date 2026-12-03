@@ -2,11 +2,14 @@ import { apiFetch } from "./client";
 import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import type { Track } from "../format";
+import type { Review } from "./reviews";
 
 export type CourseTypeRef = { id: string; code: string; name: string; durationDays: number };
 
 /** `GET /curriculum-modules`: one ÜK-Modul of a Lehrgang, ordered by track, semester, sequence. */
 export type CurriculumModule = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   track: Track;
   /** 1–6 */

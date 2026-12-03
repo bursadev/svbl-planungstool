@@ -20,6 +20,7 @@ import { Location } from '../locations/location.entity.js';
 import { Availability } from './availability.entity.js';
 import { InstructorLocation } from './instructor-location.entity.js';
 import { InstructorQualification } from './instructor-qualification.entity.js';
+import { ReviewState } from '../database/review-state.js';
 
 /**
  * Ausbilder (Ausbildner, Instruktor): an employee or freelancer who teaches.
@@ -79,4 +80,8 @@ export class Instructor extends BaseEntity {
 
   @OneToMany(() => Availability, (a) => a.instructor)
   availabilities: Relation<Availability>[];
+
+  /** Prüfung of the row (see `ReviewState`). */
+  @Column(() => ReviewState, { prefix: 'review' })
+  review: ReviewState;
 }

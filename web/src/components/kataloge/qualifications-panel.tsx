@@ -12,8 +12,9 @@ import { ApiError } from "@/lib/api/client";
 import { deleteQualification, type Qualification } from "@/lib/api/qualifications";
 import { CatalogToolbar } from "./catalog-toolbar";
 import { QualificationDialog } from "./qualification-dialog";
+import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
-const COLUMNS = 3;
+const COLUMNS = 4;
 
 type QualificationsPanelProps = {
   qualifications: Qualification[];
@@ -63,6 +64,7 @@ export function QualificationsPanel({ qualifications, filtered }: Qualifications
           <TableRow className="hover:bg-transparent">
             <DataTableHead>Name</DataTableHead>
             <DataTableHead>Gültigkeit</DataTableHead>
+            <ReviewHead />
             <DataTableHead className="w-0">
               <span className="sr-only">Aktionen</span>
             </DataTableHead>
@@ -83,6 +85,9 @@ export function QualificationsPanel({ qualifications, filtered }: Qualifications
                   ) : (
                     `${qualification.validityYears} ${qualification.validityYears === 1 ? "Jahr" : "Jahre"}`
                   )}
+                </DataTableCell>
+                <DataTableCell>
+                  <ReviewBadge type="qualification" id={qualification.id} review={qualification.review} label={qualification.name} />
                 </DataTableCell>
                 <DataTableCell className="py-1.5 text-right">
                   <div className="flex justify-end gap-1">

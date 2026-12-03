@@ -3,6 +3,7 @@ import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language } from "../format";
+import type { Review } from "./reviews";
 
 /** What a room can be used for; a room has one or both. */
 export type RoomPurpose = "theory" | "practice";
@@ -19,6 +20,8 @@ export type Room = {
 
 /** `GET /locations` and `GET /locations/:id`; both include the rooms sorted by name. */
 export type Location = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   code: string;
   name: string;

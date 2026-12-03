@@ -3,6 +3,7 @@ import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language, Track } from "../format";
+import type { Review } from "./reviews";
 
 export type CourseKind = "uk" | "adult" | "exam";
 
@@ -22,6 +23,8 @@ export type CourseTypeModuleRef = {
 
 /** `GET /course-types` and `GET /course-types/:id`: the type with its requirements and curriculum slot. */
 export type CourseType = {
+  /** Prüfung of the row; the badge opens the review dialog. */
+  review: Review;
   id: string;
   code: string;
   name: string;

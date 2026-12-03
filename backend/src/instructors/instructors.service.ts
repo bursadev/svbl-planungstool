@@ -31,6 +31,7 @@ import { InstructorLocation } from './instructor-location.entity.js';
 import { InstructorQualification } from './instructor-qualification.entity.js';
 import { Instructor } from './instructor.entity.js';
 import { Qualification } from './qualification.entity.js';
+import { reviewView, type ReviewView } from '../database/review-state.js';
 
 export type QualificationStatus = 'valid' | 'expiring' | 'expired';
 
@@ -49,6 +50,7 @@ export interface InstructorQualificationView {
 }
 
 export interface InstructorRow {
+  review: ReviewView;
   id: string;
   firstName: string;
   lastName: string;
@@ -546,6 +548,7 @@ export class InstructorsService {
   private toRow(i: Instructor): InstructorRow {
     return {
       id: i.id,
+      review: reviewView(i.review),
       firstName: i.firstName,
       lastName: i.lastName,
       email: i.email,

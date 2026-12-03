@@ -30,6 +30,7 @@ import type {
 import { SchoolClassDay } from './school-class-day.entity.js';
 import { SchoolClass } from './school-class.entity.js';
 import { VocationalSchool } from './vocational-school.entity.js';
+import { reviewView, type ReviewView } from '../database/review-state.js';
 
 export interface SchoolClassView {
   id: string;
@@ -56,6 +57,7 @@ export interface SchoolClassDetail extends SchoolClassView {
 }
 
 export interface VocationalSchoolView {
+  review: ReviewView;
   id: string;
   name: string;
   language: VocationalSchool['language'];
@@ -532,6 +534,7 @@ export class SchoolsService {
     const learners = counts.schools.get(s.id);
     return {
       id: s.id,
+      review: reviewView(s.review),
       name: s.name,
       language: s.language,
       nearestLocation: {
