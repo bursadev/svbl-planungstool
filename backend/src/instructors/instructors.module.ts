@@ -9,6 +9,7 @@ import { CertificateType } from './certificate-type.entity.js';
 import { CertificateTypesController } from './certificate-types.controller.js';
 import { CertificateTypesService } from './certificate-types.service.js';
 import { InstructorCertificate } from './instructor-certificate.entity.js';
+import { InstructorLocation } from './instructor-location.entity.js';
 import { InstructorSkill } from './instructor-skill.entity.js';
 import { Instructor } from './instructor.entity.js';
 import {
@@ -28,6 +29,7 @@ import { SkillsService } from './skills.service.js';
       CertificateType,
       CertificateTypeMaintenanceCourseType,
       Instructor,
+      InstructorLocation,
       InstructorSkill,
       InstructorCertificate,
       Availability,

@@ -103,10 +103,18 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
               )}
             </MetaItem>
             <MetaItem label="Anstellung">{EMPLOYMENT_TYPE_LABELS[instructor.employmentType]}</MetaItem>
-            <MetaItem label="Heimstandort">
-              <Link href={`/standorte/${instructor.homeLocation.id}`} className="hover:underline">
-                {instructor.homeLocation.name}
-              </Link>
+            <MetaItem label="Einsatzstandorte">
+              {/* In order of preference; the first is the Heimstandort. */}
+              <ol className="flex flex-wrap gap-x-1">
+                {instructor.locations.map((location, index) => (
+                  <li key={location.id}>
+                    <Link href={`/standorte/${location.id}`} className="hover:underline">
+                      {location.name}
+                    </Link>
+                    {index < instructor.locations.length - 1 ? "," : null}
+                  </li>
+                ))}
+              </ol>
             </MetaItem>
             <MetaItem label="Sprachen">
               <LanguageBadges languages={instructor.languages} />

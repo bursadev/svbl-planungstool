@@ -24,7 +24,10 @@ export type InstructorRow = {
   employmentType: EmploymentType;
   languages: Language[];
   status: InstructorStatus;
+  /** The 1st Einsatzstandort. */
   homeLocation: InstructorLocationRef;
+  /** Einsatzstandorte in order of preference; the first is `homeLocation`. */
+  locations: InstructorLocationRef[];
   skills: InstructorSkillRef[];
 };
 
@@ -93,7 +96,8 @@ export type CreateInstructor = {
   email?: string | null;
   phone?: string | null;
   employmentType: EmploymentType;
-  homeLocationId: string;
+  /** Einsatzstandorte in order of preference, at least one; the first is the Heimstandort. */
+  locationIds: string[];
   /** At least one. */
   languages: Language[];
   status?: InstructorStatus;

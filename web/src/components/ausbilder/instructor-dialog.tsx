@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { CheckboxList } from "@/components/data/checkbox-list";
 import { FormDialog, SwitchRow, applyApiErrors } from "@/components/form";
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -19,6 +19,7 @@ import {
   type UpdateInstructor,
 } from "@/lib/api/instructors";
 import { EMPLOYMENT_TYPE_LABELS, LANGUAGES, LANGUAGE_LABELS } from "@/lib/labels";
+import { LocationOrderField } from "./location-order-field";
 import type { LocationOption } from "./options";
 
 const optionalText = z.string().trim();
@@ -36,7 +37,7 @@ const schema = z.object({
   ),
   phone: optionalText,
   employmentType: z.enum(["employee", "freelancer"], { error: "Ungültiger Wert." }),
-  homeLocationId: z.string().min(1, "Pflichtfeld."),
+  locationIds: z.array(z.string()).min(1, "Mindestens ein Standort."),
   languages: z.array(z.enum(["de", "fr", "it"])).min(1, "Mindestens eine Sprache."),
   active: z.boolean(),
 });
@@ -50,7 +51,7 @@ function toFormValues(instructor?: Instructor): FormValues {
     email: instructor?.email ?? "",
     phone: instructor?.phone ?? "",
     employmentType: instructor?.employmentType ?? "employee",
-    homeLocationId: instructor?.homeLocation.id ?? "",
+    locationIds: instructor?.locations.map((location) => location.id) ?? [],
     languages: instructor?.languages ?? ["de"],
     active: instructor ? instructor.status === "active" : true,
   };
@@ -66,7 +67,7 @@ function toCreateDto(values: FormValues): CreateInstructor {
     email: text(values.email),
     phone: text(values.phone),
     employmentType: values.employmentType,
-    homeLocationId: values.homeLocationId,
+    locationIds: values.locationIds,
     languages: LANGUAGES.filter((language) => values.languages.includes(language)),
   };
 }
@@ -212,30 +213,6 @@ export function InstructorDialog({ open, onOpenChange, locations, instructor, on
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="homeLocationId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Heimstandort</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Standort wählen" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {locations.map((location) => (
-                    <SelectItem key={location.id} value={location.id}>
-                      {location.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
       </div>
 
       <FormField
@@ -252,6 +229,21 @@ export function InstructorDialog({ open, onOpenChange, locations, instructor, on
                 onChange={field.onChange}
               />
             </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={form.control}
+        name="locationIds"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Einsatzstandorte</FormLabel>
+            <FormControl>
+              <LocationOrderField value={field.value} onChange={field.onChange} locations={locations} />
+            </FormControl>
+            <FormDescription>Nach Vorrang; der erste ist der Heimstandort.</FormDescription>
             <FormMessage />
           </FormItem>
         )}

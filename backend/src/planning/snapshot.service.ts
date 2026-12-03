@@ -127,7 +127,7 @@ export class SnapshotService {
       r(TimeWindow).find(),
       r(CertificateType).find(),
       r(CertificateTypeMaintenanceCourseType).find(),
-      r(Instructor).find(),
+      r(Instructor).find({ relations: { extraLocations: true } }),
       r(InstructorSkill).find(),
       r(InstructorCertificate).find(),
       r(Availability).find({
@@ -251,7 +251,10 @@ export class SnapshotService {
       homeLocationId: i.homeLocationId,
       languages: i.languages,
       status: i.status,
-      preferredLocationIds: [],
+      // The further Einsatzstandorte; the first one is `homeLocationId`.
+      preferredLocationIds: [...(i.extraLocations ?? [])]
+        .sort((a, b) => a.position - b.position)
+        .map((x) => x.locationId),
       avoidInstructorIds: [],
       skillIds: (skillsOfInstructor.get(i.id) ?? []).map((x) => x.skillId),
       certificates: (certificatesOfInstructor.get(i.id) ?? []).map((c) => ({

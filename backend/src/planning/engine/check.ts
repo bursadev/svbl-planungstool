@@ -378,7 +378,7 @@ export function checkInstructor(
     );
   }
   if (instructor.preferredLocationIds.includes(course.locationId)) {
-    add(w.preferredLocation, 'Bevorzugter Standort laut Präferenzen');
+    add(w.preferredLocation, 'Weiterer Einsatzstandort');
   }
 
   // Soft: continuity with the cohort

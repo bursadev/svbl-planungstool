@@ -19,6 +19,7 @@ import {
 import { Location } from '../locations/location.entity.js';
 import { Availability } from './availability.entity.js';
 import { InstructorCertificate } from './instructor-certificate.entity.js';
+import { InstructorLocation } from './instructor-location.entity.js';
 import { InstructorSkill } from './instructor-skill.entity.js';
 
 /**
@@ -47,6 +48,7 @@ export class Instructor extends BaseEntity {
   })
   employmentType: EmploymentType;
 
+  /** Heimstandort: the 1st Einsatzstandort; further ones in `extraLocations`. */
   @Column('uuid')
   homeLocationId: string;
 
@@ -69,6 +71,9 @@ export class Instructor extends BaseEntity {
     default: InstructorStatus.Active,
   })
   status: InstructorStatus;
+
+  @OneToMany(() => InstructorLocation, (l) => l.instructor)
+  extraLocations: Relation<InstructorLocation>[];
 
   @OneToMany(() => InstructorSkill, (s) => s.instructor)
   skills: Relation<InstructorSkill>[];

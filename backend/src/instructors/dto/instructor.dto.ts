@@ -1,6 +1,7 @@
 import { PartialType } from '@nestjs/mapped-types';
 import {
   ArrayNotEmpty,
+  ArrayUnique,
   IsArray,
   IsEmail,
   IsEnum,
@@ -37,8 +38,15 @@ export class CreateInstructorDto {
   @IsEnum(EmploymentType)
   employmentType: EmploymentType;
 
-  @IsUUID()
-  homeLocationId: string;
+  /**
+   * Einsatzstandorte in order of preference, at least one: the first is the
+   * Heimstandort.
+   */
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  locationIds: string[];
 
   @IsArray()
   @ArrayNotEmpty()
@@ -64,7 +72,7 @@ export type CertificateStatusFilter = (typeof CERTIFICATE_STATUSES)[number];
 
 /** Filters of GET /instructors; all optional. */
 export class ListInstructorsQuery extends ListPageQuery {
-  /** Words matched against name, e-mail, phone and home location name. */
+  /** Words matched against name, e-mail, phone and Heimstandort name. */
   @IsOptional()
   @IsString()
   q?: string;

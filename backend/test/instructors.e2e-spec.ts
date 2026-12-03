@@ -12,6 +12,7 @@ describe('Instructors (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
   let locationId: string;
+  let otherLocationId: string;
   let skillId: string;
   let certTypeId: string;
   const api = () => request(app.getHttpServer());
@@ -21,7 +22,7 @@ describe('Instructors (e2e)', () => {
     lastName: 'E2EI Test',
     email: 'ida@e2ei.test',
     employmentType: 'employee',
-    homeLocationId: locationId,
+    locationIds: [locationId],
     languages: ['de', 'fr'],
   });
 
@@ -33,6 +34,14 @@ describe('Instructors (e2e)', () => {
       await ds.getRepository(Location).save({
         code: 'E2EI-LOC',
         name: 'E2EI Ort',
+        kind: 'training_centre',
+        languageRegion: 'de',
+      })
+    ).id;
+    otherLocationId = (
+      await ds.getRepository(Location).save({
+        code: 'E2EI-LOC2',
+        name: 'E2EI Zweitort',
         kind: 'training_centre',
         languageRegion: 'de',
       })
@@ -57,7 +66,7 @@ describe('Instructors (e2e)', () => {
     await ds.query(`DELETE FROM "instructor" WHERE last_name LIKE 'E2EI%'`);
     await ds.query(`DELETE FROM "certificate_type" WHERE code = 'E2EI-CT'`);
     await ds.query(`DELETE FROM "skill" WHERE name = 'E2EI Skill'`);
-    await ds.query(`DELETE FROM "location" WHERE code = 'E2EI-LOC'`);
+    await ds.query(`DELETE FROM "location" WHERE code LIKE 'E2EI-LOC%'`);
   }
 
   it('enforces the role policy and validates the body', async () => {
@@ -66,12 +75,12 @@ describe('Instructors (e2e)', () => {
     const res = await api()
       .post('/instructors')
       .set(asPlanner)
-      .send({ ...base(), languages: [], homeLocationId: 'nope', email: 'x' })
+      .send({ ...base(), languages: [], locationIds: ['nope'], email: 'x' })
       .expect(400);
     expect(res.body.errors).toEqual(
       expect.arrayContaining([
         { field: 'languages', message: 'Mindestens ein Eintrag.' },
-        { field: 'homeLocationId', message: 'Ungültige Referenz.' },
+        expect.objectContaining({ field: 'locationIds' }),
         { field: 'email', message: 'Ungültige E-Mail-Adresse.' },
       ]),
     );
@@ -81,7 +90,7 @@ describe('Instructors (e2e)', () => {
       .set(asPlanner)
       .send({
         ...base(),
-        homeLocationId: '00000000-0000-0000-0000-000000000000',
+        locationIds: [locationId, '00000000-0000-0000-0000-000000000000'],
       })
       .expect(400);
     expect(unknownLocation.body.message).toBe('Unbekannter Standort.');
@@ -99,6 +108,7 @@ describe('Instructors (e2e)', () => {
       lastName: 'E2EI Test',
       status: 'active',
       homeLocation: { code: 'E2EI-LOC', name: 'E2EI Ort' },
+      locations: [{ id: locationId, code: 'E2EI-LOC', name: 'E2EI Ort' }],
       skills: [],
       certificates: [],
       availabilities: [],
@@ -139,12 +149,25 @@ describe('Instructors (e2e)', () => {
     const updated = await api()
       .patch(`/instructors/${id}`)
       .set(asPlanner)
-      .send({ employmentType: 'freelancer', languages: ['de'] })
+      .send({
+        employmentType: 'freelancer',
+        languages: ['de'],
+        // The Zweitort first: it becomes the Heimstandort.
+        locationIds: [otherLocationId, locationId],
+      })
       .expect(200);
     expect(updated.body).toMatchObject({
       employmentType: 'freelancer',
       languages: ['de'],
+      homeLocation: { id: otherLocationId },
+      locations: [{ id: otherLocationId }, { id: locationId }],
     });
+    // The Standort filter finds every Einsatzstandort, not only the first.
+    const byLocation = await api()
+      .get(`/instructors?locationId=${locationId}&q=e2ei`)
+      .set(asPlanner)
+      .expect(200);
+    expect(byLocation.body.map((i: { id: string }) => i.id)).toEqual([id]);
     // Dropped fields are refused, not ignored.
     await api()
       .patch(`/instructors/${id}`)
@@ -166,12 +189,17 @@ describe('Instructors (e2e)', () => {
     ]);
     expect(history.body[0].changes).toEqual([
       { label: 'Anstellung', before: 'Angestellt', after: 'Freelancer' },
+      {
+        label: 'Einsatzstandorte',
+        before: 'E2EI Ort',
+        after: 'E2EI Zweitort, E2EI Ort',
+      },
       { label: 'Sprachen', before: 'Deutsch, Französisch', after: 'Deutsch' },
     ]);
     expect(history.body[2].changes).toEqual(
       expect.arrayContaining([
         { label: 'Name', before: null, after: 'Ida E2EI Test' },
-        { label: 'Heimstandort', before: null, after: 'E2EI Ort' },
+        { label: 'Einsatzstandorte', before: null, after: 'E2EI Ort' },
       ]),
     );
 

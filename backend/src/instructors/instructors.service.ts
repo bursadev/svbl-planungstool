@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import { EMPLOYMENT_TYPE_LABELS, LANGUAGE_LABELS } from '../common/labels.js';
 import { applyArchive, applySearch, type Page } from '../common/list-query.js';
@@ -34,6 +34,7 @@ import type {
   UpdateInstructorDto,
 } from './dto/instructor.dto.js';
 import { InstructorCertificate } from './instructor-certificate.entity.js';
+import { InstructorLocation } from './instructor-location.entity.js';
 import { InstructorSkill } from './instructor-skill.entity.js';
 import { Instructor } from './instructor.entity.js';
 import { Skill } from './skill.entity.js';
@@ -64,7 +65,10 @@ export interface InstructorRow {
   employmentType: Instructor['employmentType'];
   languages: Instructor['languages'];
   status: Instructor['status'];
+  /** The 1st Einsatzstandort. */
   homeLocation: Pick<Location, 'id' | 'code' | 'name'>;
+  /** Einsatzstandorte in order of preference; the first is `homeLocation`. */
+  locations: Pick<Location, 'id' | 'code' | 'name'>[];
   skills: Pick<Skill, 'id' | 'name'>[];
 }
 
@@ -150,6 +154,8 @@ export class InstructorsService {
     const qb = this.instructors
       .createQueryBuilder('i')
       .leftJoinAndSelect('i.homeLocation', 'loc')
+      .leftJoinAndSelect('i.extraLocations', 'xl')
+      .leftJoinAndSelect('xl.location', 'xloc')
       .leftJoinAndSelect('i.skills', 'is')
       .leftJoinAndSelect('is.skill', 'skill');
     applySearch(
@@ -168,9 +174,11 @@ export class InstructorsService {
       qb.andWhere(':language = ANY(i.languages)', { language: query.language });
     }
     if (query.locationId) {
-      qb.andWhere('i.homeLocationId = :locationId', {
-        locationId: query.locationId,
-      });
+      // Any Einsatzstandort, not only the Heimstandort.
+      qb.andWhere(
+        '(i.homeLocationId = :locationId OR EXISTS (SELECT 1 FROM instructor_location x WHERE x.instructor_id = i.id AND x.location_id = :locationId))',
+        { locationId: query.locationId },
+      );
     }
     if (query.employmentType) {
       qb.andWhere('i.employmentType = :employmentType', {
@@ -219,15 +227,21 @@ export class InstructorsService {
     dto: CreateInstructorDto,
     actor: AuthUser,
   ): Promise<InstructorDetail> {
-    await this.assertLocation(dto.homeLocationId);
-    const instructor = this.instructors.create(dto);
-    await this.instructors.save(instructor);
+    await this.assertLocations(dto.locationIds);
+    const { locationIds, ...columns } = dto;
+    const instructor = await this.ds.transaction(async (em) => {
+      const saved = await em.save(
+        em.create(Instructor, { ...columns, homeLocationId: locationIds[0] }),
+      );
+      await writeExtraLocations(em, saved.id, locationIds);
+      return saved;
+    });
     await this.audit.record({
       actorUserId: actor.dbUserId,
       entityType: 'instructor',
       entityId: instructor.id,
       action: 'create',
-      after: snapshot(instructor),
+      after: { ...snapshot(instructor), locationIds },
       summary: `hat Ausbilder «${fullName(instructor)}» angelegt`,
     });
     return this.get(instructor.id);
@@ -239,17 +253,32 @@ export class InstructorsService {
     actor: AuthUser,
   ): Promise<InstructorDetail> {
     const instructor = await this.load(id);
-    if (dto.homeLocationId) await this.assertLocation(dto.homeLocationId);
-    const before = snapshot(instructor);
-    this.instructors.merge(instructor, dto);
-    await this.instructors.save(instructor);
+    if (dto.locationIds) await this.assertLocations(dto.locationIds);
+    const before = {
+      ...snapshot(instructor),
+      locationIds: locationIdsOf(instructor),
+    };
+    const { locationIds, ...columns } = dto;
+    this.instructors.merge(instructor, columns);
+    if (locationIds) instructor.homeLocationId = locationIds[0];
+    await this.ds.transaction(async (em) => {
+      // Not `save(instructor)`: the loaded relations would be written back too.
+      await em.update(Instructor, id, {
+        ...columns,
+        homeLocationId: instructor.homeLocationId,
+      });
+      if (locationIds) await writeExtraLocations(em, id, locationIds);
+    });
     await this.audit.record({
       actorUserId: actor.dbUserId,
       entityType: 'instructor',
       entityId: id,
       action: 'update',
       before,
-      after: snapshot(instructor),
+      after: {
+        ...snapshot(instructor),
+        locationIds: locationIds ?? before.locationIds,
+      },
       summary: `hat Ausbilder «${fullName(instructor)}» geändert`,
     });
     return this.get(id);
@@ -551,6 +580,7 @@ export class InstructorsService {
       where: { id },
       relations: {
         homeLocation: true,
+        extraLocations: { location: true },
         skills: { skill: true },
         certificates: { certificateType: true },
         availabilities: true,
@@ -571,8 +601,8 @@ export class InstructorsService {
     return availability;
   }
 
-  private async assertLocation(id: string): Promise<void> {
-    if (!(await this.locations.existsBy({ id }))) {
+  private async assertLocations(ids: string[]): Promise<void> {
+    if ((await this.locations.countBy({ id: In(ids) })) !== ids.length) {
       throw new BadRequestException('Unbekannter Standort.');
     }
   }
@@ -592,6 +622,12 @@ export class InstructorsService {
         code: i.homeLocation.code,
         name: i.homeLocation.name,
       },
+      locations: [
+        i.homeLocation,
+        ...[...(i.extraLocations ?? [])]
+          .sort((a, b) => a.position - b.position)
+          .map((x) => x.location),
+      ].map((l) => ({ id: l.id, code: l.code, name: l.name })),
       skills: (i.skills ?? [])
         .map((s) => ({ id: s.skill.id, name: s.skill.name }))
         .sort((a, b) => a.name.localeCompare(b.name)),
@@ -631,11 +667,18 @@ const HISTORY_FIELDS: [
       ] ?? null,
   ],
   [
-    'Heimstandort',
-    (v, locations) =>
-      typeof v.homeLocationId === 'string'
-        ? (locations.get(v.homeLocationId) ?? null)
-        : null,
+    'Einsatzstandorte',
+    (v, locations) => {
+      // Entries written before the list existed only have the Heimstandort.
+      const ids = Array.isArray(v.locationIds)
+        ? (v.locationIds as string[])
+        : typeof v.homeLocationId === 'string'
+          ? [v.homeLocationId]
+          : [];
+      return ids.length
+        ? ids.map((l) => locations.get(l) ?? '?').join(', ')
+        : null;
+    },
   ],
   [
     'Sprachen',
@@ -676,6 +719,36 @@ function instructorChanges(
 
 function text(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
+}
+
+/** Einsatzstandorte in order: the Heimstandort, then the further ones. */
+function locationIdsOf(i: Instructor): string[] {
+  return [
+    i.homeLocationId,
+    ...[...(i.extraLocations ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((x) => x.locationId),
+  ];
+}
+
+/** Replaces the further Einsatzstandorte (all but the first of `locationIds`). */
+async function writeExtraLocations(
+  em: EntityManager,
+  instructorId: string,
+  locationIds: string[],
+): Promise<void> {
+  await em.delete(InstructorLocation, { instructorId });
+  const extra = locationIds.slice(1);
+  if (extra.length) {
+    await em.insert(
+      InstructorLocation,
+      extra.map((locationId, i) => ({
+        instructorId,
+        locationId,
+        position: i + 2,
+      })),
+    );
+  }
 }
 
 export function fullName(

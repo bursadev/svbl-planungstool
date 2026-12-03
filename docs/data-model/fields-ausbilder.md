@@ -1,6 +1,6 @@
 # Ausbilder (`Instructor`): field checklist
 
-**Status: step 1 applied on 2026-12-03** (migration `SlimInstructors`). A ticked box is a field that was kept, an empty box one that was dropped. Steps 2 to 4 are decided and not built yet.
+**Status: steps 1 and 2 applied on 2026-12-03** (migrations `SlimInstructors`, `InstructorLocations`). A ticked box is a field that was kept, an empty box one that was dropped. Steps 3 and 4 are decided and not built yet.
 
 Basis of the analysis (2026-12-03): `backend/src/instructors/`, every consumer in backend and web, and the fill rate of the 523 rows of the OdAOrg import (273 active, 250 archived). The values of the dropped columns are backed up outside the repo.
 
@@ -12,7 +12,7 @@ Basis of the analysis (2026-12-03): `backend/src/instructors/`, every consumer i
 | [x] | `email` | E-Mail | 94% | Shown in the header card, edited in «Bearbeiten» |
 | [x] | `phone` | Telefon | 88% | Same |
 | [x] | `employmentType` | Anstellung | 100% | Planning: freelancers cost a fee |
-| [x] | `homeLocationId` | Heimstandort | 100% | Planning: site score. Becomes the first entry of the Einsatzstandorte (step 2) |
+| [x] | `homeLocationId` | Heimstandort | 100% | Planning: site score. The first of the Einsatzstandorte (step 2) |
 | [x] | `languages` | Sprachen | 100% | Stays a list for bilingual Ausbilder; today everyone has exactly one |
 | [x] | `status` | Status | 100% | Archive scope |
 | [ ] | `externalRef` | Externe Referenz | 96% | OdAOrg person id. A later re-import has to recognise people by e-mail or name |
@@ -27,7 +27,7 @@ Basis of the analysis (2026-12-03): `backend/src/instructors/`, every consumer i
 ## 2. Steps
 
 - [x] **1. Slim fields, list and Verlauf** (2026-12-03): the fields above; no CSV export, import or bulk actions on `/ausbilder`; «Ausbilder anlegen» in the filter row; tab «Verlauf» with the Ausbilder's changes, skills, certificates, absences (also those requested in «Mein Bereich») and assignments.
-- [ ] **2. Einsatzstandorte:** an ordered list of locations (at least one) instead of Heimstandort and Bevorzugte Standorte. Planning: 1st place scores best, the others fine, a site not on the list stays possible with a penalty.
+- [x] **2. Einsatzstandorte** (2026-12-03, migration `InstructorLocations`): an ordered list of locations (at least one) instead of Heimstandort and Bevorzugte Standorte. The first stays in `instructor.home_location_id` (the Heimstandort), places 2, 3, … are in `instructor_location`. Planning: the Heimstandort scores best (+30), a further Einsatzstandort gets +8 on top of its region score, a site not on the list only its region score (same region +12, other −10). The list's Standort filter matches every Einsatzstandort.
 - [ ] **3. Qualifikationen:** skills and certificates become one concept. Catalog: name and an optional validity in years. Ausbilder: the qualifications they hold, each with an optional «gültig bis». Kurstyp: the qualifications it needs. Dropped: issuer, document URL, note, issue date, warning lead time (fixed 60 days), probably the «N courses per year» maintenance rule. Which course types need which qualification is open (`docs/open-questions.md`, question 5).
 - [ ] **4. Abwesenheiten:** the tab «Verfügbarkeit» becomes «Abwesenheiten» with Ferien, Weiterbildung, Krankheit and Sperre; only Ferien needs a planner's approval (Ausbilder request it in «Mein Bereich»). Dropped: the kind «Verfügbar» (planning never read it) and the hidden `source`.
 

@@ -63,7 +63,20 @@ export function InstructorsTable({ instructors }: { instructors: InstructorRow[]
                   </div>
                 </DataTableCell>
                 <DataTableCell>{EMPLOYMENT_TYPE_LABELS[instructor.employmentType]}</DataTableCell>
-                <DataTableCell className="max-w-48 truncate">{instructor.homeLocation.name}</DataTableCell>
+                <DataTableCell className="max-w-48 truncate">
+                  {instructor.homeLocation.name}
+                  {instructor.locations.length > 1 ? (
+                    <span
+                      className="ms-1.5 font-mono text-xs text-muted-foreground tabular-nums"
+                      title={instructor.locations
+                        .slice(1)
+                        .map((location) => location.name)
+                        .join(", ")}
+                    >
+                      +{instructor.locations.length - 1}
+                    </span>
+                  ) : null}
+                </DataTableCell>
                 <DataTableCell>
                   <LanguageBadges languages={instructor.languages} />
                 </DataTableCell>

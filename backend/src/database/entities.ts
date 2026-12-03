@@ -25,6 +25,7 @@ import { Availability } from '../instructors/availability.entity.js';
 import { CertificateTypeMaintenanceCourseType } from '../instructors/certificate-type-maintenance-course-type.entity.js';
 import { CertificateType } from '../instructors/certificate-type.entity.js';
 import { InstructorCertificate } from '../instructors/instructor-certificate.entity.js';
+import { InstructorLocation } from '../instructors/instructor-location.entity.js';
 import { InstructorSkill } from '../instructors/instructor-skill.entity.js';
 import { Instructor } from '../instructors/instructor.entity.js';
 import { Skill } from '../instructors/skill.entity.js';
@@ -62,6 +63,7 @@ export const ALL_ENTITIES = [
   CertificateType,
   CertificateTypeMaintenanceCourseType,
   Instructor,
+  InstructorLocation,
   InstructorSkill,
   InstructorCertificate,
   Availability,

@@ -236,7 +236,7 @@ describe('checkInstructor', () => {
     expect(plain.soft.map((s) => s.text)).toEqual(
       expect.arrayContaining([
         'Andere Region, lange Reise Marly → Rupperswil (−10)',
-        'Bevorzugter Standort laut Präferenzen (+8)',
+        'Weiterer Einsatzstandort (+8)',
         'Freelancer, Honorar fällt an (±0)',
       ]),
     );
