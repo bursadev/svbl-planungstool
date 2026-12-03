@@ -108,7 +108,12 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
   const tabs: UrlTab[] = [
     {
       value: "klassen",
-      label: "Klassen",
+      label: (
+        <>
+          Klassen
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">{school.classes.length}</span>
+        </>
+      ),
       content: (
         <SchoolClassesPanel
           schoolId={school.id}

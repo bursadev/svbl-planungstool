@@ -7,7 +7,6 @@ import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/compo
 import { LinkRow } from "@/components/data/link-row";
 import { ResetFilters } from "@/components/data/reset-filters";
 import { SearchInput } from "@/components/data/search-input";
-import { SectionHeader } from "@/components/data/section-header";
 import { UrlSelect, type UrlSelectOption } from "@/components/data/url-select";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -34,7 +33,7 @@ type SchoolClassesPanelProps = {
 };
 
 /**
- * Section «Klassen» of a Berufsschule: search by code, filter and grouped by start year (Lehrbeginn).
+ * Tab «Klassen» of a Berufsschule (the tab shows the count): search by code, filter and grouped by start year (Lehrbeginn).
  * Every row opens the class page (school days, Lernende with their import, edit and delete live there);
  * a new class opens there right away.
  */
@@ -45,7 +44,6 @@ export function SchoolClassesPanel({ schoolId, groups, total, startYearOptions, 
 
   return (
     <section className="flex flex-col gap-3">
-      <SectionHeader title="Klassen" count={total} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput placeholder="Klasse suchen" className="w-56" />
         <UrlSelect
