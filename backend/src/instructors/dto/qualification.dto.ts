@@ -1,6 +1,5 @@
 import { PartialType } from '@nestjs/mapped-types';
 import {
-  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -22,10 +21,6 @@ export class CreateQualificationDto {
   @Min(1)
   @Max(50)
   validityYears?: number | null;
-
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
 }
 
 export class UpdateQualificationDto extends PartialType(

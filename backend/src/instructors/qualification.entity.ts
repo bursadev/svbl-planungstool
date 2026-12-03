@@ -17,8 +17,4 @@ export class Qualification extends BaseEntity {
    */
   @Column({ type: 'smallint', nullable: true })
   validityYears: number | null;
-
-  /** False once archived: hidden from pickers, kept where it is in use. */
-  @Column({ type: 'boolean', default: true })
-  active: boolean;
 }

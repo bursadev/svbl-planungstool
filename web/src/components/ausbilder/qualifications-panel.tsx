@@ -34,7 +34,7 @@ export function QualificationsPanel({ instructorId, qualifications, catalog }: Q
   const [removeTarget, setRemoveTarget] = useState<InstructorQualification | undefined>();
 
   const held = new Set(qualifications.map((q) => q.id));
-  const addable = catalog.filter((q) => q.active && !held.has(q.id));
+  const addable = catalog.filter((q) => !held.has(q.id));
 
   async function handleRemove() {
     if (!removeTarget) return;

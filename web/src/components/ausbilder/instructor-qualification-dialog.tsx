@@ -35,7 +35,7 @@ type InstructorQualificationDialogProps = {
   instructorId: string;
   /** Present to change «gültig bis», absent to add one. */
   held?: InstructorQualification;
-  /** The catalogue; only active ones the Ausbilder does not hold yet are offered. */
+  /** The qualifications the Ausbilder does not hold yet. */
   options: Qualification[];
 };
 

@@ -103,11 +103,7 @@ export function DeviceTypeDialog({ open, onOpenChange, type, qualifications }: D
     router.refresh();
   }
 
-  // Inactive catalogue entries stay selectable only while they are already assigned.
-  const assigned = new Set(type?.qualifications.map((q) => q.id) ?? []);
-  const qualificationOptions = qualifications
-    .filter((q) => q.active || assigned.has(q.id))
-    .map((q) => ({ value: q.id, label: q.name }));
+  const qualificationOptions = qualifications.map((q) => ({ value: q.id, label: q.name }));
 
   return (
     <FormDialog

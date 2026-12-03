@@ -43,8 +43,8 @@ describe('Catalogs (e2e)', () => {
       expect(created.body).toMatchObject({
         name: 'E2EC Kran',
         validityYears: 3,
-        active: true,
       });
+      expect(created.body).not.toHaveProperty('active');
 
       const list = await api()
         .get('/qualifications')
@@ -63,12 +63,9 @@ describe('Catalogs (e2e)', () => {
       const updated = await api()
         .patch(`/qualifications/${created.body.id}`)
         .set(asPlanner)
-        .send({ validityYears: null, active: false })
+        .send({ validityYears: null })
         .expect(200);
-      expect(updated.body).toMatchObject({
-        validityYears: null,
-        active: false,
-      });
+      expect(updated.body).toMatchObject({ validityYears: null });
 
       await api()
         .delete(`/qualifications/${created.body.id}`)

@@ -84,15 +84,7 @@ export function RequirementsDialog({ open, onOpenChange, courseType, options }: 
     if (open) form.reset(toFormValues(courseType));
   }, [open, courseType, form]);
 
-  // Archived qualifications stay selectable only while the type still requires them.
-  const requiredIds = new Set(courseType?.requiredQualifications.map((q) => q.id));
-  const qualificationOptions = options.qualifications
-    ?.filter((q) => q.active || requiredIds.has(q.id))
-    .map((q) => ({
-      value: q.id,
-      label: q.name,
-      hint: q.active ? undefined : "archiviert",
-    }));
+  const qualificationOptions = options.qualifications?.map((q) => ({ value: q.id, label: q.name }));
 
   async function onSubmit(values: FormValues) {
     if (!courseType) return;

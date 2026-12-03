@@ -59,7 +59,7 @@ export default async function AusbilderPage({ searchParams }: { searchParams: Pr
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput placeholder="Name, E-Mail, Telefon, Standort" className="w-72" />
           <FiltersBar
-            qualifications={qualifications.filter((q) => q.active).map(({ id, name }) => ({ id, name }))}
+            qualifications={qualifications.map(({ id, name }) => ({ id, name }))}
             locations={locationOptions}
           />
           <ArchiveFilter />

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { ActiveBadge, DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
+import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,7 +13,7 @@ import { deleteQualification, type Qualification } from "@/lib/api/qualification
 import { CatalogToolbar } from "./catalog-toolbar";
 import { QualificationDialog } from "./qualification-dialog";
 
-const COLUMNS = 4;
+const COLUMNS = 3;
 
 type QualificationsPanelProps = {
   qualifications: Qualification[];
@@ -22,8 +22,8 @@ type QualificationsPanelProps = {
 };
 
 /**
- * Tab «Qualifikationen»: what an Ausbilder must hold for a Kurstyp or Gerätetyp. Search, archive
- * filter, per-row edit and delete.
+ * Tab «Qualifikationen»: what an Ausbilder must hold for a Kurstyp or Gerätetyp. Search, per-row
+ * edit and delete (refused while in use).
  */
 export function QualificationsPanel({ qualifications, filters, filtered }: QualificationsPanelProps) {
   const router = useRouter();
@@ -47,7 +47,7 @@ export function QualificationsPanel({ qualifications, filters, filtered }: Quali
 
   return (
     <div className="flex flex-col gap-3">
-      <CatalogToolbar searchPlaceholder="Name" filters={filters} filtered={filtered}>
+      <CatalogToolbar searchPlaceholder="Name" filters={filters} filtered={filtered} archive={false}>
         <Button
           onClick={() => {
             setEditTarget(undefined);
@@ -64,7 +64,6 @@ export function QualificationsPanel({ qualifications, filters, filtered }: Quali
           <TableRow className="hover:bg-transparent">
             <DataTableHead>Name</DataTableHead>
             <DataTableHead>Gültigkeit</DataTableHead>
-            <DataTableHead>Status</DataTableHead>
             <DataTableHead className="w-0">
               <span className="sr-only">Aktionen</span>
             </DataTableHead>
@@ -85,9 +84,6 @@ export function QualificationsPanel({ qualifications, filters, filtered }: Quali
                   ) : (
                     `${qualification.validityYears} ${qualification.validityYears === 1 ? "Jahr" : "Jahre"}`
                   )}
-                </DataTableCell>
-                <DataTableCell>
-                  <ActiveBadge active={qualification.active} />
                 </DataTableCell>
                 <DataTableCell className="py-1.5 text-right">
                   <div className="flex justify-end gap-1">

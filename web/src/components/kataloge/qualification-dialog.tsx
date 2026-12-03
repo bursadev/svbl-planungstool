@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { applyApiErrors } from "@/components/form/api-errors";
 import { FormDialog } from "@/components/form/form-dialog";
-import { SwitchRow } from "@/components/form/switch-row";
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,7 +24,6 @@ const schema = z.object({
     .string()
     .trim()
     .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 50), "1 bis 50 Jahre oder leer."),
-  active: z.boolean(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -34,7 +32,6 @@ function toFormValues(qualification?: Qualification): FormValues {
   return {
     name: qualification?.name ?? "",
     validityYears: qualification?.validityYears?.toString() ?? "",
-    active: qualification?.active ?? true,
   };
 }
 
@@ -42,7 +39,6 @@ function toDto(values: FormValues): CreateQualification {
   return {
     name: values.name,
     validityYears: values.validityYears ? Number(values.validityYears) : null,
-    active: values.active,
   };
 }
 
@@ -112,14 +108,6 @@ export function QualificationDialog({ open, onOpenChange, qualification }: Quali
           </FormItem>
         )}
       />
-
-      {qualification ? (
-        <FormField
-          control={form.control}
-          name="active"
-          render={({ field }) => <SwitchRow label="Aktiv" checked={field.value} onCheckedChange={field.onChange} />}
-        />
-      ) : null}
     </FormDialog>
   );
 }

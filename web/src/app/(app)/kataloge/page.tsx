@@ -25,7 +25,7 @@ export default async function KatalogePage({ searchParams }: { searchParams: Pro
   const filtered = hasFilters(params);
 
   const [qualifications, deviceTypes, allQualifications] = await Promise.all([
-    listQualificationsPage(filters, serverApiFetch),
+    listQualificationsPage({ q: filters.q }, serverApiFetch),
     listDeviceTypesPage(filters, serverApiFetch),
     // The Gerätetyp dialog picks from every qualification, independent of the filters.
     listQualifications(serverApiFetch),

@@ -9,22 +9,20 @@ export type Qualification = {
   name: string;
   /** Years it stays valid once obtained; `null`: does not expire. */
   validityYears: number | null;
-  active: boolean;
 };
 
 export type CreateQualification = {
   name: string;
   validityYears?: number | null;
-  active?: boolean;
 };
 
 export type UpdateQualification = Partial<CreateQualification>;
 
 export const QUALIFICATIONS_PATH = "/qualifications";
 
-/** All qualifications, archived ones included; pickers filter on `active`. */
+/** All qualifications, for the pickers. */
 export function listQualifications(fetcher: ApiFetcher = apiFetch): Promise<Qualification[]> {
-  return fetcher<Qualification[]>(withQuery(QUALIFICATIONS_PATH, { archive: "all" }));
+  return fetcher<Qualification[]>(QUALIFICATIONS_PATH);
 }
 
 /** Filters of `GET /qualifications`; `q` matches the name. */

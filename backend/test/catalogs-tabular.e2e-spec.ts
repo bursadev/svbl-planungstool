@@ -35,7 +35,7 @@ describe('Catalogs CSV and bulk (e2e)', () => {
       .send({ csv: body });
 
   describe('qualifications', () => {
-    it('searches ignoring accents, pages and filters by archive scope', async () => {
+    it('searches ignoring accents and pages, without archiving', async () => {
       for (const body of [
         { name: 'E2E-KAT Kran', validityYears: 3 },
         { name: 'E2E-KAT Hebebühne' },
@@ -65,41 +65,17 @@ describe('Catalogs CSV and bulk (e2e)', () => {
         'E2E-KAT Kran',
       ]);
 
-      const [kran] = await ds.query(
-        `SELECT id FROM qualification WHERE name = 'E2E-KAT Kran'`,
-      );
-      await api()
-        .patch(`/qualifications/${kran.id}`)
-        .set(asPlanner)
-        .send({ active: false })
-        .expect(200);
-      const active = await api()
-        .get('/qualifications?q=E2E-KAT&archive=active')
-        .set(asPlanner)
-        .expect(200);
-      expect(active.body.map((q: { name: string }) => q.name)).toEqual([
-        'E2E-KAT Hebebühne',
-      ]);
+      // No archiving: the archive scope is ignored.
       const archived = await api()
         .get('/qualifications?q=E2E-KAT&archive=archived')
         .set(asPlanner)
         .expect(200);
-      expect(archived.body.map((q: { name: string }) => q.name)).toEqual([
-        'E2E-KAT Kran',
-      ]);
-      const all = await api()
-        .get('/qualifications?q=E2E-KAT')
+      expect(archived.body).toHaveLength(2);
+      await api()
+        .patch(`/qualifications/${paged.body[0].id}`)
         .set(asPlanner)
-        .expect(200);
-      expect(all.body).toHaveLength(2);
-
-      // The dialog restores through PATCH.
-      const restored = await api()
-        .patch(`/qualifications/${kran.id}`)
-        .set(asPlanner)
-        .send({ active: true })
-        .expect(200);
-      expect(restored.body.active).toBe(true);
+        .send({ active: false })
+        .expect(400);
     });
 
     it('has no CSV or bulk endpoints', async () => {

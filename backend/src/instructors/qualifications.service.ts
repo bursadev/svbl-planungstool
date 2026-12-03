@@ -2,12 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
-import {
-  applyArchive,
-  applySearch,
-  pageOf,
-  type Page,
-} from '../common/list-query.js';
+import { applySearch, pageOf, type Page } from '../common/list-query.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
 import type {
   CreateQualificationDto,
@@ -28,7 +23,6 @@ export class QualificationsService {
   list(query: ListQualificationsQuery = {}): Promise<Page<Qualification>> {
     const qb = this.qualifications.createQueryBuilder('q');
     applySearch(qb, ['q.name'], query.q);
-    applyArchive(qb, query.archive, 'q.active');
     return pageOf(
       qb,
       query,
