@@ -343,23 +343,4 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
     const res = await importFile(csv, true).expect(200);
     expect(res.body).toMatchObject({ created: 1, errors: [] });
   });
-
-  it('deletes the classes without Lernende', async () => {
-    await ds
-      .getRepository(SchoolClass)
-      .save({ vocationalSchoolId: schoolId, code: 'E2EM leer' });
-    const res = await api()
-      .delete(`/vocational-schools/${schoolId}/classes/empty`)
-      .set(asPlanner)
-      .expect(200);
-    // «E2EM 1b» was emptied by the second import; «E2EM 1a» has Lia and Max again.
-    expect(res.body.deleted).toBe(2);
-    const codes = (
-      await ds
-        .getRepository(SchoolClass)
-        .findBy({ vocationalSchoolId: schoolId })
-    ).map((c) => c.code);
-    expect(codes).not.toContain('E2EM leer');
-    expect(codes).toContain('E2EM 2a');
-  });
 });

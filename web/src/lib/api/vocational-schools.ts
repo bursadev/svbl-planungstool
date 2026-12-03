@@ -17,7 +17,7 @@ export type SchoolClass = {
   id: string;
   code: string;
   /** The Jahrgang of the class: the one its learners belong to; null without learners. */
-  cohort: { id: string; label: string } | null;
+  cohort: { id: string; label: string; startYear: number } | null;
   /** Sorted by school year, then weekday. */
   days: SchoolClassDay[];
   /** Active apprentices in this class. */
@@ -174,16 +174,6 @@ export function replaceSchoolClassDays(
   fetcher: ApiFetcher = apiFetch,
 ): Promise<SchoolClass> {
   return fetcher<SchoolClass>(`/school-classes/${encodeURIComponent(id)}/days`, { method: "PUT", body: dto });
-}
-
-/** Deletes the classes of a school that have no Lernende; answers how many went. */
-export function deleteEmptySchoolClasses(
-  schoolId: string,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<{ deleted: number }> {
-  return fetcher<{ deleted: number }>(`${VOCATIONAL_SCHOOLS_PATH}/${encodeURIComponent(schoolId)}/classes/empty`, {
-    method: "DELETE",
-  });
 }
 
 /** One changed field of a history entry, as shown to the user. */

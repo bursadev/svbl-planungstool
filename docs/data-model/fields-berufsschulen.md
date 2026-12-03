@@ -72,11 +72,11 @@ Tick what you want done together with the field drop.
 
 - [x] Edit dialog shrinks to Name, Sprache, ÜK-Standort and Status. Today it has 12 fields, 8 of them always empty
 - [x] Detail page header: Sprache, ÜK-Standort (link), Lernende (link to `/lernende?schule=…`), Status; address and contact go
-- [x] Detail page: no tabs; one «Klassen» section, searchable by code and filterable by Jahrgang, grouped by Jahrgang («Ohne Lernende» last). Each class opens its own page with Schultage and learners
+- [x] Detail page: tabs «Klassen» and «Verlauf». Classes are searchable by code and grouped and filtered by start year (Lehrbeginn, from the learners' Jahrgang, EFZ and EBA together; classes without learners last). Each class opens its own page with Schultage and learners
 - [x] Klasse dialog shrinks to Code (Lehrgang, Startjahr and Status go). A class's Jahrgang is read from its learners
 - [x] Schultage dialog: drop the evening flag
 - [x] List: search over name and ÜK-Standort (not Ort and Kontakt); columns stay Name, Sprache, ÜK-Standort, Klassen, Lernende, Status
 - [x] List subtitle: rewrite without «Ferien»
 - [x] CSV export and import: drop the removed columns
-- [ ] Add a history tab (audit events) like on Lernende. Not needed for the field drop, but it follows the same pattern
-- [x] Delete only what nothing refers to: a school without classes and learners, a class without learners. Otherwise the school is archived; the delete button is not shown
+- [x] Add a history tab (audit events) like on Lernende. Not needed for the field drop, but it follows the same pattern
+- [x] Delete only what nothing refers to: a school without classes and learners, a class without learners (one at a time, on the class page; no bulk delete). Otherwise the school is archived; the delete button is not shown

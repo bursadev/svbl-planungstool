@@ -2,10 +2,7 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
-import { FileUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/form";
+import { FileUpIcon, PlusIcon } from "lucide-react";
 import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data/data-table";
 import { LinkRow } from "@/components/data/link-row";
 import { ResetFilters } from "@/components/data/reset-filters";
@@ -14,61 +11,45 @@ import { SectionHeader } from "@/components/data/section-header";
 import { UrlSelect, type UrlSelectOption } from "@/components/data/url-select";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import { ApiError } from "@/lib/api/request";
-import { deleteEmptySchoolClasses, type SchoolClass } from "@/lib/api/vocational-schools";
+import type { SchoolClass } from "@/lib/api/vocational-schools";
 import { ApprenticeImportDialog } from "./apprentice-import-dialog";
 import { formatClassDays } from "./labels";
 import { SchoolClassDialog } from "./school-class-dialog";
 
-/** Value of the Jahrgang filter for classes without learners (old classes from the import). */
-export const WITHOUT_LEARNERS = "ohne";
+/** Value of the start-year filter for classes whose start year is not known (no Lernende yet). */
+export const UNKNOWN_START = "unbekannt";
 
-/** Classes of one Jahrgang, or of none. */
+/** Classes of one start year (Lehrbeginn), or of an unknown one. */
 export type ClassGroup = { key: string; label: string; classes: SchoolClass[] };
 
 type SchoolClassesPanelProps = {
   schoolId: string;
-  /** The classes left after the URL filters, grouped by Jahrgang (newest first, «Ohne Lernende» last). */
+  /** The classes left after the URL filters, grouped by start year (newest first, unknown last). */
   groups: ClassGroup[];
   /** Number of classes of the school before filtering. */
   total: number;
-  /** Jahrgang filter options, including «Ohne Lernende». */
-  cohortOptions: UrlSelectOption[];
-  /** Planners and admins: import, create and clean up. */
+  /** Start-year filter options, including «unbekannt». */
+  startYearOptions: UrlSelectOption[];
+  /** Planners and admins: import and create. */
   canEdit: boolean;
   /** All Jahrgänge, newest first, for the import. */
   cohorts: { id: string; label: string }[];
-  /** Classes of the school without any Lernende. */
-  emptyCount: number;
 };
 
 /**
- * Section «Klassen» of a Berufsschule: search by code, filter by Jahrgang, grouped by Jahrgang.
+ * Section «Klassen» of a Berufsschule: search by code, filter and grouped by start year (Lehrbeginn).
  * Every row opens the class page (school days, learners, edit and delete live there).
  */
 export function SchoolClassesPanel({
   schoolId,
   groups,
   total,
-  cohortOptions,
+  startYearOptions,
   canEdit,
   cohorts,
-  emptyCount,
 }: SchoolClassesPanelProps) {
-  const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [cleaning, setCleaning] = useState(false);
-
-  async function deleteEmpty() {
-    try {
-      const { deleted } = await deleteEmptySchoolClasses(schoolId);
-      toast.success(`${deleted} Klassen ohne Lernende gelöscht`);
-      router.refresh();
-    } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "Unerwarteter Fehler.");
-    }
-  }
 
   const shown = groups.reduce((sum, group) => sum + group.classes.length, 0);
 
@@ -80,13 +61,6 @@ export function SchoolClassesPanel({
         actions={
           canEdit ? (
             <>
-              {emptyCount > 0 ? (
-                <Button variant="ghost" size="sm" onClick={() => setCleaning(true)}>
-                  <Trash2Icon data-icon="inline-start" />
-                  Klassen ohne Lernende löschen
-                  <span className="font-mono tabular-nums">{emptyCount}</span>
-                </Button>
-              ) : null}
               <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
                 <PlusIcon data-icon="inline-start" />
                 Klasse anlegen
@@ -102,10 +76,10 @@ export function SchoolClassesPanel({
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput placeholder="Klasse suchen" className="w-56" />
         <UrlSelect
-          param="jahrgang"
-          label="Jahrgang"
-          allLabel="Alle Jahrgänge"
-          options={cohortOptions}
+          param="startjahr"
+          label="Lehrbeginn"
+          allLabel="Alle Startjahre"
+          options={startYearOptions}
           className="w-48"
         />
         <ResetFilters />
@@ -167,14 +141,6 @@ export function SchoolClassesPanel({
 
       <SchoolClassDialog open={creating} onOpenChange={setCreating} schoolId={schoolId} />
       <ApprenticeImportDialog open={importing} onOpenChange={setImporting} schoolId={schoolId} cohorts={cohorts} />
-      <ConfirmDialog
-        open={cleaning}
-        onOpenChange={setCleaning}
-        title={`${emptyCount} Klassen ohne Lernende löschen?`}
-        description="Klassen, denen keine Lernenden zugeordnet sind (auch keine ausgetretenen), werden mit ihren Schultagen dauerhaft gelöscht. Der Verlauf hält jede gelöschte Klasse fest."
-        confirmLabel="Löschen"
-        onConfirm={deleteEmpty}
-      />
     </section>
   );
 }

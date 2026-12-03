@@ -146,7 +146,7 @@ describe('Schools and apprentices (e2e)', () => {
     expect(detail.body.classes[0]).toMatchObject({
       apprenticeCount: 1,
       // The Jahrgang of a class is the one of its learners.
-      cohort: { id: cohortId, label: 'E2ES 2080 EFZ' },
+      cohort: { id: cohortId, label: 'E2ES 2080 EFZ', startYear: 2080 },
     });
 
     const classDetail = await api()

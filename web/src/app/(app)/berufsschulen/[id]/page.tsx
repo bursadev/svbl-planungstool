@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 import { SchoolActions } from "@/components/berufsschulen/school-actions";
-import { SchoolClassesPanel, WITHOUT_LEARNERS, type ClassGroup } from "@/components/berufsschulen/school-classes-panel";
+import { SchoolClassesPanel, UNKNOWN_START, type ClassGroup } from "@/components/berufsschulen/school-classes-panel";
 import { SchoolHistory } from "@/components/berufsschulen/school-history";
 import { ActiveBadge, MetaItem, MetaList, UrlTabs, type UrlTab } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
@@ -36,25 +36,26 @@ function normalize(text: string): string {
 }
 
 /**
- * The classes grouped by Jahrgang, newest first; classes without learners (mostly old classes
- * from the import) come last as «Ohne Lernende».
+ * The classes grouped by start year (Lehrbeginn), newest first. A class takes the start year of its
+ * learners' Jahrgang, EFZ and EBA alike; a class without learners has none yet and comes last.
  */
-function groupByCohort(classes: SchoolClass[]): ClassGroup[] {
+function groupByStartYear(classes: SchoolClass[]): ClassGroup[] {
   const groups = new Map<string, ClassGroup>();
   for (const schoolClass of classes) {
-    const key = schoolClass.cohort?.id ?? WITHOUT_LEARNERS;
+    const year = schoolClass.cohort?.startYear;
+    const key = year === undefined ? UNKNOWN_START : String(year);
     const group = groups.get(key) ?? {
       key,
-      label: schoolClass.cohort?.label ?? "Ohne Lernende",
+      label: year === undefined ? "Lehrbeginn unbekannt (ohne Lernende)" : `Lehrbeginn ${year}`,
       classes: [],
     };
     group.classes.push(schoolClass);
     groups.set(key, group);
   }
   return [...groups.values()].sort((a, b) => {
-    if (a.key === WITHOUT_LEARNERS) return 1;
-    if (b.key === WITHOUT_LEARNERS) return -1;
-    return b.label.localeCompare(a.label, "de");
+    if (a.key === UNKNOWN_START) return 1;
+    if (b.key === UNKNOWN_START) return -1;
+    return Number(b.key) - Number(a.key);
   });
 }
 
@@ -70,7 +71,7 @@ export async function generateMetadata({ params }: BerufsschuleDetailPageProps):
 
 /**
  * `/berufsschulen/[id]`: what planning reads of the school (language, ÜK-Standort) and its classes,
- * searchable by code (`?q=`) and filterable by Jahrgang (`?jahrgang=<cohort id>|ohne`).
+ * searchable by code (`?q=`) and filterable by start year (`?startjahr=<year>|unbekannt`).
  */
 export default async function BerufsschuleDetailPage({ params, searchParams }: BerufsschuleDetailPageProps) {
   const { id } = await params;
@@ -89,19 +90,18 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
   const [cohorts, history] = canEdit
     ? await Promise.all([listCohorts(serverApiFetch), getSchoolHistory(id, serverApiFetch)])
     : [[], []];
-  const emptyCount = school.classes.filter((c) => c.apprenticeTotal === 0).length;
   // The ÜK-Standort picker only needs id, name and the ÜK flag.
   const locationOptions = locations.map(({ id: locationId, name, hostsUk }) => ({ id: locationId, name, hostsUk }));
 
-  const allGroups = groupByCohort(school.classes);
-  const cohortOptions = allGroups.map((group) => ({
+  const allGroups = groupByStartYear(school.classes);
+  const startYearOptions = allGroups.map((group) => ({
     value: group.key,
-    label: group.label,
+    label: group.key === UNKNOWN_START ? "Unbekannt" : group.key,
   }));
   const search = normalize(first(query.q)?.trim() ?? "");
-  const cohort = first(query.jahrgang);
+  const startYear = first(query.startjahr);
   const groups = allGroups
-    .filter((group) => !cohort || group.key === cohort)
+    .filter((group) => !startYear || group.key === startYear)
     .map((group) => ({
       ...group,
       classes: search ? group.classes.filter((c) => normalize(c.code).includes(search)) : group.classes,
@@ -117,10 +117,9 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
           schoolId={school.id}
           groups={groups}
           total={school.classes.length}
-          cohortOptions={cohortOptions}
+          startYearOptions={startYearOptions}
           canEdit={canEdit}
           cohorts={cohorts.map((c) => ({ id: c.id, label: c.label }))}
-          emptyCount={emptyCount}
         />
       ),
     },

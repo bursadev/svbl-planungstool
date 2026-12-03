@@ -163,17 +163,6 @@ export class VocationalSchoolsController {
     });
   }
 
-  /** Deletes the classes without learners, with their school days. */
-  @Delete(':id/classes/empty')
-  @Roles(...WRITE_ROLES)
-  @HttpCode(200)
-  removeEmptyClasses(
-    @Param('id', uuidPipe) id: string,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.schools.removeEmptyClasses(id, user);
-  }
-
   @Get(':id/classes')
   async listClasses(@Param('id', uuidPipe) id: string) {
     return (await this.schools.get(id)).classes;

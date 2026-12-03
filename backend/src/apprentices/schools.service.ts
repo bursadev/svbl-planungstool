@@ -37,7 +37,7 @@ export interface SchoolClassView {
    * The Jahrgang of the class: the one most of its learners belong to (all of
    * them, in the OdAOrg data). Null for a class without learners.
    */
-  cohort: { id: string; label: string } | null;
+  cohort: { id: string; label: string; startYear: number } | null;
   days: Pick<SchoolClassDay, 'id' | 'schoolYearStart' | 'weekday'>[];
   /** Active learners. */
   apprenticeCount: number;
@@ -88,7 +88,7 @@ const WEEKDAY_SHORT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 interface Counts {
   schools: Map<string, { active: number; total: number }>;
   classes: Map<string, { active: number; total: number }>;
-  cohortOfClass: Map<string, { id: string; label: string }>;
+  cohortOfClass: Map<string, { id: string; label: string; startYear: number }>;
 }
 
 @Injectable()
@@ -290,41 +290,6 @@ export class SchoolsService {
 
   // --- Classes ------------------------------------------------------------
 
-  /** Deletes the classes of a school that have no learners (in any status), with their school days. */
-  async removeEmptyClasses(
-    schoolId: string,
-    actor: AuthUser,
-  ): Promise<{ deleted: number }> {
-    const school = await this.load(schoolId);
-    const empty = await this.classes
-      .createQueryBuilder('c')
-      .where('c.vocationalSchoolId = :schoolId', { schoolId })
-      .andWhere(
-        'NOT EXISTS (SELECT 1 FROM apprentice a WHERE a.school_class_id = c.id)',
-      )
-      .getMany();
-    if (!empty.length) return { deleted: 0 };
-    await this.ds.transaction(async (em) => {
-      await em.delete(
-        SchoolClass,
-        empty.map((c) => c.id),
-      );
-      await em.insert(
-        AuditEntry,
-        empty.map((c) => ({
-          actorUserId: actor.dbUserId,
-          entityType: 'school_class',
-          entityId: c.id,
-          action: 'delete',
-          before: snapshot(c),
-          after: null,
-          summary: `hat Klasse «${c.code}» an ${school.name} gelöscht (ohne Lernende)`,
-        })) as never,
-      );
-    });
-    return { deleted: empty.length };
-  }
-
   async createClass(
     schoolId: string,
     dto: CreateSchoolClassDto,
@@ -490,6 +455,7 @@ export class SchoolsService {
       .addSelect('a.schoolClassId', 'classId')
       .addSelect('c.id', 'cohortId')
       .addSelect('c.label', 'cohortLabel')
+      .addSelect('c.startYear', 'cohortStartYear')
       .addSelect('COUNT(*)', 'total')
       .addSelect("COUNT(*) FILTER (WHERE a.status = 'active')", 'active')
       .groupBy('a.vocationalSchoolId')
@@ -501,6 +467,7 @@ export class SchoolsService {
       classId: string | null;
       cohortId: string;
       cohortLabel: string;
+      cohortStartYear: number;
       total: string;
       active: string;
     }>();
@@ -533,6 +500,7 @@ export class SchoolsService {
         counts.cohortOfClass.set(r.classId, {
           id: r.cohortId,
           label: r.cohortLabel,
+          startYear: Number(r.cohortStartYear),
         });
       }
     }
