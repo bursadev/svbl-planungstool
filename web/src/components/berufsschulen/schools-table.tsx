@@ -10,9 +10,8 @@ import {
 } from "@/components/data";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { VocationalSchool } from "@/lib/api/vocational-schools";
-import { LANGUAGE_LABELS } from "@/lib/format";
 
-const COLUMNS = 6;
+const COLUMNS = 5;
 
 /**
  * The `/berufsschulen` list; every row links to the detail page, where a school is archived or
@@ -26,7 +25,6 @@ export function SchoolsTable({ schools }: { schools: VocationalSchool[] }) {
           <SortableHead sortKey="name" defaultSort="name">
             Schule
           </SortableHead>
-          <DataTableHead>Sprache</DataTableHead>
           <SortableHead sortKey="location" defaultSort="name">
             ÜK-Standort
           </SortableHead>
@@ -48,7 +46,6 @@ export function SchoolsTable({ schools }: { schools: VocationalSchool[] }) {
                     {school.name}
                   </Link>
                 </DataTableCell>
-                <DataTableCell>{LANGUAGE_LABELS[school.language]}</DataTableCell>
                 <DataTableCell>{school.nearestLocation.name}</DataTableCell>
                 <DataTableCell className="text-right font-mono tabular-nums">{school.classes.length}</DataTableCell>
                 <DataTableCell className="text-right font-mono tabular-nums">{school.apprenticeCount}</DataTableCell>

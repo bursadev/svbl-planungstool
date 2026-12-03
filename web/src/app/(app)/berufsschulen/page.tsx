@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { listLocations } from "@/lib/api/locations";
 import { serverApiFetch } from "@/lib/api/server";
 import { listVocationalSchools, type VocationalSchoolFilters } from "@/lib/api/vocational-schools";
-import { first, oneOf, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
+import { first, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Berufsschulen" };
 
@@ -15,14 +15,14 @@ const SORTABLE = ["name", "location"] as const;
 
 /**
  * `/berufsschulen`: schools with their classes, rendered on the server with the signed-in user's
- * token. About 30 schools, so no paging. Filters in the URL: `q`, `sprache`, `standort`, `archiv`.
+ * token. About 30 schools, so no paging. Filters in the URL: `q`, `standort`, `archiv`; «Berufsschule
+ * anlegen» sits at the end of the filter row.
  */
 export default async function BerufsschulenPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const list = readListParams(params, SORTABLE);
   const filters: Omit<VocationalSchoolFilters, "page" | "pageSize" | "sort" | "dir"> = {
     q: first(params.q),
-    language: oneOf(params.sprache, ["de", "fr", "it"]),
     nearestLocationId: uuidParam(params.standort),
     archive: list.archive,
   };
@@ -41,19 +41,16 @@ export default async function BerufsschulenPage({ searchParams }: { searchParams
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <PageHeader title="Berufsschulen" actions={<CreateSchoolButton locations={locationOptions} />} />
-        <p className="text-sm text-muted-foreground">
-          Pro Berufsschule die Unterrichtssprache und den ÜK-Standort ihrer Lernenden, dazu die Klassen mit ihren
-          Schultagen. Die Planung legt keine ÜK-Tage auf Schultage.
-        </p>
-      </div>
+      <PageHeader title="Berufsschulen" />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput placeholder="Name oder ÜK-Standort" className="w-72" />
           <SchoolFiltersBar locations={ukLocations} />
           <ArchiveFilter />
           <ResetFilters />
+          <div className="ms-auto">
+            <CreateSchoolButton locations={locationOptions} />
+          </div>
         </div>
         <SchoolsTable schools={schools} />
       </div>

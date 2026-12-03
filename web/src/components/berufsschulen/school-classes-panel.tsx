@@ -45,18 +45,7 @@ export function SchoolClassesPanel({ schoolId, groups, total, startYearOptions, 
 
   return (
     <section className="flex flex-col gap-3">
-      <SectionHeader
-        title="Klassen"
-        count={total}
-        actions={
-          canEdit ? (
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <PlusIcon data-icon="inline-start" />
-              Klasse anlegen
-            </Button>
-          ) : null
-        }
-      />
+      <SectionHeader title="Klassen" count={total} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput placeholder="Klasse suchen" className="w-56" />
         <UrlSelect
@@ -67,6 +56,12 @@ export function SchoolClassesPanel({ schoolId, groups, total, startYearOptions, 
           className="w-48"
         />
         <ResetFilters />
+        {canEdit ? (
+          <Button className="ms-auto" onClick={() => setCreating(true)}>
+            <PlusIcon data-icon="inline-start" />
+            Klasse anlegen
+          </Button>
+        ) : null}
       </div>
 
       <DataTable>

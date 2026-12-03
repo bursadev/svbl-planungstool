@@ -1,12 +1,5 @@
 import type { Metadata } from "next";
-import {
-  ArchiveFilter,
-  Pagination,
-  ResetFilters,
-  SearchInput,
-  UrlCombobox,
-  UrlSelect,
-} from "@/components/data";
+import { ArchiveFilter, Pagination, ResetFilters, SearchInput, UrlCombobox, UrlSelect } from "@/components/data";
 import { ApprenticesTable } from "@/components/lernende/apprentices-table";
 import { CreateApprenticeButton } from "@/components/lernende/create-apprentice-button";
 import { PageHeader } from "@/components/shell/page-header";
@@ -32,7 +25,8 @@ const STATUS_LABELS = {
  * `/lernende`: paged list with the filters in the URL (`?q=&schule=&klasse=&jahrgang=&archiv=`). The
  * Jahrgang is start year and Lehrgang in one («2025 EFZ»), as planning is organised. The Klasse filter
  * belongs to the chosen Berufsschule and only shows once one is chosen. Most Lernende come from the
- * school export; planners and admins can also enter one by hand. No CSV import and no bulk actions.
+ * school export; planners and admins can also enter one by hand («Lernende/n erfassen» at the end of
+ * the filter row). No CSV import and no bulk actions.
  */
 export default async function LernendePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
@@ -65,22 +59,7 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader
-        title="Lernende"
-        actions={
-          <>
-            {canCreate ? (
-              <CreateApprenticeButton
-                schools={schoolOptions}
-                cohorts={cohortOptions.map((option) => ({
-                  id: option.value,
-                  label: option.label,
-                }))}
-              />
-            ) : null}
-          </>
-        }
-      />
+      <PageHeader title="Lernende" />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput placeholder="Name, E-Mail, Klasse" className="w-64" />
@@ -118,6 +97,14 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
           />
           <ArchiveFilter label="Status" labels={STATUS_LABELS} className="w-60" />
           <ResetFilters />
+          {canCreate ? (
+            <div className="ms-auto">
+              <CreateApprenticeButton
+                schools={schoolOptions}
+                cohorts={cohortOptions.map((option) => ({ id: option.value, label: option.label }))}
+              />
+            </div>
+          ) : null}
         </div>
         <ApprenticesTable apprentices={page.items} sortable />
         <Pagination total={page.total} page={list.page} pageSize={list.pageSize} />
