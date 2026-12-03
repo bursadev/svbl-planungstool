@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { CsvMenu, Pagination, ResetFilters, SearchInput } from "@/components/data";
+import { Pagination, ResetFilters, SearchInput } from "@/components/data";
 import { CourseTypeFilters } from "@/components/kurse/course-type-filters";
 import { CourseTypesTable } from "@/components/kurse/course-types-table";
 import { CreateCourseTypeButton } from "@/components/kurse/create-course-type-button";
 import { parseKind, parseTrackFilter } from "@/components/kurse/search-params";
-import {
-  COURSE_TYPES_PATH,
-  courseTypeQuery,
-  listCourseTypesPage,
-  type CourseTypeFilters as Filters,
-} from "@/lib/api/course-types";
+import { listCourseTypesPage, type CourseTypeFilters as Filters } from "@/lib/api/course-types";
 import { listDeviceTypes } from "@/lib/api/device-types";
 import { serverApiFetch } from "@/lib/api/server";
 import { listQualifications } from "@/lib/api/qualifications";
@@ -40,10 +35,12 @@ export default async function KurstypenPage({ searchParams }: { searchParams: Pr
       { ...filters, page: list.page, pageSize: list.pageSize, sort: list.sort, dir: list.dir },
       serverApiFetch,
     ),
-    // The pickers belong to the Kataloge slice; the dialog says so when one is unavailable.
+    // Pickers of the dialog's «Anforderungen» tab; it says so when one is unavailable.
     listQualifications(serverApiFetch).catch(() => null),
     listDeviceTypes(serverApiFetch).catch(() => null),
   ]);
+
+  const options = { qualifications, deviceTypes };
 
   return (
     <>
@@ -51,19 +48,13 @@ export default async function KurstypenPage({ searchParams }: { searchParams: Pr
         <SearchInput placeholder="Code, Name" className="w-72" />
         <CourseTypeFilters />
         <ResetFilters />
-        <div className="ms-auto flex items-center gap-2">
-          <CsvMenu
-            basePath={COURSE_TYPES_PATH}
-            plural="Kurstypen"
-            filters={courseTypeQuery(filters)}
-            filtered={filtered}
-          />
-          <CreateCourseTypeButton />
+        <div className="ms-auto">
+          <CreateCourseTypeButton options={options} />
         </div>
       </div>
       <CourseTypesTable
         courseTypes={page.items}
-        options={{ qualifications, deviceTypes }}
+        options={options}
         emptyText={filtered ? "Keine Kurstypen für diese Filter." : "Noch keine Kurstypen erfasst."}
       />
       <Pagination total={page.total} page={list.page} pageSize={list.pageSize} />

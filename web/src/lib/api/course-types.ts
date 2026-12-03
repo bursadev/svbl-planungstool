@@ -47,17 +47,19 @@ export type CreateCourseType = {
   languages: Language[];
   minParticipants?: number | null;
   maxParticipants: number;
+  /** Replaces the Qualifikationen and Geräte as a whole when present. */
+  requirements?: Requirements;
 };
 
 export type UpdateCourseType = Partial<CreateCourseType>;
 
-/** `PUT /course-types/:id/requirements` replaces both sets at once. */
-export type ReplaceRequirements = {
+/** What a Kurstyp needs: Ausbilder qualifications and devices at the Standort. */
+export type Requirements = {
   qualificationIds: string[];
   devices: { deviceTypeId: string; quantity: number }[];
 };
 
-/** Filters of `GET /course-types` and its CSV export; `q` matches code and name. */
+/** Filters of `GET /course-types`; `q` matches code and name. */
 export type CourseTypeFilters = ListPageParams & {
   q?: string;
   kind?: CourseKind;
@@ -68,11 +70,6 @@ export type CourseTypeFilters = ListPageParams & {
 };
 
 export const COURSE_TYPES_PATH = "/course-types";
-
-/** The filters as API query parameters (also for «Gefilterte Ansicht exportieren»). */
-export function courseTypeQuery(filters: CourseTypeFilters = {}): Record<string, string | number | undefined> {
-  return { ...filters };
-}
 
 /**
  * All Kurstypen sorted by code. Server Components pass `serverApiFetch`
@@ -87,7 +84,7 @@ export function listCourseTypesPage(
   filters: CourseTypeFilters,
   fetcher: ApiFetcher = apiFetch,
 ): Promise<Page<CourseType>> {
-  return fetchPage<CourseType>(withQuery(COURSE_TYPES_PATH, courseTypeQuery(filters)), fetcher);
+  return fetchPage<CourseType>(withQuery(COURSE_TYPES_PATH, { ...filters }), fetcher);
 }
 
 export function getCourseType(id: string, fetcher: ApiFetcher = apiFetch): Promise<CourseType> {
@@ -109,15 +106,4 @@ export function updateCourseType(
 /** Hard delete; 409 with a message while courses or modules still reference the type. */
 export function deleteCourseType(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
   return fetcher<void>(`/course-types/${encodeURIComponent(id)}`, { method: "DELETE" });
-}
-
-export function replaceCourseTypeRequirements(
-  id: string,
-  dto: ReplaceRequirements,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<CourseType> {
-  return fetcher<CourseType>(`/course-types/${encodeURIComponent(id)}/requirements`, {
-    method: "PUT",
-    body: dto,
-  });
 }

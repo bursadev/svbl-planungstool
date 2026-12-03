@@ -2,22 +2,17 @@
 
 import type { Qualification } from "@/lib/api/qualifications";
 import type { DeviceType } from "@/lib/api/device-types";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, XIcon } from "lucide-react";
-import { useFieldArray, useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { useFieldArray, type Control } from "react-hook-form";
 import { z } from "zod";
-import { FormDialog, applyApiErrors } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { replaceCourseTypeRequirements, type CourseType, type ReplaceRequirements } from "@/lib/api/course-types";
+import type { CourseType, Requirements } from "@/lib/api/course-types";
 import { CheckboxList } from "@/components/data/checkbox-list";
 import { NumberInput } from "@/components/data/number-input";
 
-/** Picker lists for the dialog; `null` when that catalogue could not be loaded. */
+/** Picker lists for the «Anforderungen» tab; `null` when that catalogue could not be loaded. */
 export type RequirementOptions = {
   qualifications: Qualification[] | null;
   deviceTypes: DeviceType[] | null;
@@ -26,7 +21,7 @@ export type RequirementOptions = {
 const quantityMessage = "Ganze Zahl ab 1.";
 
 /** Mirrors `ReplaceRequirementsDto`; a device type may only appear once (the backend keeps the last). */
-const schema = z
+export const requirementsSchema = z
   .object({
     qualificationIds: z.array(z.string()),
     devices: z.array(
@@ -51,9 +46,7 @@ const schema = z
     });
   });
 
-type FormValues = z.infer<typeof schema>;
-
-function toFormValues(courseType?: CourseType): FormValues {
+export function toRequirements(courseType?: CourseType): Requirements {
   return {
     qualificationIds: courseType?.requiredQualifications.map((q) => q.id) ?? [],
     devices:
@@ -64,54 +57,25 @@ function toFormValues(courseType?: CourseType): FormValues {
   };
 }
 
-type RequirementsDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  courseType?: CourseType;
+/**
+ * The «Anforderungen» tab of the Kurstyp dialog: Qualifikationen the Ausbilder needs and Gerätetypen
+ * with quantity. Planning checks the quantity against the Geräte of that type at the course's Standort.
+ */
+export function RequirementsFields({
+  control,
+  options,
+}: {
+  control: Control<{ requirements: Requirements }>;
   options: RequirementOptions;
-};
-
-/** «Anforderungen»: required qualifications and devices with quantity, saved in one PUT. */
-export function RequirementsDialog({ open, onOpenChange, courseType, options }: RequirementsDialogProps) {
-  const router = useRouter();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: toFormValues(courseType),
-  });
-  const devices = useFieldArray({ control: form.control, name: "devices" });
-
-  useEffect(() => {
-    if (open) form.reset(toFormValues(courseType));
-  }, [open, courseType, form]);
-
+}) {
+  const devices = useFieldArray({ control, name: "requirements.devices" });
   const qualificationOptions = options.qualifications?.map((q) => ({ value: q.id, label: q.name }));
 
-  async function onSubmit(values: FormValues) {
-    if (!courseType) return;
-    const dto: ReplaceRequirements = values;
-    try {
-      await replaceCourseTypeRequirements(courseType.id, dto);
-      toast.success("Anforderungen gespeichert");
-      onOpenChange(false);
-      router.refresh();
-    } catch (error) {
-      applyApiErrors(form, error);
-    }
-  }
-
   return (
-    <FormDialog
-      title={courseType ? `Anforderungen «${courseType.code}»` : "Anforderungen"}
-      description="Was ein Ausbilder mitbringen und was am Standort bereitstehen muss."
-      open={open}
-      onOpenChange={onOpenChange}
-      form={form}
-      onSubmit={onSubmit}
-      width="wide"
-    >
+    <>
       <FormField
-        control={form.control}
-        name="qualificationIds"
+        control={control}
+        name="requirements.qualificationIds"
         render={({ field }) => (
           <FormItem>
             <FormLabel>Qualifikationen</FormLabel>
@@ -148,8 +112,8 @@ export function RequirementsDialog({ open, onOpenChange, courseType, options }: 
             {devices.fields.map((row, index) => (
               <div key={row.id} className="grid grid-cols-[1fr_96px_32px] items-start gap-2">
                 <FormField
-                  control={form.control}
-                  name={`devices.${index}.deviceTypeId`}
+                  control={control}
+                  name={`requirements.devices.${index}.deviceTypeId`}
                   render={({ field }) => (
                     <FormItem>
                       <Select value={field.value} onValueChange={field.onChange}>
@@ -172,8 +136,8 @@ export function RequirementsDialog({ open, onOpenChange, courseType, options }: 
                   )}
                 />
                 <FormField
-                  control={form.control}
-                  name={`devices.${index}.quantity`}
+                  control={control}
+                  name={`requirements.devices.${index}.quantity`}
                   render={({ field: { value, onChange, ...field } }) => (
                     <FormItem>
                       <FormControl>
@@ -207,7 +171,7 @@ export function RequirementsDialog({ open, onOpenChange, courseType, options }: 
           </>
         )}
       </div>
-    </FormDialog>
+    </>
   );
 }
 

@@ -153,6 +153,62 @@ describe('Course types (e2e)', () => {
     await api().get(`/course-types/${id}`).set(asPlanner).expect(404);
   });
 
+  it('saves the requirements together with the type, and refuses unknown ones before writing', async () => {
+    const created = await api()
+      .post('/course-types')
+      .set(asPlanner)
+      .send({
+        ...base,
+        code: 'E2EK-2',
+        requirements: {
+          qualificationIds: [qualificationId],
+          devices: [{ deviceTypeId, quantity: 2 }],
+        },
+      })
+      .expect(201);
+    expect(created.body.requiredQualifications).toEqual([
+      { id: qualificationId, name: 'E2EK Stapler' },
+    ]);
+    expect(created.body.requiredDevices).toEqual([
+      expect.objectContaining({ quantity: 2 }),
+    ]);
+
+    // An edit without `requirements` keeps them; with them replaces them.
+    const renamed = await api()
+      .patch(`/course-types/${created.body.id}`)
+      .set(asPlanner)
+      .send({ name: 'E2EK Umbenannt' })
+      .expect(200);
+    expect(renamed.body.requiredQualifications).toHaveLength(1);
+    const cleared = await api()
+      .patch(`/course-types/${created.body.id}`)
+      .set(asPlanner)
+      .send({ requirements: { qualificationIds: [], devices: [] } })
+      .expect(200);
+    expect(cleared.body).toMatchObject({
+      requiredQualifications: [],
+      requiredDevices: [],
+    });
+
+    const unknown = await api()
+      .post('/course-types')
+      .set(asPlanner)
+      .send({
+        ...base,
+        code: 'E2EK-3',
+        requirements: {
+          qualificationIds: ['00000000-0000-0000-0000-000000000000'],
+          devices: [],
+        },
+      })
+      .expect(400);
+    expect(unknown.body.message).toBe('Unbekannte Qualifikation.');
+    const none = await ds.query(
+      `SELECT 1 FROM course_type WHERE code = 'E2EK-3'`,
+    );
+    expect(none).toHaveLength(0);
+  });
+
   it('validates the body', async () => {
     const res = await api()
       .post('/course-types')

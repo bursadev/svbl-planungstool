@@ -17,6 +17,26 @@ import {
 import { ListPageQuery } from '../../common/list-query.js';
 import { CourseKind, Language, Track } from '../../database/enums.js';
 
+export class RequiredDeviceDto {
+  @IsUUID()
+  deviceTypeId: string;
+
+  @IsInt()
+  @Min(1)
+  quantity: number;
+}
+
+export class ReplaceRequirementsDto {
+  @IsArray()
+  @IsUUID('all', { each: true })
+  qualificationIds: string[];
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RequiredDeviceDto)
+  devices: RequiredDeviceDto[];
+}
+
 export class CreateCourseTypeDto {
   @IsString()
   @IsNotEmpty()
@@ -50,45 +70,15 @@ export class CreateCourseTypeDto {
   @IsInt()
   @Min(1)
   maxParticipants: number;
+
+  /** Qualifikationen and Geräte, replaced as a whole when present (create and edit share the dialog). */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ReplaceRequirementsDto)
+  requirements?: ReplaceRequirementsDto;
 }
 
 export class UpdateCourseTypeDto extends PartialType(CreateCourseTypeDto) {}
-
-export class RequiredDeviceDto {
-  @IsUUID()
-  deviceTypeId: string;
-
-  @IsInt()
-  @Min(1)
-  quantity: number;
-}
-
-export class ReplaceRequirementsDto {
-  @IsArray()
-  @IsUUID('all', { each: true })
-  qualificationIds: string[];
-
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => RequiredDeviceDto)
-  devices: RequiredDeviceDto[];
-}
-
-/**
- * One row of the CSV import: the course type plus its required
- * qualifications (replaced when the column is in the file; the device
- * requirements stay as they are).
- */
-export class ImportCourseTypeDto extends CreateCourseTypeDto {
-  @IsOptional()
-  @IsArray()
-  @IsUUID('all', { each: true })
-  qualificationIds?: string[] | null;
-}
-
-export class ImportUpdateCourseTypeDto extends PartialType(
-  ImportCourseTypeDto,
-) {}
 
 /** Filters of GET /course-types (and its CSV export); all optional. */
 export class ListCourseTypesQuery extends ListPageQuery {

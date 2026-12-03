@@ -10,11 +10,6 @@ export function formatDuration(type: Pick<CourseType, "durationDays" | "maySpanW
   return parts.join(" · ");
 }
 
-/** «6–12», or «bis 12» without a minimum. */
-export function formatParticipants(min: number | null, max: number): string {
-  return min === null ? `bis ${max}` : `${min}–${max}`;
-}
-
 /** «Deutsch, Französisch» in the API's order. */
 export function formatLanguages(languages: CourseType["languages"]): string {
   return languages.map((language) => LANGUAGE_LABELS[language]).join(", ");

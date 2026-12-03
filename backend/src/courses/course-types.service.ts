@@ -119,8 +119,10 @@ export class CourseTypesService {
     dto: CreateCourseTypeDto,
     actor: AuthUser,
   ): Promise<CourseTypeView> {
-    assertParticipants(dto.minParticipants, dto.maxParticipants);
-    const type = this.types.create(dto);
+    const { requirements, ...fields } = dto;
+    assertParticipants(fields.minParticipants, fields.maxParticipants);
+    if (requirements) await this.assertRequirements(requirements);
+    const type = this.types.create(fields);
     await this.types.save(type);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -130,6 +132,9 @@ export class CourseTypesService {
       after: snapshot(type),
       summary: `hat Kurstyp «${type.code} ${type.name}» angelegt`,
     });
+    if (requirements) {
+      return this.replaceRequirements(type.id, requirements, actor);
+    }
     return this.get(type.id);
   }
 
@@ -138,10 +143,12 @@ export class CourseTypesService {
     dto: UpdateCourseTypeDto,
     actor: AuthUser,
   ): Promise<CourseTypeView> {
+    const { requirements, ...fields } = dto;
     const type = await this.load(id);
     const before = snapshot(type);
-    this.types.merge(type, dto);
+    this.types.merge(type, fields);
     assertParticipants(type.minParticipants, type.maxParticipants);
+    if (requirements) await this.assertRequirements(requirements);
     await this.types.save(type);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -152,6 +159,7 @@ export class CourseTypesService {
       after: snapshot(type),
       summary: `hat Kurstyp «${type.code} ${type.name}» geändert`,
     });
+    if (requirements) return this.replaceRequirements(id, requirements, actor);
     return this.get(id);
   }
 
@@ -179,16 +187,7 @@ export class CourseTypesService {
     const devices = new Map(
       dto.devices.map((d) => [d.deviceTypeId, d.quantity]),
     );
-    await this.assertAll(
-      this.qualifications,
-      qualificationIds,
-      'Unbekannte Qualifikation.',
-    );
-    await this.assertAll(
-      this.deviceTypes,
-      [...devices.keys()],
-      'Unbekannter Gerätetyp.',
-    );
+    await this.assertRequirements(dto);
 
     await this.ds.transaction(async (em) => {
       await em.delete(CourseTypeQualification, { courseTypeId: id });
@@ -245,6 +244,20 @@ export class CourseTypesService {
     });
     if (!type) throw new NotFoundException('Kurstyp nicht gefunden.');
     return type;
+  }
+
+  /** Refuses unknown qualifications and device types before anything is written. */
+  private async assertRequirements(dto: ReplaceRequirementsDto): Promise<void> {
+    await this.assertAll(
+      this.qualifications,
+      [...new Set(dto.qualificationIds)],
+      'Unbekannte Qualifikation.',
+    );
+    await this.assertAll(
+      this.deviceTypes,
+      [...new Set(dto.devices.map((d) => d.deviceTypeId))],
+      'Unbekannter Gerätetyp.',
+    );
   }
 
   private async assertAll<T extends { id: string }>(

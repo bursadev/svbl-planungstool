@@ -4,17 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MoreHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
-import {
-  BulkBar,
-  DataTable,
-  DataTableCell,
-  DataTableEmpty,
-  DataTableHead,
-  SelectAllHead,
-  SelectCell,
-  SelectionProvider,
-  SortableHead,
-} from "@/components/data";
+import { DataTable, DataTableCell, DataTableEmpty, DataTableHead, SortableHead } from "@/components/data";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,13 +16,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/lib/api";
-import { COURSE_TYPES_PATH, deleteCourseType, type CourseType } from "@/lib/api/course-types";
+import { deleteCourseType, type CourseType } from "@/lib/api/course-types";
 import { KindBadge, TrackBadge } from "./course-badges";
-import { CourseTypeDialog } from "./course-type-dialog";
-import { formatDuration, formatModuleSlot, formatParticipants } from "./labels";
-import { RequirementsDialog, type RequirementOptions } from "./requirements-dialog";
+import { CourseTypeDialog, type CourseTypeTab } from "./course-type-dialog";
+import { formatDuration, formatModuleSlot } from "./labels";
+import type { RequirementOptions } from "./requirements-fields";
 
-const COLUMNS = 8;
+const COLUMNS = 7;
 
 type CourseTypesTableProps = {
   courseTypes: CourseType[];
@@ -41,27 +31,22 @@ type CourseTypesTableProps = {
 };
 
 /**
- * The Kataloge «Kurstypen» list: one compact row per Kurstyp with selection for bulk delete and
- * sortable code, name and duration. Edit, requirements and delete share one dialog each.
+ * The Kataloge «Kurstypen» list: one compact row per Kurstyp, sortable by code, name and duration.
+ * Edit and «Anforderungen» open the same dialog on its own tab; delete asks first.
  */
 export function CourseTypesTable({ courseTypes, options, emptyText }: CourseTypesTableProps) {
   const router = useRouter();
   // Each dialog keeps its last target while closing, so its title does not flip mid-animation.
   const [editOpen, setEditOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<CourseType | undefined>();
-  const [requirementsOpen, setRequirementsOpen] = useState(false);
-  const [requirementsTarget, setRequirementsTarget] = useState<CourseType | undefined>();
+  const [editTab, setEditTab] = useState<CourseTypeTab>("general");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CourseType | undefined>();
 
-  function openEdit(courseType: CourseType) {
+  function openEdit(courseType: CourseType, tab: CourseTypeTab = "general") {
     setEditTarget(courseType);
+    setEditTab(tab);
     setEditOpen(true);
-  }
-
-  function openRequirements(courseType: CourseType) {
-    setRequirementsTarget(courseType);
-    setRequirementsOpen(true);
   }
 
   function openDelete(courseType: CourseType) {
@@ -82,12 +67,10 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
   }
 
   return (
-    <SelectionProvider ids={courseTypes.map((courseType) => courseType.id)}>
-      <BulkBar basePath={COURSE_TYPES_PATH} plural="Kurstypen" canArchive={false} />
+    <>
       <DataTable>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <SelectAllHead />
             <SortableHead sortKey="code" defaultSort="code">
               Code
             </SortableHead>
@@ -97,7 +80,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
             <SortableHead sortKey="duration" defaultSort="code">
               Dauer
             </SortableHead>
-            <DataTableHead className="text-right">Teilnehmende</DataTableHead>
+            <DataTableHead className="text-right">Max. Teilnehmende</DataTableHead>
             <DataTableHead>Sprachen</DataTableHead>
             <DataTableHead>Anforderungen</DataTableHead>
             <DataTableHead className="w-0">
@@ -111,7 +94,6 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
           ) : (
             courseTypes.map((courseType) => (
               <TableRow key={courseType.id}>
-                <SelectCell id={courseType.id} label={`${courseType.code} ${courseType.name}`} />
                 <DataTableCell className="font-mono text-xs whitespace-nowrap">{courseType.code}</DataTableCell>
                 <DataTableCell className="max-w-md">
                   <div className="flex items-center gap-1.5">
@@ -133,7 +115,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
                 </DataTableCell>
                 <DataTableCell className="whitespace-nowrap">{formatDuration(courseType)}</DataTableCell>
                 <DataTableCell className="text-right font-mono tabular-nums">
-                  {formatParticipants(courseType.minParticipants, courseType.maxParticipants)}
+                  {courseType.maxParticipants}
                 </DataTableCell>
                 <DataTableCell className="font-mono text-xs uppercase">{courseType.languages.join(" ")}</DataTableCell>
                 <DataTableCell className="max-w-xs">
@@ -148,7 +130,9 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => openEdit(courseType)}>Bearbeiten</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => openRequirements(courseType)}>Anforderungen</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => openEdit(courseType, "requirements")}>
+                        Anforderungen
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem variant="destructive" onSelect={() => openDelete(courseType)}>
                         Löschen
@@ -162,12 +146,12 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
         </TableBody>
       </DataTable>
 
-      <CourseTypeDialog open={editOpen} onOpenChange={setEditOpen} courseType={editTarget} />
-      <RequirementsDialog
-        open={requirementsOpen}
-        onOpenChange={setRequirementsOpen}
-        courseType={requirementsTarget}
+      <CourseTypeDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        courseType={editTarget}
         options={options}
+        initialTab={editTab}
       />
       <ConfirmDialog
         open={confirmOpen}
@@ -176,7 +160,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
         description="Der Kurstyp wird dauerhaft gelöscht, samt seinen Anforderungen. Solange Kurse oder ein ÜK-Modul ihn verwenden, lehnt das System das Löschen ab."
         onConfirm={handleDelete}
       />
-    </SelectionProvider>
+    </>
   );
 }
 

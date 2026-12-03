@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { FieldValues, SubmitHandler, UseFormReturn } from "react-hook-form";
+import type { FieldValues, SubmitErrorHandler, SubmitHandler, UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +21,8 @@ type FormDialogProps<TFieldValues extends FieldValues> = {
   /** The `useForm()` instance; fields inside use `FormField` from `@/components/ui/form`. */
   form: UseFormReturn<TFieldValues>;
   onSubmit: SubmitHandler<TFieldValues>;
+  /** Called when validation fails, e.g. to show the tab holding the first error. */
+  onInvalid?: SubmitErrorHandler<TFieldValues>;
   submitLabel?: string;
   cancelLabel?: string;
   /** Disables both buttons and blocks closing; defaults to the form's own `isSubmitting`. */
@@ -38,6 +40,7 @@ export function FormDialog<TFieldValues extends FieldValues>({
   onOpenChange,
   form,
   onSubmit,
+  onInvalid,
   submitLabel = "Speichern",
   cancelLabel = "Abbrechen",
   pending,
@@ -59,7 +62,7 @@ export function FormDialog<TFieldValues extends FieldValues>({
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex min-w-0 flex-col gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} noValidate className="flex min-w-0 flex-col gap-4">
             <DialogHeader>
               <DialogTitle>{title}</DialogTitle>
               {description ? <DialogDescription>{description}</DialogDescription> : null}
