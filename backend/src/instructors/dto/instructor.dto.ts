@@ -60,15 +60,9 @@ export class CreateInstructorDto {
 
 export class UpdateInstructorDto extends PartialType(CreateInstructorDto) {}
 
-export class ReplaceSkillsDto {
-  @IsArray()
-  @IsUUID('all', { each: true })
-  skillIds: string[];
-}
-
-/** Certificate state for today, as the detail page derives it from `validUntil` and the type's `warningLeadDays`. */
-export const CERTIFICATE_STATUSES = ['valid', 'expiring', 'expired'] as const;
-export type CertificateStatusFilter = (typeof CERTIFICATE_STATUSES)[number];
+/** Qualification status for today, derived from «gültig bis». */
+export const QUALIFICATION_STATUSES = ['valid', 'expiring', 'expired'] as const;
+export type QualificationStatusFilter = (typeof QUALIFICATION_STATUSES)[number];
 
 /** Filters of GET /instructors; all optional. */
 export class ListInstructorsQuery extends ListPageQuery {
@@ -76,10 +70,6 @@ export class ListInstructorsQuery extends ListPageQuery {
   @IsOptional()
   @IsString()
   q?: string;
-
-  @IsOptional()
-  @IsUUID()
-  skillId?: string;
 
   @IsOptional()
   @IsEnum(Language)
@@ -98,13 +88,13 @@ export class ListInstructorsQuery extends ListPageQuery {
   @IsEnum(InstructorStatus)
   status?: InstructorStatus;
 
-  /** Has a certificate of this type (combined with `certificateStatus`: the same certificate). */
+  /** Holds this qualification (with `qualificationStatus`: in that status). */
   @IsOptional()
   @IsUUID()
-  certificateTypeId?: string;
+  qualificationId?: string;
 
-  /** Has a certificate in this state today. */
+  /** Holds a qualification in this status today. */
   @IsOptional()
-  @IsIn(CERTIFICATE_STATUSES)
-  certificateStatus?: CertificateStatusFilter;
+  @IsIn(QUALIFICATION_STATUSES)
+  qualificationStatus?: QualificationStatusFilter;
 }

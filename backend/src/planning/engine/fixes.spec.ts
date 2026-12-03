@@ -143,19 +143,19 @@ describe('fixOptions', () => {
     });
   });
 
-  it('offers a week move and a certificate refresh for an unstaffed forklift course', () => {
+  it('offers a week move and a qualification refresh for an unstaffed forklift course', () => {
     const ctx = ctxOf();
     const drafts = draftsOf(ctx);
     const course = drafts.courses.find(
       (c) => c.courseTypeId === 'UK-2' && c.issue === null,
     )!;
-    // Put the course into I1's vacation week; I3's certificate has expired by then.
+    // Put the course into I1's vacation week; I3's SUVA has expired by then.
     course.dates = ['2027-03-15', '2027-03-16', '2027-03-17', '2027-03-18'];
     const issue = validateRun(drafts, ctx).find(
       (i) => i.courseKey === course.key,
     )!;
     const titles = fixOptions(issue, drafts, ctx, FS_2027).map((o) => o.title);
-    expect(titles).toContain('Zertifikat auffrischen: I3 Keller');
+    expect(titles).toContain('Qualifikation auffrischen: I3 Keller');
     expect(titles.some((t) => t.startsWith('Woche verschieben: KW '))).toBe(
       true,
     );

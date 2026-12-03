@@ -46,8 +46,8 @@ export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStag
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-3xl text-[13px] text-muted-foreground">
-        Die Engine prüft Skills, Zertifikate an jedem Kurstag, Gerätequalifikation, Sprache und Verfügbarkeit und
-        bewertet Nähe, Kontinuität und Qualifikationspflege. Kurse mit den wenigsten Kandidaten werden zuerst besetzt.
+        Die Engine prüft Qualifikationen (gültig an jedem Kurstag), Sprache und Verfügbarkeit und bewertet Nähe und
+        Kontinuität. Kurse mit den wenigsten Kandidaten werden zuerst besetzt.
       </p>
       <DataTable>
         <TableHeader>
@@ -81,7 +81,9 @@ export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStag
                           {proposal.firstName} {proposal.lastName}
                         </Link>
                         <div className="text-xs text-muted-foreground">
-                          {proposal.candidateCount === null ? "von Hand gewählt" : `${proposal.candidateCount} machbare Kandidaten`}
+                          {proposal.candidateCount === null
+                            ? "von Hand gewählt"
+                            : `${proposal.candidateCount} machbare Kandidaten`}
                         </div>
                       </>
                     ) : (
@@ -91,16 +93,25 @@ export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStag
                       </>
                     )}
                   </DataTableCell>
-                  <DataTableCell className="text-right font-mono text-xs tabular-nums">{proposal?.score ?? "–"}</DataTableCell>
+                  <DataTableCell className="text-right font-mono text-xs tabular-nums">
+                    {proposal?.score ?? "–"}
+                  </DataTableCell>
                   <DataTableCell className="max-w-sm">
                     <div className="flex items-start gap-2">
                       <span className={cn("min-w-0 text-xs", bad ? "text-bad" : "text-muted-foreground")}>
                         {proposal
                           ? proposal.why || "erfüllt alle harten Regeln"
-                          : (course.staffingIssue ?? "Skills, Zertifikate, Sprache oder Verfügbarkeit passen bei keinem Ausbilder")}
+                          : (course.staffingIssue ??
+                            "Qualifikationen, Sprache oder Verfügbarkeit passen bei keinem Ausbilder")}
                       </span>
                       {bad && editable ? (
-                        <Button type="button" size="sm" variant="outline" className="ms-auto shrink-0" onClick={() => setFixing(course)}>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="ms-auto shrink-0"
+                          onClick={() => setFixing(course)}
+                        >
                           Lösung finden
                         </Button>
                       ) : null}

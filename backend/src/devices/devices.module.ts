@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CertificateType } from '../instructors/certificate-type.entity.js';
-import { Skill } from '../instructors/skill.entity.js';
+import { Qualification } from '../instructors/qualification.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { SystemModule } from '../system/system.module.js';
 import { DeviceMove } from './device-move.entity.js';
@@ -29,8 +28,7 @@ import { MaintenanceWindow } from './maintenance-window.entity.js';
       MaintenanceWindow,
       DeviceReservation,
       // Read-only here: qualifications and reference validation.
-      CertificateType,
-      Skill,
+      Qualification,
       Location,
     ]),
     SystemModule,

@@ -92,11 +92,7 @@ export class RequiredDeviceDto {
 export class ReplaceRequirementsDto {
   @IsArray()
   @IsUUID('all', { each: true })
-  skillIds: string[];
-
-  @IsArray()
-  @IsUUID('all', { each: true })
-  certificateTypeIds: string[];
+  qualificationIds: string[];
 
   @IsArray()
   @ValidateNested({ each: true })
@@ -105,20 +101,15 @@ export class ReplaceRequirementsDto {
 }
 
 /**
- * One row of the CSV import: the course type plus its required skills and
- * certificate types (replaced when the column is in the file; the device
+ * One row of the CSV import: the course type plus its required
+ * qualifications (replaced when the column is in the file; the device
  * requirements stay as they are).
  */
 export class ImportCourseTypeDto extends CreateCourseTypeDto {
   @IsOptional()
   @IsArray()
   @IsUUID('all', { each: true })
-  skillIds?: string[] | null;
-
-  @IsOptional()
-  @IsArray()
-  @IsUUID('all', { each: true })
-  certificateTypeIds?: string[] | null;
+  qualificationIds?: string[] | null;
 }
 
 export class ImportUpdateCourseTypeDto extends PartialType(

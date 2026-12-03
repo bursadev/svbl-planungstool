@@ -6,8 +6,7 @@ import { parseCsv } from '../src/common/csv.js';
 import { CourseTypeDevice } from '../src/courses/course-type-device.entity.js';
 import { CurriculumModule } from '../src/curriculum/curriculum-module.entity.js';
 import { DeviceType } from '../src/devices/device-type.entity.js';
-import { CertificateType } from '../src/instructors/certificate-type.entity.js';
-import { Skill } from '../src/instructors/skill.entity.js';
+import { Qualification } from '../src/instructors/qualification.entity.js';
 import { asInstructor, asPlanner, createTestApp } from './create-app.js';
 
 const byText = (a: string, b: string) => a.localeCompare(b);
@@ -18,19 +17,19 @@ type Row = { id: string; code: string };
 describe('Course types CSV and bulk (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
-  let skillId: string;
-  let certId: string;
+  let staplerId: string;
+  let kranId: string;
   let deviceTypeId: string;
 
   beforeAll(async () => {
     app = await createTestApp();
     ds = app.get(DataSource);
     await cleanup();
-    skillId = (await ds.getRepository(Skill).save({ name: 'E2E-KT Skill' })).id;
-    certId = (
-      await ds
-        .getRepository(CertificateType)
-        .save({ code: 'E2E-KT-CT', name: 'E2E-KT Zertifikat' })
+    staplerId = (
+      await ds.getRepository(Qualification).save({ name: 'E2E-KT Stapler' })
+    ).id;
+    kranId = (
+      await ds.getRepository(Qualification).save({ name: 'E2E-KT Kran' })
     ).id;
     deviceTypeId = (
       await ds
@@ -50,13 +49,12 @@ describe('Course types CSV and bulk (e2e)', () => {
     );
     await ds.query(`DELETE FROM "course_type" WHERE code LIKE 'E2E-KT-%'`);
     await ds.query(`DELETE FROM "device_type" WHERE code = 'E2E-KT-DT'`);
-    await ds.query(`DELETE FROM "certificate_type" WHERE code = 'E2E-KT-CT'`);
-    await ds.query(`DELETE FROM "skill" WHERE name = 'E2E-KT Skill'`);
+    await ds.query(`DELETE FROM "qualification" WHERE name LIKE 'E2E-KT %'`);
   }
 
   const api = () => request(app.getHttpServer());
   const header =
-    'Code;Name;Art;Lehrgang;Dauer (Tage);Sprachen;Min. Teilnehmende;Max. Teilnehmende;Beschreibung;Skills;Zertifikatstypen';
+    'Code;Name;Art;Lehrgang;Dauer (Tage);Sprachen;Min. Teilnehmende;Max. Teilnehmende;Beschreibung;Qualifikationen';
   const csv = (...lines: string[]) => [header, ...lines].join('\r\n');
   const importCsv = (body: string, dryRun: boolean) =>
     api()
@@ -79,22 +77,19 @@ describe('Course types CSV and bulk (e2e)', () => {
     const lines = parseCsv(res.text);
     expect(lines).toHaveLength(3);
     expect(lines[0]).toEqual(
-      expect.arrayContaining([
-        'Code',
-        'Sprachen',
-        'Skills',
-        'Zertifikatstypen',
-      ]),
+      expect.arrayContaining(['Code', 'Sprachen', 'Qualifikationen']),
     );
     expect(lines[0]).not.toContain('Geräte');
+    expect(lines[0]).not.toContain('Skills');
+    expect(lines[0]).not.toContain('Zertifikatstypen');
   });
 
   it('reports errors per line and column and writes nothing', async () => {
     const res = await importCsv(
       csv(
-        'E2E-KT-A;Alpha;ÜK;EFZ;2;Deutsch;;12;;E2E-KT Skill;',
-        'E2E-KT-B;Beta;Kurs;;null;Klingonisch;20;10;;Unbekannt;',
-        'E2E-KT-C;Gamma;Erwachsene;;1;Deutsch;20;10;;;',
+        'E2E-KT-A;Alpha;ÜK;EFZ;2;Deutsch;;12;;E2E-KT Stapler',
+        'E2E-KT-B;Beta;Kurs;;null;Klingonisch;20;10;;Unbekannt',
+        'E2E-KT-C;Gamma;Erwachsene;;1;Deutsch;20;10;;',
       ),
       false,
     ).expect(200);
@@ -112,7 +107,11 @@ describe('Course types CSV and bulk (e2e)', () => {
           column: 'Sprachen',
           message: expect.stringContaining('Klingonisch'),
         },
-        { line: 3, column: 'Skills', message: '«Unbekannt» nicht gefunden.' },
+        {
+          line: 3,
+          column: 'Qualifikationen',
+          message: '«Unbekannt» nicht gefunden.',
+        },
         {
           line: 4,
           column: 'Min. Teilnehmende',
@@ -125,8 +124,8 @@ describe('Course types CSV and bulk (e2e)', () => {
 
   it('imports with requirements, re-imports its export unchanged and keeps device requirements', async () => {
     const body = csv(
-      'E2E-KT-A;Älpli Grundkurs;ÜK;EFZ;2;Deutsch, Französisch;6;12;Lager;E2E-KT Skill;E2E-KT-CT',
-      'E2E-KT-B;Beta Stapler;Erwachsene;;1;Deutsch;;8;;;',
+      'E2E-KT-A;Älpli Grundkurs;ÜK;EFZ;2;Deutsch, Französisch;6;12;Lager;e2e-kt stapler, E2E-KT Kran',
+      'E2E-KT-B;Beta Stapler;Erwachsene;;1;Deutsch;;8;;',
     );
     const dry = await importCsv(body, true).expect(200);
     expect(dry.body).toMatchObject({
@@ -149,8 +148,10 @@ describe('Course types CSV and bulk (e2e)', () => {
     expect(view.body).toMatchObject({
       languages: ['de', 'fr'],
       track: 'efz',
-      requiredSkills: [{ id: skillId }],
-      requiredCertificates: [{ id: certId }],
+      requiredQualifications: [
+        { id: kranId, name: 'E2E-KT Kran' },
+        { id: staplerId, name: 'E2E-KT Stapler' },
+      ],
     });
 
     const exported = await api()
@@ -169,9 +170,21 @@ describe('Course types CSV and bulk (e2e)', () => {
       errors: [],
     });
 
-    // An empty Skills cell clears the skills; certificates (not in the file) and devices stay.
+    // Without the column the qualifications stay.
+    const renamed = await importCsv(
+      'Code;Name\r\nE2E-KT-A;Älpli Neu',
+      false,
+    ).expect(200);
+    expect(renamed.body).toMatchObject({ updated: 1, errors: [] });
+    const kept = await api()
+      .get(`/course-types/${a.id}`)
+      .set(asPlanner)
+      .expect(200);
+    expect(kept.body.requiredQualifications).toHaveLength(2);
+
+    // An empty Qualifikationen cell clears them; the devices stay.
     const update = await importCsv(
-      'Code;Name;Skills\r\nE2E-KT-A;Älpli Neu;',
+      'Code;Qualifikationen\r\nE2E-KT-A;',
       false,
     ).expect(200);
     expect(update.body).toMatchObject({
@@ -185,8 +198,7 @@ describe('Course types CSV and bulk (e2e)', () => {
       .expect(200);
     expect(after.body).toMatchObject({
       name: 'Älpli Neu',
-      requiredSkills: [],
-      requiredCertificates: [{ id: certId }],
+      requiredQualifications: [],
       requiredDevices: [{ deviceType: { id: deviceTypeId }, quantity: 2 }],
     });
   });

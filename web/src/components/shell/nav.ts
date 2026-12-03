@@ -38,7 +38,7 @@ const INSTRUCTOR_NAV: NavGroup[] = [
     title: "Mein Bereich",
     items: [
       { label: "Meine Einsätze", href: "/mein-bereich/einsaetze" },
-      { label: "Profil & Zertifikate", href: "/mein-bereich/profil" },
+      { label: "Profil & Qualifikationen", href: "/mein-bereich/profil" },
       { label: "Ferien", href: "/mein-bereich/ferien" },
     ],
   },

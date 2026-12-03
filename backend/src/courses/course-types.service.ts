@@ -14,12 +14,10 @@ import {
 } from '../common/list-query.js';
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
 import { DeviceType } from '../devices/device-type.entity.js';
-import { CertificateType } from '../instructors/certificate-type.entity.js';
-import { Skill } from '../instructors/skill.entity.js';
+import { Qualification } from '../instructors/qualification.entity.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
-import { CourseTypeCertificate } from './course-type-certificate.entity.js';
 import { CourseTypeDevice } from './course-type-device.entity.js';
-import { CourseTypeSkill } from './course-type-skill.entity.js';
+import { CourseTypeQualification } from './course-type-qualification.entity.js';
 import { CourseType } from './course-type.entity.js';
 import type {
   CreateCourseTypeDto,
@@ -44,8 +42,7 @@ export interface CourseTypeView {
   description: string | null;
   published: boolean;
   active: boolean;
-  requiredSkills: Pick<Skill, 'id' | 'name'>[];
-  requiredCertificates: Pick<CertificateType, 'id' | 'code' | 'name'>[];
+  requiredQualifications: Pick<Qualification, 'id' | 'name'>[];
   requiredDevices: {
     deviceType: Pick<DeviceType, 'id' | 'code' | 'name'>;
     quantity: number;
@@ -67,9 +64,8 @@ export class CourseTypesService {
     private readonly types: Repository<CourseType>,
     @InjectRepository(CurriculumModule)
     private readonly modules: Repository<CurriculumModule>,
-    @InjectRepository(Skill) private readonly skills: Repository<Skill>,
-    @InjectRepository(CertificateType)
-    private readonly certificateTypes: Repository<CertificateType>,
+    @InjectRepository(Qualification)
+    private readonly qualifications: Repository<Qualification>,
     @InjectRepository(DeviceType)
     private readonly deviceTypes: Repository<DeviceType>,
     private readonly ds: DataSource,
@@ -84,10 +80,8 @@ export class CourseTypesService {
   async list(query: ListCourseTypesQuery = {}): Promise<Page<CourseTypeView>> {
     const qb = this.types
       .createQueryBuilder('t')
-      .leftJoinAndSelect('t.requiredSkills', 'rs')
-      .leftJoinAndSelect('rs.skill', 'skill')
-      .leftJoinAndSelect('t.requiredCertificates', 'rc')
-      .leftJoinAndSelect('rc.certificateType', 'certificateType')
+      .leftJoinAndSelect('t.requiredQualifications', 'rq')
+      .leftJoinAndSelect('rq.qualification', 'qualification')
       .leftJoinAndSelect('t.requiredDevices', 'rd')
       .leftJoinAndSelect('rd.deviceType', 'deviceType');
     applySearch(qb, ['t.code', 't.name', 't.description'], query.q);
@@ -178,23 +172,21 @@ export class CourseTypesService {
     });
   }
 
-  /** Replaces the required skills, certificate types and device types (with quantity). */
+  /** Replaces the required qualifications and device types (with quantity). */
   async replaceRequirements(
     id: string,
     dto: ReplaceRequirementsDto,
     actor: AuthUser,
   ): Promise<CourseTypeView> {
     const type = await this.load(id);
-    const skillIds = [...new Set(dto.skillIds)];
-    const certIds = [...new Set(dto.certificateTypeIds)];
+    const qualificationIds = [...new Set(dto.qualificationIds)];
     const devices = new Map(
       dto.devices.map((d) => [d.deviceTypeId, d.quantity]),
     );
-    await this.assertAll(this.skills, skillIds, 'Unbekannter Skill.');
     await this.assertAll(
-      this.certificateTypes,
-      certIds,
-      'Unbekannter Zertifikatstyp.',
+      this.qualifications,
+      qualificationIds,
+      'Unbekannte Qualifikation.',
     );
     await this.assertAll(
       this.deviceTypes,
@@ -203,21 +195,14 @@ export class CourseTypesService {
     );
 
     await this.ds.transaction(async (em) => {
-      await em.delete(CourseTypeSkill, { courseTypeId: id });
-      await em.delete(CourseTypeCertificate, { courseTypeId: id });
+      await em.delete(CourseTypeQualification, { courseTypeId: id });
       await em.delete(CourseTypeDevice, { courseTypeId: id });
-      if (skillIds.length) {
+      if (qualificationIds.length) {
         await em.insert(
-          CourseTypeSkill,
-          skillIds.map((skillId) => ({ courseTypeId: id, skillId })),
-        );
-      }
-      if (certIds.length) {
-        await em.insert(
-          CourseTypeCertificate,
-          certIds.map((certificateTypeId) => ({
+          CourseTypeQualification,
+          qualificationIds.map((qualificationId) => ({
             courseTypeId: id,
-            certificateTypeId,
+            qualificationId,
           })),
         );
       }
@@ -238,24 +223,22 @@ export class CourseTypesService {
       entityId: id,
       action: 'replace_requirements',
       before: {
-        skillIds: type.requiredSkills.map((s) => s.skillId),
-        certificateTypeIds: type.requiredCertificates.map(
-          (c) => c.certificateTypeId,
+        qualificationIds: type.requiredQualifications.map(
+          (q) => q.qualificationId,
         ),
         devices: type.requiredDevices.map((d) => ({
           deviceTypeId: d.deviceTypeId,
           quantity: d.quantity,
         })),
       },
-      after: { skillIds, certificateTypeIds: certIds, devices: dto.devices },
+      after: { qualificationIds, devices: dto.devices },
       summary: `hat die Anforderungen von Kurstyp «${type.code}» gesetzt`,
     });
     return this.get(id);
   }
 
   private readonly relations = {
-    requiredSkills: { skill: true },
-    requiredCertificates: { certificateType: true },
+    requiredQualifications: { qualification: true },
     requiredDevices: { deviceType: true },
   } as const;
 
@@ -297,16 +280,9 @@ export class CourseTypesService {
       description: t.description,
       published: t.published,
       active: t.active,
-      requiredSkills: (t.requiredSkills ?? [])
-        .map((s) => ({ id: s.skill.id, name: s.skill.name }))
+      requiredQualifications: (t.requiredQualifications ?? [])
+        .map((q) => ({ id: q.qualification.id, name: q.qualification.name }))
         .sort((a, b) => a.name.localeCompare(b.name)),
-      requiredCertificates: (t.requiredCertificates ?? [])
-        .map((c) => ({
-          id: c.certificateType.id,
-          code: c.certificateType.code,
-          name: c.certificateType.name,
-        }))
-        .sort((a, b) => a.code.localeCompare(b.code)),
       requiredDevices: (t.requiredDevices ?? [])
         .map((d) => ({
           deviceType: {

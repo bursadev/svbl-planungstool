@@ -10,7 +10,6 @@ import {
 } from '../../database/enums.js';
 import { formatDate, isoWeek } from './calendar.js';
 import type { Ledger } from './ledger.js';
-import { maintenanceStatus } from './maintenance.js';
 import type {
   IsoDate,
   PlanningSnapshot,
@@ -109,8 +108,8 @@ function fullName(
   return `${i.firstName} ${i.lastName}`;
 }
 
-/** Required certificate types: the course type's own plus those that qualify for its devices. */
-export function requiredCertificateTypes(
+/** Required qualifications: the course type's own plus those of its device types. */
+export function requiredQualifications(
   type: SnapshotCourseType,
   snapshot: PlanningSnapshot,
 ): string[] {
@@ -118,29 +117,15 @@ export function requiredCertificateTypes(
     type.requiredDevices.map((d) => d.deviceTypeId),
   );
   const fromDevices = snapshot.deviceQualifications
-    .filter((q) => deviceTypeIds.has(q.deviceTypeId) && q.certificateTypeId)
-    .map((q) => q.certificateTypeId as string);
-  return [...new Set([...type.requiredCertificateTypeIds, ...fromDevices])];
-}
-
-/** Required skills: the course type's own plus those that qualify for its devices. */
-export function requiredSkills(
-  type: SnapshotCourseType,
-  snapshot: PlanningSnapshot,
-): string[] {
-  const deviceTypeIds = new Set(
-    type.requiredDevices.map((d) => d.deviceTypeId),
-  );
-  const fromDevices = snapshot.deviceQualifications
-    .filter((q) => deviceTypeIds.has(q.deviceTypeId) && q.skillId)
-    .map((q) => q.skillId as string);
-  return [...new Set([...type.requiredSkillIds, ...fromDevices])];
+    .filter((q) => deviceTypeIds.has(q.deviceTypeId))
+    .map((q) => q.qualificationId);
+  return [...new Set([...type.requiredQualificationIds, ...fromDevices])];
 }
 
 /**
  * The date-independent part of the hard rules: active, speaks the language,
- * holds every skill and every required certificate type (validity is checked
- * per course day by `checkInstructor`). Used to pre-filter the candidate pool.
+ * holds every required qualification (validity is checked per course day by
+ * `checkInstructor`). Used to pre-filter the candidate pool.
  */
 export function staticallyEligible(
   type: SnapshotCourseType,
@@ -150,10 +135,8 @@ export function staticallyEligible(
 ): boolean {
   if (instructor.status !== InstructorStatus.Active) return false;
   if (!instructor.languages.includes(language)) return false;
-  const skills = new Set(instructor.skillIds);
-  if (!requiredSkills(type, snapshot).every((s) => skills.has(s))) return false;
-  const held = new Set(instructor.certificates.map((c) => c.certificateTypeId));
-  return requiredCertificateTypes(type, snapshot).every((ct) => held.has(ct));
+  const held = new Set(instructor.qualifications.map((q) => q.qualificationId));
+  return requiredQualifications(type, snapshot).every((q) => held.has(q));
 }
 
 /**
@@ -205,97 +188,49 @@ export function checkInstructor(
     reason: active ? 'aktiv' : 'inaktiv',
   });
 
-  // 2. Skills
-  const skills = requiredSkills(type, snapshot);
-  const missing = skills.filter((s) => !instructor.skillIds.includes(s));
-  hard.push({
-    label: 'Skills',
-    ok: missing.length === 0,
-    reason: missing.length
-      ? `fehlt: ${missing.join(', ')}`
-      : skills.length
-        ? skills.join(', ')
-        : 'keine Skills gefordert',
-  });
-
-  // 3. Certificates, valid on every course day
-  const certificateOk = new Map<string, boolean>();
-  for (const certificateTypeId of requiredCertificateTypes(type, snapshot)) {
+  // 2. Qualifications (of the course type and its devices), valid on every course day
+  const required = requiredQualifications(type, snapshot);
+  if (required.length === 0) {
+    hard.push({
+      label: 'Qualifikation',
+      ok: true,
+      reason: 'keine Qualifikation gefordert',
+    });
+  }
+  for (const qualificationId of required) {
     const name =
-      snapshot.certificateTypes.get(certificateTypeId)?.name ??
-      certificateTypeId;
-    const held = instructor.certificates.filter(
-      (c) => c.certificateTypeId === certificateTypeId,
+      snapshot.qualifications.get(qualificationId)?.name ?? qualificationId;
+    const held = instructor.qualifications.find(
+      (q) => q.qualificationId === qualificationId,
     );
-    if (held.length === 0) {
+    if (!held) {
       hard.push({
-        label: 'Zertifikat',
+        label: 'Qualifikation',
         ok: false,
-        reason: `${name} nicht vorhanden`,
+        reason: `${name} fehlt`,
       });
-      certificateOk.set(certificateTypeId, false);
-      continue;
-    }
-    const best = held.reduce((a, b) =>
-      a.validUntil === null
-        ? a
-        : b.validUntil === null
-          ? b
-          : a.validUntil >= b.validUntil
-            ? a
-            : b,
-    );
-    if (best.validUntil === null || best.validUntil >= last) {
+    } else if (held.validUntil === null || held.validUntil >= last) {
       hard.push({
-        label: 'Zertifikat',
+        label: 'Qualifikation',
         ok: true,
         reason:
-          best.validUntil === null
-            ? `${name} gültig (unbefristet)`
-            : `${name} gültig bis ${formatDate(best.validUntil)}`,
+          held.validUntil === null
+            ? `${name} (unbefristet)`
+            : `${name} gültig bis ${formatDate(held.validUntil)}`,
       });
-      certificateOk.set(certificateTypeId, true);
     } else {
-      const until = best.validUntil;
+      const until = held.validUntil;
       const firstUncovered = dates.find((d) => d > until) ?? first;
       const verb = until < today ? 'abgelaufen am' : 'läuft ab am';
       hard.push({
-        label: 'Zertifikat',
+        label: 'Qualifikation',
         ok: false,
         reason: `${name} ${verb} ${formatDate(until)} – Kurstag ${formatDate(firstUncovered, { year: false })} nicht gedeckt`,
       });
-      certificateOk.set(certificateTypeId, false);
     }
   }
 
-  // 4. Device qualification
-  if (type.requiredDevices.length) {
-    const unqualified: string[] = [];
-    const names: string[] = [];
-    for (const { deviceTypeId } of type.requiredDevices) {
-      const name = snapshot.deviceTypes.get(deviceTypeId)?.name ?? deviceTypeId;
-      names.push(name);
-      const qualifications = snapshot.deviceQualifications.filter(
-        (q) => q.deviceTypeId === deviceTypeId,
-      );
-      if (qualifications.length === 0) continue; // no rule configured for this device type
-      const qualified = qualifications.some((q) =>
-        q.certificateTypeId
-          ? certificateOk.get(q.certificateTypeId) === true
-          : q.skillId !== null && instructor.skillIds.includes(q.skillId),
-      );
-      if (!qualified) unqualified.push(name);
-    }
-    hard.push({
-      label: 'Gerätequalifikation',
-      ok: unqualified.length === 0,
-      reason: unqualified.length
-        ? `nicht qualifiziert für ${unqualified.join(', ')}`
-        : names.join(', '),
-    });
-  }
-
-  // 5. Language
+  // 3. Language
   const speaks = instructor.languages.includes(course.language);
   hard.push({
     label: 'Sprache',
@@ -305,7 +240,7 @@ export function checkInstructor(
       : `spricht kein ${LANGUAGE_NAMES[course.language]} (${instructor.languages.join('/')})`,
   });
 
-  // 6. Availability on every course day
+  // 4. Availability on every course day
   const clashDate = dates.find((d) => {
     const busy = ledger.instructorBusyOn(instructor.id, d);
     return busy !== null && busy !== course.id;
@@ -393,18 +328,6 @@ export function checkInstructor(
         snapshot.cohorts.get(course.cohortId)?.label ?? course.cohortId;
       add(w.cohortContinuity, `Kontinuität: kennt Jahrgang ${label}`);
     }
-  }
-
-  // Soft: qualification maintenance
-  const year = Number(first.slice(0, 4));
-  const rule = maintenanceStatus(instructor, year, ctx).find((m) =>
-    m.courseTypeIds.includes(course.courseTypeId),
-  );
-  if (rule && rule.open > 0) {
-    add(
-      w.maintenanceOpen,
-      `Qualifikationspflege: braucht noch ${rule.open} Kurs${rule.open > 1 ? 'e' : ''} dieses Typs in ${year}`,
-    );
   }
 
   // Soft: employment

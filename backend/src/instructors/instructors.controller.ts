@@ -22,15 +22,11 @@ import {
   UpdateAvailabilityDto,
 } from './dto/availability.dto.js';
 import {
-  CreateInstructorCertificateDto,
-  UpdateInstructorCertificateDto,
-} from './dto/instructor-certificate.dto.js';
-import {
   CreateInstructorDto,
   ListInstructorsQuery,
-  ReplaceSkillsDto,
   UpdateInstructorDto,
 } from './dto/instructor.dto.js';
+import { SetInstructorQualificationDto } from './dto/qualification.dto.js';
 import { InstructorsService } from './instructors.service.js';
 
 @Controller('instructors')
@@ -80,29 +76,32 @@ export class InstructorsController {
     return this.instructors.history(id);
   }
 
-  @Put(':id/skills')
+  /** Gives the Ausbilder the qualification or changes its «gültig bis». */
+  @Put(':id/qualifications/:qualificationId')
   @Roles(...WRITE_ROLES)
-  replaceSkills(
+  setQualification(
     @Param('id', uuidPipe) id: string,
-    @Body() dto: ReplaceSkillsDto,
+    @Param('qualificationId', uuidPipe) qualificationId: string,
+    @Body() dto: SetInstructorQualificationDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.instructors.replaceSkills(id, dto.skillIds, user);
+    return this.instructors.setQualification(
+      id,
+      qualificationId,
+      dto.validUntil,
+      user,
+    );
   }
 
-  @Get(':id/certificates')
-  async listCertificates(@Param('id', uuidPipe) id: string) {
-    return (await this.instructors.get(id)).certificates;
-  }
-
-  @Post(':id/certificates')
+  @Delete(':id/qualifications/:qualificationId')
   @Roles(...WRITE_ROLES)
-  addCertificate(
+  @HttpCode(204)
+  removeQualification(
     @Param('id', uuidPipe) id: string,
-    @Body() dto: CreateInstructorCertificateDto,
+    @Param('qualificationId', uuidPipe) qualificationId: string,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.instructors.addCertificate(id, dto, user);
+    return this.instructors.removeQualification(id, qualificationId, user);
   }
 
   @Get(':id/availabilities')
@@ -118,28 +117,6 @@ export class InstructorsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.instructors.addAvailability(id, dto, user);
-  }
-}
-
-@Controller('instructor-certificates')
-export class InstructorCertificatesController {
-  constructor(private readonly instructors: InstructorsService) {}
-
-  @Patch(':id')
-  @Roles(...WRITE_ROLES)
-  update(
-    @Param('id', uuidPipe) id: string,
-    @Body() dto: UpdateInstructorCertificateDto,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.instructors.updateCertificate(id, dto, user);
-  }
-
-  @Delete(':id')
-  @Roles(...WRITE_ROLES)
-  @HttpCode(204)
-  remove(@Param('id', uuidPipe) id: string, @CurrentUser() user: AuthUser) {
-    return this.instructors.removeCertificate(id, user);
   }
 }
 

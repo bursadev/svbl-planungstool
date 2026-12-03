@@ -79,7 +79,7 @@ describe('checkReadiness', () => {
       status: 'warning',
       count: 1,
       message:
-        'Skills und Zertifikate: 1 von 2 Kurstypen ohne Anforderungen – Regel prüft nur Sprache und Verfügbarkeit',
+        'Qualifikationen: 1 von 2 Kurstypen ohne Anforderungen – Regel prüft nur Sprache und Verfügbarkeit',
     });
     expect(item(items, 'devices')).toMatchObject({ status: 'ok', count: 2 });
     expect(item(items, 'availability')).toMatchObject({

@@ -7,8 +7,7 @@ import type { Language, Track } from "../format";
 export type CourseKind = "uk" | "adult" | "exam";
 export type WeekdayRule = "weekdays" | "saturday";
 
-export type RequiredSkill = { id: string; name: string };
-export type RequiredCertificate = { id: string; code: string; name: string };
+export type RequiredQualification = { id: string; name: string };
 export type RequiredDevice = {
   deviceType: { id: string; code: string; name: string };
   quantity: number;
@@ -39,8 +38,7 @@ export type CourseType = {
   description: string | null;
   published: boolean;
   active: boolean;
-  requiredSkills: RequiredSkill[];
-  requiredCertificates: RequiredCertificate[];
+  requiredQualifications: RequiredQualification[];
   requiredDevices: RequiredDevice[];
   curriculumModule: CourseTypeModuleRef | null;
   createdAt: string;
@@ -65,10 +63,9 @@ export type CreateCourseType = {
 
 export type UpdateCourseType = Partial<CreateCourseType>;
 
-/** `PUT /course-types/:id/requirements` replaces all three sets at once. */
+/** `PUT /course-types/:id/requirements` replaces both sets at once. */
 export type ReplaceRequirements = {
-  skillIds: string[];
-  certificateTypeIds: string[];
+  qualificationIds: string[];
   devices: { deviceTypeId: string; quantity: number }[];
 };
 

@@ -5,17 +5,14 @@ import { fetchPage, type ListPageParams, type Page } from "./tabular";
 
 export type DeviceCategory = "forklift" | "aerial_platform" | "crane" | "other";
 
-/** `GET /device-types`: sorted by code, with the Zertifikatstypen and Skills that qualify for the type. */
+/** `GET /device-types`: sorted by code, with the Qualifikationen an Ausbilder needs for the type. */
 export type DeviceType = {
   id: string;
   code: string;
   name: string;
   category: DeviceCategory;
   active: boolean;
-  qualifications: {
-    certificateTypes: { id: string; code: string; name: string }[];
-    skills: { id: string; name: string }[];
-  };
+  qualifications: { id: string; name: string }[];
 };
 
 export type CreateDeviceType = {
@@ -61,10 +58,10 @@ export function deleteDeviceType(id: string, fetcher: ApiFetcher = apiFetch): Pr
   return fetcher<void>(`/device-types/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-/** Replaces the Zertifikatstypen and Skills that qualify for the Gerätetyp. */
+/** Replaces the Qualifikationen an Ausbilder needs for the Gerätetyp. */
 export function replaceDeviceTypeQualifications(
   id: string,
-  qualifications: { certificateTypeIds: string[]; skillIds: string[] },
+  qualifications: { qualificationIds: string[] },
   fetcher: ApiFetcher = apiFetch,
 ): Promise<DeviceType> {
   return fetcher<DeviceType>(`/device-types/${encodeURIComponent(id)}/qualifications`, {

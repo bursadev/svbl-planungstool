@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
 import { UrlTabs } from "@/components/data/url-tabs";
-import { CertificateTypesPanel } from "@/components/kataloge/certificate-types-panel";
 import { DeviceTypesPanel } from "@/components/kataloge/device-types-panel";
-import { SkillsPanel } from "@/components/kataloge/skills-panel";
+import { QualificationsPanel } from "@/components/kataloge/qualifications-panel";
 import { PageHeader } from "@/components/shell/page-header";
-import { listCertificateTypes, listCertificateTypesPage } from "@/lib/api/certificate-types";
-import { listCourseTypes } from "@/lib/api/course-types";
 import { listDeviceTypesPage } from "@/lib/api/device-types";
+import { listQualifications, listQualificationsPage } from "@/lib/api/qualifications";
 import { serverApiFetch } from "@/lib/api/server";
-import { listSkills, listSkillsPage } from "@/lib/api/skills";
 import { archiveScope, first, hasFilters, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Kataloge" };
@@ -18,7 +15,7 @@ function Count({ value }: { value: number }) {
 }
 
 /**
- * `/kataloge`: Skills, Zertifikatstypen and Gerätetypen in URL tabs (`?tab=`), all loaded on the
+ * `/kataloge`: Qualifikationen and Gerätetypen in URL tabs (`?tab=`), all loaded on the
  * server. The tabs share their filters (`q`, `archiv`): a search filters every tab, and the tab
  * counts show the hits. The lists are small, so they are not paged.
  */
@@ -27,17 +24,11 @@ export default async function KatalogePage({ searchParams }: { searchParams: Pro
   const filters = { q: first(params.q), archive: archiveScope(params) };
   const filtered = hasFilters(params);
 
-  const [skills, certificateTypes, deviceTypes, allSkills, allCertificateTypes, courseTypes] = await Promise.all([
-    listSkillsPage(filters, serverApiFetch),
-    listCertificateTypesPage(filters, serverApiFetch),
+  const [qualifications, deviceTypes, allQualifications] = await Promise.all([
+    listQualificationsPage(filters, serverApiFetch),
     listDeviceTypesPage(filters, serverApiFetch),
-    // The Gerätetyp dialog picks from every entry, independent of the filters.
-    listSkills(serverApiFetch),
-    listCertificateTypes(serverApiFetch),
-    // The Pflichtkurse picker degrades to a message when Kurstypen are unavailable.
-    listCourseTypes(serverApiFetch)
-      .then((types) => types.map(({ id, code, name }) => ({ id, code, name })))
-      .catch(() => null),
+    // The Gerätetyp dialog picks from every qualification, independent of the filters.
+    listQualifications(serverApiFetch),
   ]);
 
   return (
@@ -46,30 +37,15 @@ export default async function KatalogePage({ searchParams }: { searchParams: Pro
       <UrlTabs
         tabs={[
           {
-            value: "skills",
+            value: "qualifikationen",
             label: (
               <>
-                Skills
-                <Count value={skills.total} />
-              </>
-            ),
-            content: <SkillsPanel skills={skills.items} filters={filters} filtered={filtered} />,
-          },
-          {
-            value: "zertifikatstypen",
-            label: (
-              <>
-                Zertifikatstypen
-                <Count value={certificateTypes.total} />
+                Qualifikationen
+                <Count value={qualifications.total} />
               </>
             ),
             content: (
-              <CertificateTypesPanel
-                types={certificateTypes.items}
-                courseTypes={courseTypes}
-                filters={filters}
-                filtered={filtered}
-              />
+              <QualificationsPanel qualifications={qualifications.items} filters={filters} filtered={filtered} />
             ),
           },
           {
@@ -83,8 +59,7 @@ export default async function KatalogePage({ searchParams }: { searchParams: Pro
             content: (
               <DeviceTypesPanel
                 types={deviceTypes.items}
-                certificateTypes={allCertificateTypes}
-                skills={allSkills}
+                qualifications={allQualifications}
                 filters={filters}
                 filtered={filtered}
               />

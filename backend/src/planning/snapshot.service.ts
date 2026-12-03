@@ -4,9 +4,8 @@ import { Apprentice } from '../apprentices/apprentice.entity.js';
 import { SchoolClassDay } from '../apprentices/school-class-day.entity.js';
 import { SchoolClass } from '../apprentices/school-class.entity.js';
 import { VocationalSchool } from '../apprentices/vocational-school.entity.js';
-import { CourseTypeCertificate } from '../courses/course-type-certificate.entity.js';
 import { CourseTypeDevice } from '../courses/course-type-device.entity.js';
-import { CourseTypeSkill } from '../courses/course-type-skill.entity.js';
+import { CourseTypeQualification } from '../courses/course-type-qualification.entity.js';
 import { CourseType } from '../courses/course-type.entity.js';
 import { Course } from '../courses/course.entity.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
@@ -20,11 +19,9 @@ import { DeviceType } from '../devices/device-type.entity.js';
 import { Device } from '../devices/device.entity.js';
 import { MaintenanceWindow } from '../devices/maintenance-window.entity.js';
 import { Availability } from '../instructors/availability.entity.js';
-import { CertificateTypeMaintenanceCourseType } from '../instructors/certificate-type-maintenance-course-type.entity.js';
-import { CertificateType } from '../instructors/certificate-type.entity.js';
-import { InstructorCertificate } from '../instructors/instructor-certificate.entity.js';
-import { InstructorSkill } from '../instructors/instructor-skill.entity.js';
+import { InstructorQualification } from '../instructors/instructor-qualification.entity.js';
 import { Instructor } from '../instructors/instructor.entity.js';
+import { Qualification } from '../instructors/qualification.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { Room } from '../locations/room.entity.js';
 import { Setting } from '../system/setting.entity.js';
@@ -62,8 +59,7 @@ function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
 /**
  * Loads the `PlanningSnapshot` of a date range from the database in a
  * handful of bulk queries: the catalogue and master data completely, courses
- * of the calendar years the range touches (the maintenance rule counts per
- * year), availabilities around the range, active apprentices with the school
+ * of the calendar years the range touches, availabilities around the range, active apprentices with the school
  * days of the range's school year (`includeApprentices: false` skips the
  * apprentice side for staffing checks of single courses). Draft enrollments
  * of uncommitted runs count neither as coverage nor as bookings; the run
@@ -91,18 +87,15 @@ export class SnapshotService {
       locations,
       rooms,
       courseTypes,
-      typeSkills,
-      typeCertificates,
+      typeQualifications,
       typeDevices,
       modules,
       prerequisites,
       cohorts,
       timeWindows,
-      certificateTypes,
-      maintenanceLinks,
+      qualifications,
       instructors,
-      instructorSkills,
-      instructorCertificates,
+      instructorQualifications,
       availabilities,
       deviceTypes,
       deviceQualifications,
@@ -118,18 +111,15 @@ export class SnapshotService {
       r(Location).find(),
       r(Room).find(),
       r(CourseType).find(),
-      r(CourseTypeSkill).find(),
-      r(CourseTypeCertificate).find(),
+      r(CourseTypeQualification).find(),
       r(CourseTypeDevice).find(),
       r(CurriculumModule).find(),
       r(CurriculumModulePrerequisite).find(),
       r(Cohort).find(),
       r(TimeWindow).find(),
-      r(CertificateType).find(),
-      r(CertificateTypeMaintenanceCourseType).find(),
+      r(Qualification).find(),
       r(Instructor).find({ relations: { extraLocations: true } }),
-      r(InstructorSkill).find(),
-      r(InstructorCertificate).find(),
+      r(InstructorQualification).find(),
       r(Availability).find({
         where: {
           startsOn: LessThanOrEqual(addDays(range.to, 14)),
@@ -191,14 +181,14 @@ export class SnapshotService {
           ),
     ]);
 
-    const skillsOfType = groupBy(typeSkills, (x) => x.courseTypeId);
-    const certificatesOfType = groupBy(typeCertificates, (x) => x.courseTypeId);
+    const qualificationsOfType = groupBy(
+      typeQualifications,
+      (x) => x.courseTypeId,
+    );
     const devicesOfType = groupBy(typeDevices, (x) => x.courseTypeId);
     const prerequisitesOf = groupBy(prerequisites, (x) => x.moduleId);
-    const maintenanceOf = groupBy(maintenanceLinks, (x) => x.certificateTypeId);
-    const skillsOfInstructor = groupBy(instructorSkills, (x) => x.instructorId);
-    const certificatesOfInstructor = groupBy(
-      instructorCertificates,
+    const qualificationsOfInstructor = groupBy(
+      instructorQualifications,
       (x) => x.instructorId,
     );
     const movesOf = groupBy(deviceMoves, (x) => x.deviceId);
@@ -233,9 +223,8 @@ export class SnapshotService {
       languages: t.languages,
       minParticipants: t.minParticipants,
       maxParticipants: t.maxParticipants,
-      requiredSkillIds: (skillsOfType.get(t.id) ?? []).map((x) => x.skillId),
-      requiredCertificateTypeIds: (certificatesOfType.get(t.id) ?? []).map(
-        (x) => x.certificateTypeId,
+      requiredQualificationIds: (qualificationsOfType.get(t.id) ?? []).map(
+        (x) => x.qualificationId,
       ),
       requiredDevices: (devicesOfType.get(t.id) ?? []).map((x) => ({
         deviceTypeId: x.deviceTypeId,
@@ -256,10 +245,9 @@ export class SnapshotService {
         .sort((a, b) => a.position - b.position)
         .map((x) => x.locationId),
       avoidInstructorIds: [],
-      skillIds: (skillsOfInstructor.get(i.id) ?? []).map((x) => x.skillId),
-      certificates: (certificatesOfInstructor.get(i.id) ?? []).map((c) => ({
-        certificateTypeId: c.certificateTypeId,
-        validUntil: c.validUntil,
+      qualifications: (qualificationsOfInstructor.get(i.id) ?? []).map((q) => ({
+        qualificationId: q.qualificationId,
+        validUntil: q.validUntil,
       })),
     }));
 
@@ -378,16 +366,8 @@ export class SnapshotService {
         startsOn: w.startsOn,
         endsOn: w.endsOn,
       })),
-      certificateTypes: byId(
-        certificateTypes.map((t) => ({
-          id: t.id,
-          code: t.code,
-          name: t.name,
-          maintenanceMinPerYear: t.maintenanceMinPerYear,
-          maintenanceCourseTypeIds: (maintenanceOf.get(t.id) ?? []).map(
-            (x) => x.courseTypeId,
-          ),
-        })),
+      qualifications: byId(
+        qualifications.map((q) => ({ id: q.id, name: q.name })),
       ),
       instructors: byId(snapshotInstructors),
       availabilities: availabilities.map((a) => ({
@@ -402,8 +382,7 @@ export class SnapshotService {
       ),
       deviceQualifications: deviceQualifications.map((q) => ({
         deviceTypeId: q.deviceTypeId,
-        certificateTypeId: q.certificateTypeId,
-        skillId: q.skillId,
+        qualificationId: q.qualificationId,
       })),
       devices: byId(
         devices.map((d) => ({

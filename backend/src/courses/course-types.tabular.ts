@@ -16,10 +16,8 @@ import {
   refList,
   text,
 } from '../common/tabular.js';
-import { CertificateType } from '../instructors/certificate-type.entity.js';
-import { Skill } from '../instructors/skill.entity.js';
-import { CourseTypeCertificate } from './course-type-certificate.entity.js';
-import { CourseTypeSkill } from './course-type-skill.entity.js';
+import { Qualification } from '../instructors/qualification.entity.js';
+import { CourseTypeQualification } from './course-type-qualification.entity.js';
 import { CourseType } from './course-type.entity.js';
 import type { CourseTypeView } from './course-types.service.js';
 import {
@@ -39,8 +37,8 @@ async function lookupBy<T extends { id: string }>(
 
 /**
  * CSV columns, import and bulk actions of `/course-types`; the key is the
- * code. Skills (by name) and certificate types (by code) are imported into
- * the requirement link tables; the device requirements are only exported.
+ * code. Qualifications (by name) are imported into the requirement link
+ * table; the device requirements are only exported.
  */
 export const COURSE_TYPES_TABULAR: TabularSpec<CourseType> = {
   entity: CourseType,
@@ -91,15 +89,10 @@ export const COURSE_TYPES_TABULAR: TabularSpec<CourseType> = {
     }),
     bool('Veröffentlicht', 'published', { examples: ['ja', 'nein'] }),
     bool('Aktiv', 'active', { examples: ['ja', 'ja'] }),
-    refList('Skills', 'skillIds', 'skill', {
+    refList('Qualifikationen', 'qualificationIds', 'qualification', {
       nullable: true,
-      get: (t: CourseTypeView) => t.requiredSkills?.map((s) => s.name),
-      examples: ['Lagerlogistik', 'Stapler'],
-    }),
-    refList('Zertifikatstypen', 'certificateTypeIds', 'certificateType', {
-      nullable: true,
-      get: (t: CourseTypeView) => t.requiredCertificates?.map((c) => c.code),
-      examples: ['', 'SUVA-STA'],
+      get: (t: CourseTypeView) => t.requiredQualifications?.map((q) => q.name),
+      examples: ['', 'Staplerfahrer-Ausbildner'],
     }),
     readOnly('Geräte', (t: CourseTypeView) =>
       (t.requiredDevices ?? [])
@@ -122,28 +115,23 @@ export const COURSE_TYPES_TABULAR: TabularSpec<CourseType> = {
         : null,
     entityKey: (t) => normalizeKey(t.code),
     lookups: {
-      skill: (manager) => lookupBy(manager, Skill, (s) => s.name),
-      certificateType: (manager) =>
-        lookupBy(manager, CertificateType, (c) => c.code),
+      qualification: (manager) =>
+        lookupBy(manager, Qualification, (q) => q.name),
     },
     loadExisting: (manager) =>
       manager.find(CourseType, {
-        relations: { requiredSkills: true, requiredCertificates: true },
+        relations: { requiredQualifications: true },
       }),
     // An empty requirement cell exports as empty and imports as null: compare null with null.
     currentValues: (t): RowValues => {
-      const skillIds = (t.requiredSkills ?? []).map((s) => s.skillId);
-      const certificateTypeIds = (t.requiredCertificates ?? []).map(
-        (c) => c.certificateTypeId,
+      const qualificationIds = (t.requiredQualifications ?? []).map(
+        (q) => q.qualificationId,
       );
       return Object.assign({}, t, {
-        skillIds: skillIds.length ? skillIds : null,
-        certificateTypeIds: certificateTypeIds.length
-          ? certificateTypeIds
-          : null,
+        qualificationIds: qualificationIds.length ? qualificationIds : null,
       }) as unknown as RowValues;
     },
-    virtualFields: ['skillIds', 'certificateTypeIds'],
+    virtualFields: ['qualificationIds'],
     // Same rule as the dialogs (and the service), checked against the merged row.
     validateRow: ({ minParticipants, maxParticipants }) =>
       typeof minParticipants === 'number' &&
@@ -160,27 +148,17 @@ export const COURSE_TYPES_TABULAR: TabularSpec<CourseType> = {
     // device requirements are left alone.
     async afterSave(manager, rows) {
       for (const { entity, values } of rows) {
-        if ('skillIds' in values) {
-          await manager.delete(CourseTypeSkill, { courseTypeId: entity.id });
-          const ids = (values.skillIds as string[] | null) ?? [];
-          if (ids.length) {
-            await manager.insert(
-              CourseTypeSkill,
-              ids.map((skillId) => ({ courseTypeId: entity.id, skillId })),
-            );
-          }
-        }
-        if ('certificateTypeIds' in values) {
-          await manager.delete(CourseTypeCertificate, {
+        if ('qualificationIds' in values) {
+          await manager.delete(CourseTypeQualification, {
             courseTypeId: entity.id,
           });
-          const ids = (values.certificateTypeIds as string[] | null) ?? [];
+          const ids = (values.qualificationIds as string[] | null) ?? [];
           if (ids.length) {
             await manager.insert(
-              CourseTypeCertificate,
-              ids.map((certificateTypeId) => ({
+              CourseTypeQualification,
+              ids.map((qualificationId) => ({
                 courseTypeId: entity.id,
-                certificateTypeId,
+                qualificationId,
               })),
             );
           }

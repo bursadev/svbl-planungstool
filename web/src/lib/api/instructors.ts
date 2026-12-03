@@ -6,13 +6,13 @@ import type { Language } from "../format";
 
 export type EmploymentType = "employee" | "freelancer";
 export type InstructorStatus = "active" | "inactive";
-export type CertificateStatus = "valid" | "expiring" | "expired";
+export type QualificationStatus = "valid" | "expiring" | "expired";
 export type AvailabilityKind = "vacation" | "training" | "sick" | "blocked" | "available";
 export type AvailabilityStatus = "requested" | "approved" | "rejected";
 export type AvailabilitySource = "manual" | "request" | "import";
 
 export type InstructorLocationRef = { id: string; code: string; name: string };
-export type InstructorSkillRef = { id: string; name: string };
+export type InstructorQualificationRef = { id: string; name: string };
 
 /** One row of `GET /instructors`, sorted by last and first name unless `sort` says otherwise. */
 export type InstructorRow = {
@@ -28,19 +28,19 @@ export type InstructorRow = {
   homeLocation: InstructorLocationRef;
   /** Einsatzstandorte in order of preference; the first is `homeLocation`. */
   locations: InstructorLocationRef[];
-  skills: InstructorSkillRef[];
+  qualifications: InstructorQualificationRef[];
 };
 
-/** A certificate with its type and the status derived for today (`warningLeadDays` of the type). */
-export type InstructorCertificate = {
+/** A qualification an Ausbilder holds, with its status for today («läuft ab»: under 60 days left). */
+export type InstructorQualification = {
+  /** The qualification's id. */
   id: string;
-  certificateType: { id: string; code: string; name: string; issuer: string | null; warningLeadDays: number };
-  issuedOn: string;
+  name: string;
+  validityYears: number | null;
+  /** Last valid day; `null`: does not expire. */
   validUntil: string | null;
-  documentUrl: string | null;
-  notes: string | null;
-  status: CertificateStatus;
-  /** Days until `validUntil` (negative when expired); `null` for certificates that never expire. */
+  status: QualificationStatus;
+  /** Days until `validUntil` (negative when expired); `null` when it does not expire. */
   daysLeft: number | null;
 };
 
@@ -58,9 +58,9 @@ export type Availability = {
   note: string | null;
 };
 
-/** `GET /instructors/:id`: the row plus certificates (by validity) and availabilities (newest first). */
-export type Instructor = InstructorRow & {
-  certificates: InstructorCertificate[];
+/** `GET /instructors/:id`: the row plus qualifications (by name) and availabilities (newest first). */
+export type Instructor = Omit<InstructorRow, "qualifications"> & {
+  qualifications: InstructorQualification[];
   availabilities: Availability[];
 };
 
@@ -71,16 +71,15 @@ export type Instructor = InstructorRow & {
 export type InstructorFilters = ListPageParams & {
   /** Words matched against name, e-mail, phone and home location. */
   q?: string;
-  skillId?: string;
   language?: Language;
   /** Instructors whose home location this is. */
   locationId?: string;
   employmentType?: EmploymentType;
   status?: InstructorStatus;
-  /** Has a certificate of this type. */
-  certificateTypeId?: string;
-  /** Has a certificate in this state today (with `certificateTypeId`: the same certificate). */
-  certificateStatus?: CertificateStatus;
+  /** Holds this qualification. */
+  qualificationId?: string;
+  /** Holds a qualification in this status today (with `qualificationId`: that one). */
+  qualificationStatus?: QualificationStatus;
 };
 
 export const INSTRUCTORS_PATH = "/instructors";
@@ -104,17 +103,6 @@ export type CreateInstructor = {
 };
 
 export type UpdateInstructor = Partial<CreateInstructor>;
-
-export type CreateCertificate = {
-  certificateTypeId: string;
-  issuedOn: string;
-  /** Omitted: computed from the type's validity years; `null`: never expires. */
-  validUntil?: string | null;
-  documentUrl?: string | null;
-  notes?: string | null;
-};
-
-export type UpdateCertificate = Partial<CreateCertificate>;
 
 export type CreateAvailability = {
   startsOn: string;
@@ -148,7 +136,7 @@ export function listInstructorsPage(
   return fetchPage<InstructorRow>(withQuery(INSTRUCTORS_PATH, instructorQuery(filters)), fetcher);
 }
 
-/** One Ausbilder with skills, certificates and availabilities; throws `ApiError` 404 when unknown. */
+/** One Ausbilder with qualifications and availabilities; throws `ApiError` 404 when unknown. */
 export function getInstructor(id: string, fetcher: ApiFetcher = apiFetch): Promise<Instructor> {
   return fetcher<Instructor>(instructorPath(id));
 }
@@ -165,7 +153,7 @@ export function updateInstructor(
   return fetcher<Instructor>(instructorPath(id), { method: "PATCH", body: dto });
 }
 
-/** Hard delete including skills, certificates and availabilities; 409 while assignments reference the Ausbilder. */
+/** Hard delete including qualifications and availabilities; 409 while assignments reference the Ausbilder. */
 export function deleteInstructor(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
   return fetcher<void>(instructorPath(id), { method: "DELETE" });
 }
@@ -175,9 +163,9 @@ export type InstructorChange = { label: string; before: string | null; after: st
 /** One entry of `GET /instructors/:id/history`, newest first. */
 export type InstructorHistoryEntry = {
   id: string;
-  /** The Ausbilder itself, its skills, a certificate, an absence or an assignment to a course. */
-  kind: "instructor" | "skills" | "certificate" | "absence" | "assignment";
-  /** `create`, `update`, `delete`, `approve`, `reject`, `confirm`, `replace_skills`, … */
+  /** The Ausbilder itself, a qualification, an absence or an assignment to a course. */
+  kind: "instructor" | "qualification" | "absence" | "assignment";
+  /** `create`, `update`, `delete`, `approve`, `reject`, `confirm`, `set_qualification`, … */
   action: string;
   occurredAt: string;
   actor: string | null;
@@ -191,39 +179,30 @@ export function getInstructorHistory(id: string, fetcher: ApiFetcher = apiFetch)
   return fetcher<InstructorHistoryEntry[]>(`${instructorPath(id)}/history`);
 }
 
-/** Replaces the whole skill set. */
-export function replaceInstructorSkills(
-  id: string,
-  skillIds: string[],
+/**
+ * Gives the Ausbilder a qualification or changes its «gültig bis». Omitted `validUntil` on a new
+ * one: today plus the qualification's validity years; `null`: does not expire.
+ */
+export function setInstructorQualification(
+  instructorId: string,
+  qualificationId: string,
+  validUntil: string | null | undefined,
   fetcher: ApiFetcher = apiFetch,
 ): Promise<Instructor> {
-  return fetcher<Instructor>(`${instructorPath(id)}/skills`, { method: "PUT", body: { skillIds } });
+  return fetcher<Instructor>(`${instructorPath(instructorId)}/qualifications/${encodeURIComponent(qualificationId)}`, {
+    method: "PUT",
+    body: validUntil === undefined ? {} : { validUntil },
+  });
 }
 
-export function createCertificate(
+export function removeInstructorQualification(
   instructorId: string,
-  dto: CreateCertificate,
+  qualificationId: string,
   fetcher: ApiFetcher = apiFetch,
-): Promise<InstructorCertificate> {
-  return fetcher<InstructorCertificate>(`${instructorPath(instructorId)}/certificates`, {
-    method: "POST",
-    body: dto,
+): Promise<void> {
+  return fetcher<void>(`${instructorPath(instructorId)}/qualifications/${encodeURIComponent(qualificationId)}`, {
+    method: "DELETE",
   });
-}
-
-export function updateCertificate(
-  id: string,
-  dto: UpdateCertificate,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<InstructorCertificate> {
-  return fetcher<InstructorCertificate>(`/instructor-certificates/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: dto,
-  });
-}
-
-export function deleteCertificate(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
-  return fetcher<void>(`/instructor-certificates/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 export function createAvailability(

@@ -29,14 +29,14 @@ import {
  * the spring semester 2027 (period 2027-02-01 … 2027-07-31):
  *
  * - Locations RUP (de, ÜK, 2 parallel courses), MAR (fr, ÜK, 1), BER (de, no ÜK).
- * - Course types UK-1 (1 day, max 12), UK-2 (4 days, max 20, skill «stapler»,
- *   certificate SUVA, 2 forklifts), UK-V (variant «üK 5.1.D EFZ»), AD-1 (adult,
+ * - Course types UK-1 (1 day, max 12), UK-2 (4 days, max 20, qualifications
+ *   «stapler» and SUVA, 2 forklifts that also need SUVA), UK-V (variant «üK 5.1.D EFZ»), AD-1 (adult,
  *   2 Saturdays). Modules UK-1 (semester 4), UK-2 (semester 4, needs UK-1),
  *   UK-V (semester 5). Cohort 2025 EFZ with a time window for UK-1 only.
  * - School S1 (→ RUP) with classes K1 (Monday) and K2 (Tuesday, Thursday),
  *   school S2 (→ MAR) with class F1 (Friday). 20 + 10 + 2 (no class) + 6 apprentices.
  * - Instructors I1 (RUP, employee, qualified), I2 (MAR, freelancer, fr/de, no
- *   skills), I3 (RUP, SUVA expires 2027-03-03), I4 (inactive).
+ *   qualifications), I3 (RUP, SUVA expires 2027-03-03), I4 (inactive).
  * - Existing courses X1 (UK-1 at RUP on 2027-02-02, I1) and X2 (AD-1, unstaffed).
  */
 export function buildSnapshot(
@@ -58,8 +58,7 @@ export function buildSnapshot(
     languages: [Language.De, Language.Fr, Language.It],
     minParticipants: null,
     maxParticipants: 12,
-    requiredSkillIds: [],
-    requiredCertificateTypeIds: [],
+    requiredQualificationIds: [],
     requiredDevices: [],
     ...partial,
   });
@@ -75,8 +74,7 @@ export function buildSnapshot(
     status: InstructorStatus.Active,
     preferredLocationIds: [],
     avoidInstructorIds: [],
-    skillIds: [],
-    certificates: [],
+    qualifications: [],
     ...partial,
   });
 
@@ -182,8 +180,7 @@ export function buildSnapshot(
         name: 'Grundkurs Stapler',
         durationDays: 4,
         maxParticipants: 20,
-        requiredSkillIds: ['stapler'],
-        requiredCertificateTypeIds: ['SUVA'],
+        requiredQualificationIds: ['stapler', 'SUVA'],
         requiredDevices: [{ deviceTypeId: 'forklift', quantity: 2 }],
       }),
       courseType({ id: 'UK-V', code: 'üK 5.1.D EFZ', name: 'Zustellprozesse' }),
@@ -238,21 +235,18 @@ export function buildSnapshot(
         endsOn: '2027-04-30',
       },
     ],
-    certificateTypes: byId([
-      {
-        id: 'SUVA',
-        code: 'SUVA',
-        name: 'SUVA Staplerinstruktor',
-        maintenanceMinPerYear: 2,
-        maintenanceCourseTypeIds: ['UK-2'],
-      },
+    qualifications: byId([
+      { id: 'stapler', name: 'Stapler' },
+      { id: 'SUVA', name: 'SUVA Staplerinstruktor' },
     ]),
     instructors: byId([
       instructor({
         id: 'I1',
         lastName: 'Imhof',
-        skillIds: ['stapler'],
-        certificates: [{ certificateTypeId: 'SUVA', validUntil: '2028-01-01' }],
+        qualifications: [
+          { qualificationId: 'stapler', validUntil: null },
+          { qualificationId: 'SUVA', validUntil: '2028-01-01' },
+        ],
       }),
       instructor({
         id: 'I2',
@@ -264,15 +258,19 @@ export function buildSnapshot(
       instructor({
         id: 'I3',
         lastName: 'Keller',
-        skillIds: ['stapler'],
-        certificates: [{ certificateTypeId: 'SUVA', validUntil: '2027-03-03' }],
+        qualifications: [
+          { qualificationId: 'stapler', validUntil: null },
+          { qualificationId: 'SUVA', validUntil: '2027-03-03' },
+        ],
       }),
       instructor({
         id: 'I4',
         lastName: 'Lanz',
         status: InstructorStatus.Inactive,
-        skillIds: ['stapler'],
-        certificates: [{ certificateTypeId: 'SUVA', validUntil: '2028-01-01' }],
+        qualifications: [
+          { qualificationId: 'stapler', validUntil: null },
+          { qualificationId: 'SUVA', validUntil: '2028-01-01' },
+        ],
       }),
     ]),
     availabilities: [
@@ -293,7 +291,7 @@ export function buildSnapshot(
     ],
     deviceTypes: byId([{ id: 'forklift', code: 'STAPLER', name: 'Stapler' }]),
     deviceQualifications: [
-      { deviceTypeId: 'forklift', certificateTypeId: 'SUVA', skillId: null },
+      { deviceTypeId: 'forklift', qualificationId: 'SUVA' },
     ],
     devices: byId([
       {

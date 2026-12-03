@@ -1,5 +1,4 @@
 import {
-  Check,
   Column,
   Entity,
   JoinColumn,
@@ -8,18 +7,12 @@ import {
   type Relation,
 } from 'typeorm';
 import { BaseEntity } from '../database/base.entity.js';
-import { CertificateType } from '../instructors/certificate-type.entity.js';
-import { Skill } from '../instructors/skill.entity.js';
+import { Qualification } from '../instructors/qualification.entity.js';
 import { DeviceType } from './device-type.entity.js';
 
-/**
- * Gerätequalifikation: which certificate type or skill qualifies an
- * instructor for a device type. Exactly one of the two is set.
- */
+/** Gerätequalifikation: a qualification an Ausbilder needs for a device type. */
 @Entity()
-@Unique(['deviceTypeId', 'certificateTypeId'])
-@Unique(['deviceTypeId', 'skillId'])
-@Check('num_nonnulls("certificate_type_id", "skill_id") = 1')
+@Unique(['deviceTypeId', 'qualificationId'])
 export class DeviceTypeQualification extends BaseEntity {
   @Column('uuid')
   deviceTypeId: string;
@@ -28,17 +21,10 @@ export class DeviceTypeQualification extends BaseEntity {
   @JoinColumn({ name: 'device_type_id' })
   deviceType: Relation<DeviceType>;
 
-  @Column({ type: 'uuid', nullable: true })
-  certificateTypeId: string | null;
+  @Column('uuid')
+  qualificationId: string;
 
-  @ManyToOne(() => CertificateType, { nullable: true, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'certificate_type_id' })
-  certificateType: Relation<CertificateType> | null;
-
-  @Column({ type: 'uuid', nullable: true })
-  skillId: string | null;
-
-  @ManyToOne(() => Skill, { nullable: true, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'skill_id' })
-  skill: Relation<Skill> | null;
+  @ManyToOne(() => Qualification, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'qualification_id' })
+  qualification: Relation<Qualification>;
 }

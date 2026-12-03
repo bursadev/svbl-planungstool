@@ -33,28 +33,19 @@ export class UpdateDeviceTypeDto extends PartialType(CreateDeviceTypeDto) {}
 export class ReplaceQualificationsDto {
   @IsArray()
   @IsUUID('all', { each: true })
-  certificateTypeIds: string[];
-
-  @IsArray()
-  @IsUUID('all', { each: true })
-  skillIds: string[];
+  qualificationIds: string[];
 }
 
 /**
- * A CSV import row: the device type plus its qualifications (certificate
- * types by code, skills by name, resolved to ids). Absent lists keep the
- * current qualifications; null clears them.
+ * A CSV import row: the device type plus its qualifications (by name,
+ * resolved to ids). An absent list keeps the current qualifications; null
+ * clears them.
  */
 export class ImportDeviceTypeDto extends CreateDeviceTypeDto {
   @IsOptional()
   @IsArray()
   @IsUUID('all', { each: true })
-  certificateTypeIds?: string[] | null;
-
-  @IsOptional()
-  @IsArray()
-  @IsUUID('all', { each: true })
-  skillIds?: string[] | null;
+  qualificationIds?: string[] | null;
 }
 
 export class ImportDeviceTypeUpdateDto extends PartialType(

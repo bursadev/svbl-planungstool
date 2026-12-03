@@ -49,7 +49,7 @@ export function InstructorActions({ instructor, locations }: InstructorActionsPr
         open={deleting}
         onOpenChange={setDeleting}
         title={`«${name}» löschen?`}
-        description="Der Ausbilder wird dauerhaft gelöscht, inklusive Skills, Zertifikate und Absenzen."
+        description="Der Ausbilder wird dauerhaft gelöscht, inklusive Qualifikationen und Absenzen."
         onConfirm={handleDelete}
       />
     </>

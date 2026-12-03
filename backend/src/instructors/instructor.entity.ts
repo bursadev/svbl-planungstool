@@ -18,9 +18,8 @@ import {
 } from '../database/enums.js';
 import { Location } from '../locations/location.entity.js';
 import { Availability } from './availability.entity.js';
-import { InstructorCertificate } from './instructor-certificate.entity.js';
 import { InstructorLocation } from './instructor-location.entity.js';
-import { InstructorSkill } from './instructor-skill.entity.js';
+import { InstructorQualification } from './instructor-qualification.entity.js';
 
 /**
  * Ausbilder (Ausbildner, Instruktor): an employee or freelancer who teaches.
@@ -75,11 +74,8 @@ export class Instructor extends BaseEntity {
   @OneToMany(() => InstructorLocation, (l) => l.instructor)
   extraLocations: Relation<InstructorLocation>[];
 
-  @OneToMany(() => InstructorSkill, (s) => s.instructor)
-  skills: Relation<InstructorSkill>[];
-
-  @OneToMany(() => InstructorCertificate, (c) => c.instructor)
-  certificates: Relation<InstructorCertificate>[];
+  @OneToMany(() => InstructorQualification, (q) => q.instructor)
+  qualifications: Relation<InstructorQualification>[];
 
   @OneToMany(() => Availability, (a) => a.instructor)
   availabilities: Relation<Availability>[];

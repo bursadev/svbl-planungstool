@@ -9,63 +9,66 @@ import { z } from "zod";
 import { applyApiErrors } from "@/components/form/api-errors";
 import { FormDialog } from "@/components/form/form-dialog";
 import { SwitchRow } from "@/components/form/switch-row";
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { createSkill, updateSkill, type CreateSkill, type Skill } from "@/lib/api/skills";
+import {
+  createQualification,
+  updateQualification,
+  type CreateQualification,
+  type Qualification,
+} from "@/lib/api/qualifications";
 
-/** Mirrors `CreateSkillDto`: name required, category and description optional. */
+/** Mirrors `CreateQualificationDto`: name required; validity 1–50 years or empty (does not expire). */
 const schema = z.object({
   name: z.string().trim().min(1, "Pflichtfeld."),
-  category: z.string().trim(),
-  description: z.string().trim(),
+  validityYears: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 50), "1 bis 50 Jahre oder leer."),
   active: z.boolean(),
 });
 
 type FormValues = z.infer<typeof schema>;
 
-function toFormValues(skill?: Skill): FormValues {
+function toFormValues(qualification?: Qualification): FormValues {
   return {
-    name: skill?.name ?? "",
-    category: skill?.category ?? "",
-    description: skill?.description ?? "",
-    active: skill?.active ?? true,
+    name: qualification?.name ?? "",
+    validityYears: qualification?.validityYears?.toString() ?? "",
+    active: qualification?.active ?? true,
   };
 }
 
-/** Empty optional strings go to the API as `null`, so clearing a field clears the column. */
-function toDto(values: FormValues): CreateSkill {
+function toDto(values: FormValues): CreateQualification {
   return {
     name: values.name,
-    category: values.category || null,
-    description: values.description || null,
+    validityYears: values.validityYears ? Number(values.validityYears) : null,
     active: values.active,
   };
 }
 
-type SkillDialogProps = {
+type QualificationDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Present for «Skill bearbeiten», absent for «Skill anlegen». */
-  skill?: Skill;
+  /** Present for «Qualifikation bearbeiten», absent for «Qualifikation anlegen». */
+  qualification?: Qualification;
 };
 
-export function SkillDialog({ open, onOpenChange, skill }: SkillDialogProps) {
+export function QualificationDialog({ open, onOpenChange, qualification }: QualificationDialogProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: toFormValues(skill),
+    defaultValues: toFormValues(qualification),
   });
 
   useEffect(() => {
-    if (open) form.reset(toFormValues(skill));
-  }, [open, skill, form]);
+    if (open) form.reset(toFormValues(qualification));
+  }, [open, qualification, form]);
 
   async function onSubmit(values: FormValues) {
     try {
-      if (skill) await updateSkill(skill.id, toDto(values));
-      else await createSkill(toDto(values));
-      toast.success("Skill gespeichert");
+      if (qualification) await updateQualification(qualification.id, toDto(values));
+      else await createQualification(toDto(values));
+      toast.success("Qualifikation gespeichert");
       onOpenChange(false);
       router.refresh();
     } catch (error) {
@@ -75,7 +78,7 @@ export function SkillDialog({ open, onOpenChange, skill }: SkillDialogProps) {
 
   return (
     <FormDialog
-      title={skill ? "Skill bearbeiten" : "Skill anlegen"}
+      title={qualification ? "Qualifikation bearbeiten" : "Qualifikation anlegen"}
       open={open}
       onOpenChange={onOpenChange}
       form={form}
@@ -97,33 +100,20 @@ export function SkillDialog({ open, onOpenChange, skill }: SkillDialogProps) {
 
       <FormField
         control={form.control}
-        name="category"
+        name="validityYears"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Kategorie</FormLabel>
+            <FormLabel>Gültigkeit in Jahren</FormLabel>
             <FormControl>
-              <Input {...field} placeholder="optional" autoComplete="off" />
+              <Input {...field} inputMode="numeric" className="w-32" autoComplete="off" />
             </FormControl>
+            <FormDescription>Leer: läuft nicht ab. Sonst Vorschlag für «gültig bis» beim Ausbilder.</FormDescription>
             <FormMessage />
           </FormItem>
         )}
       />
 
-      <FormField
-        control={form.control}
-        name="description"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Beschreibung</FormLabel>
-            <FormControl>
-              <Textarea {...field} placeholder="optional" rows={3} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      {skill ? (
+      {qualification ? (
         <FormField
           control={form.control}
           name="active"

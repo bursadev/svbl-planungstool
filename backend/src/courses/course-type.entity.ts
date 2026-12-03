@@ -10,9 +10,8 @@ import {
   WEEKDAY_RULE_ENUM,
   WeekdayRule,
 } from '../database/enums.js';
-import { CourseTypeCertificate } from './course-type-certificate.entity.js';
 import { CourseTypeDevice } from './course-type-device.entity.js';
-import { CourseTypeSkill } from './course-type-skill.entity.js';
+import { CourseTypeQualification } from './course-type-qualification.entity.js';
 
 /** Kurstyp: the template that says what a course is; instantiated by courses. */
 @Entity()
@@ -69,11 +68,8 @@ export class CourseType extends BaseEntity {
   @Column({ type: 'boolean', default: true })
   active: boolean;
 
-  @OneToMany(() => CourseTypeSkill, (x) => x.courseType)
-  requiredSkills: Relation<CourseTypeSkill>[];
-
-  @OneToMany(() => CourseTypeCertificate, (x) => x.courseType)
-  requiredCertificates: Relation<CourseTypeCertificate>[];
+  @OneToMany(() => CourseTypeQualification, (x) => x.courseType)
+  requiredQualifications: Relation<CourseTypeQualification>[];
 
   @OneToMany(() => CourseTypeDevice, (x) => x.courseType)
   requiredDevices: Relation<CourseTypeDevice>[];

@@ -144,17 +144,42 @@ describe('Schema', () => {
       ).rejects.toThrow(/unique/i);
     });
 
-
-    it('keeps a device qualification to one of certificate or skill', async () => {
+    it('needs a qualification and allows it once per device type', async () => {
       const [type] = await qr.query(
         `INSERT INTO "device_type" (code, name, category) VALUES ('DT', 'Test', 'forklift') RETURNING id`,
       );
+      const [qualification] = await qr.query(
+        `INSERT INTO "qualification" (name) VALUES ('Schema-Test Qualifikation') RETURNING id`,
+      );
+      await qr.query('SAVEPOINT before_null');
       await expect(
         qr.query(
           `INSERT INTO "device_type_qualification" (device_type_id) VALUES ($1)`,
           [type.id],
         ),
-      ).rejects.toThrow(/check constraint/i);
+      ).rejects.toThrow(/not-null/i);
+      await qr.query('ROLLBACK TO SAVEPOINT before_null');
+      await qr.query(
+        `INSERT INTO "device_type_qualification" (device_type_id, qualification_id) VALUES ($1, $2)`,
+        [type.id, qualification.id],
+      );
+      await expect(
+        qr.query(
+          `INSERT INTO "device_type_qualification" (device_type_id, qualification_id) VALUES ($1, $2)`,
+          [type.id, qualification.id],
+        ),
+      ).rejects.toThrow(/unique/i);
+    });
+
+    it('keeps a qualification name unique', async () => {
+      await qr.query(
+        `INSERT INTO "qualification" (name) VALUES ('Schema-Test Qualifikation')`,
+      );
+      await expect(
+        qr.query(
+          `INSERT INTO "qualification" (name) VALUES ('Schema-Test Qualifikation')`,
+        ),
+      ).rejects.toThrow(/unique/i);
     });
 
     it('limits curriculum modules to semesters 1 to 6', async () => {

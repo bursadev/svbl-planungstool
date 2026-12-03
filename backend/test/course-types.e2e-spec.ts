@@ -3,16 +3,15 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { DeviceType } from '../src/devices/device-type.entity.js';
-import { CertificateType } from '../src/instructors/certificate-type.entity.js';
-import { Skill } from '../src/instructors/skill.entity.js';
+import { Qualification } from '../src/instructors/qualification.entity.js';
 import { asInstructor, asPlanner, createTestApp } from './create-app.js';
 
 // Test files run in parallel: this file prefixes its rows with E2EK.
 describe('Course types (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
-  let skillId: string;
-  let certId: string;
+  let qualificationId: string;
+  let otherQualificationId: string;
   let deviceTypeId: string;
   const api = () => request(app.getHttpServer());
 
@@ -30,11 +29,13 @@ describe('Course types (e2e)', () => {
     app = await createTestApp();
     ds = app.get(DataSource);
     await cleanup();
-    skillId = (await ds.getRepository(Skill).save({ name: 'E2EK Skill' })).id;
-    certId = (
+    qualificationId = (
       await ds
-        .getRepository(CertificateType)
-        .save({ code: 'E2EK-CT', name: 'E2EK Zertifikat' })
+        .getRepository(Qualification)
+        .save({ name: 'E2EK Stapler', validityYears: 3 })
+    ).id;
+    otherQualificationId = (
+      await ds.getRepository(Qualification).save({ name: 'E2EK Kran' })
     ).id;
     deviceTypeId = (
       await ds
@@ -51,8 +52,7 @@ describe('Course types (e2e)', () => {
   async function cleanup(): Promise<void> {
     await ds.query(`DELETE FROM "course_type" WHERE code LIKE 'E2EK-%'`);
     await ds.query(`DELETE FROM "device_type" WHERE code = 'E2EK-DT'`);
-    await ds.query(`DELETE FROM "certificate_type" WHERE code = 'E2EK-CT'`);
-    await ds.query(`DELETE FROM "skill" WHERE name = 'E2EK Skill'`);
+    await ds.query(`DELETE FROM "qualification" WHERE name LIKE 'E2EK %'`);
   }
 
   it('creates a course type, sets its requirements and deletes it', async () => {
@@ -70,8 +70,7 @@ describe('Course types (e2e)', () => {
       weekdayRule: 'weekdays',
       published: false,
       active: true,
-      requiredSkills: [],
-      requiredCertificates: [],
+      requiredQualifications: [],
       requiredDevices: [],
       curriculumModule: null,
     });
@@ -80,17 +79,16 @@ describe('Course types (e2e)', () => {
       .put(`/course-types/${id}/requirements`)
       .set(asPlanner)
       .send({
-        skillIds: [skillId],
-        certificateTypeIds: [certId],
+        qualificationIds: [qualificationId, otherQualificationId],
         devices: [{ deviceTypeId, quantity: 4 }],
       })
       .expect(200);
-    expect(withReqs.body.requiredSkills).toEqual([
-      { id: skillId, name: 'E2EK Skill' },
+    expect(withReqs.body.requiredQualifications).toEqual([
+      { id: otherQualificationId, name: 'E2EK Kran' },
+      { id: qualificationId, name: 'E2EK Stapler' },
     ]);
-    expect(withReqs.body.requiredCertificates).toEqual([
-      { id: certId, code: 'E2EK-CT', name: 'E2EK Zertifikat' },
-    ]);
+    expect(withReqs.body).not.toHaveProperty('requiredSkills');
+    expect(withReqs.body).not.toHaveProperty('requiredCertificates');
     expect(withReqs.body.requiredDevices).toEqual([
       {
         deviceType: { id: deviceTypeId, code: 'E2EK-DT', name: 'E2EK Gerät' },
@@ -102,8 +100,7 @@ describe('Course types (e2e)', () => {
       .put(`/course-types/${id}/requirements`)
       .set(asPlanner)
       .send({
-        skillIds: [],
-        certificateTypeIds: [],
+        qualificationIds: [],
         devices: [{ deviceTypeId, quantity: 0 }],
       })
       .expect(400);
@@ -111,21 +108,26 @@ describe('Course types (e2e)', () => {
       { field: 'devices.0.quantity', message: 'Wert ausserhalb des Bereichs.' },
     ]);
 
-    const unknownSkill = await api()
+    const unknownQualification = await api()
       .put(`/course-types/${id}/requirements`)
       .set(asPlanner)
       .send({
-        skillIds: ['00000000-0000-0000-0000-000000000000'],
-        certificateTypeIds: [],
+        qualificationIds: ['00000000-0000-0000-0000-000000000000'],
         devices: [],
       })
       .expect(400);
-    expect(unknownSkill.body.message).toBe('Unbekannter Skill.');
+    expect(unknownQualification.body.message).toBe('Unbekannte Qualifikation.');
+
+    // A required qualification cannot be deleted while the course type needs it.
+    await api()
+      .delete(`/qualifications/${qualificationId}`)
+      .set(asPlanner)
+      .expect(409);
 
     const list = await api().get('/course-types').set(asInstructor).expect(200);
-    expect(
-      list.body.find((t: { id: string }) => t.id === id).requiredDevices,
-    ).toHaveLength(1);
+    const listed = list.body.find((t: { id: string }) => t.id === id);
+    expect(listed.requiredDevices).toHaveLength(1);
+    expect(listed.requiredQualifications).toHaveLength(2);
 
     const minOverMax = await api()
       .patch(`/course-types/${id}`)

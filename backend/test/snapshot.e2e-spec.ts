@@ -8,18 +8,17 @@ import { SchoolClass } from '../src/apprentices/school-class.entity.js';
 import { VocationalSchool } from '../src/apprentices/vocational-school.entity.js';
 import { Assignment } from '../src/courses/assignment.entity.js';
 import { CourseDay } from '../src/courses/course-day.entity.js';
-import { CourseTypeCertificate } from '../src/courses/course-type-certificate.entity.js';
-import { CourseTypeSkill } from '../src/courses/course-type-skill.entity.js';
+import { CourseTypeQualification } from '../src/courses/course-type-qualification.entity.js';
 import { CourseType } from '../src/courses/course-type.entity.js';
 import { Course } from '../src/courses/course.entity.js';
 import { Cohort } from '../src/curriculum/cohort.entity.js';
 import { CurriculumModule } from '../src/curriculum/curriculum-module.entity.js';
-import { CertificateTypeMaintenanceCourseType } from '../src/instructors/certificate-type-maintenance-course-type.entity.js';
-import { CertificateType } from '../src/instructors/certificate-type.entity.js';
-import { InstructorCertificate } from '../src/instructors/instructor-certificate.entity.js';
-import { InstructorSkill } from '../src/instructors/instructor-skill.entity.js';
+import { DeviceCategory } from '../src/database/enums.js';
+import { DeviceTypeQualification } from '../src/devices/device-type-qualification.entity.js';
+import { DeviceType } from '../src/devices/device-type.entity.js';
+import { InstructorQualification } from '../src/instructors/instructor-qualification.entity.js';
 import { Instructor } from '../src/instructors/instructor.entity.js';
-import { Skill } from '../src/instructors/skill.entity.js';
+import { Qualification } from '../src/instructors/qualification.entity.js';
 import { Location } from '../src/locations/location.entity.js';
 import { Room } from '../src/locations/room.entity.js';
 import { SnapshotService } from '../src/planning/snapshot.service.js';
@@ -55,15 +54,22 @@ describe('Planning snapshot (e2e)', () => {
         capacity: 12,
       })
     ).id;
-    ids.skill = (await ds.getRepository(Skill).save({ name: 'E2EP Skill' })).id;
-    ids.certificateType = (
-      await ds.getRepository(CertificateType).save({
-        code: 'E2EP-CT',
-        name: 'E2EP Zertifikat',
-        validityYears: 5,
-        maintenanceMinPerYear: 2,
+    ids.qualification = (
+      await ds
+        .getRepository(Qualification)
+        .save({ name: 'E2EP Stapler', validityYears: 5 })
+    ).id;
+    ids.deviceType = (
+      await ds.getRepository(DeviceType).save({
+        code: 'E2EP-DT',
+        name: 'E2EP Gerät',
+        category: DeviceCategory.Forklift,
       })
     ).id;
+    await ds.getRepository(DeviceTypeQualification).insert({
+      deviceTypeId: ids.deviceType,
+      qualificationId: ids.qualification,
+    });
     ids.courseType = (
       await ds.getRepository(CourseType).save({
         code: 'E2EP-UK',
@@ -75,16 +81,9 @@ describe('Planning snapshot (e2e)', () => {
         maxParticipants: 12,
       })
     ).id;
-    await ds
-      .getRepository(CourseTypeSkill)
-      .insert({ courseTypeId: ids.courseType, skillId: ids.skill });
-    await ds.getRepository(CourseTypeCertificate).insert({
+    await ds.getRepository(CourseTypeQualification).insert({
       courseTypeId: ids.courseType,
-      certificateTypeId: ids.certificateType,
-    });
-    await ds.getRepository(CertificateTypeMaintenanceCourseType).insert({
-      certificateTypeId: ids.certificateType,
-      courseTypeId: ids.courseType,
+      qualificationId: ids.qualification,
     });
     ids.cohort = (
       await ds
@@ -137,13 +136,9 @@ describe('Planning snapshot (e2e)', () => {
         languages: ['de'],
       })
     ).id;
-    await ds
-      .getRepository(InstructorSkill)
-      .insert({ instructorId: ids.instructor, skillId: ids.skill });
-    await ds.getRepository(InstructorCertificate).insert({
+    await ds.getRepository(InstructorQualification).insert({
       instructorId: ids.instructor,
-      certificateTypeId: ids.certificateType,
-      issuedOn: '2024-01-15',
+      qualificationId: ids.qualification,
       validUntil: '2029-01-15',
     });
     ids.course = (
@@ -205,8 +200,8 @@ describe('Planning snapshot (e2e)', () => {
     await ds.query(`DELETE FROM "cohort" WHERE label = 'E2EP 2088 EFZ'`);
     await ds.query(`DELETE FROM "instructor" WHERE last_name = 'E2EP Lehrer'`);
     await ds.query(`DELETE FROM "course_type" WHERE code = 'E2EP-UK'`);
-    await ds.query(`DELETE FROM "certificate_type" WHERE code = 'E2EP-CT'`);
-    await ds.query(`DELETE FROM "skill" WHERE name = 'E2EP Skill'`);
+    await ds.query(`DELETE FROM "device_type" WHERE code = 'E2EP-DT'`);
+    await ds.query(`DELETE FROM "qualification" WHERE name LIKE 'E2EP %'`);
     await ds.query(`DELETE FROM "location" WHERE code = 'E2EP-LOC'`);
   }
 
@@ -231,8 +226,7 @@ describe('Planning snapshot (e2e)', () => {
     expect(s.courseTypes.get(ids.courseType)).toMatchObject({
       code: 'E2EP-UK',
       durationDays: 2,
-      requiredSkillIds: [ids.skill],
-      requiredCertificateTypeIds: [ids.certificateType],
+      requiredQualificationIds: [ids.qualification],
       requiredDevices: [],
     });
     expect(s.modules.get(ids.module)).toMatchObject({
@@ -244,10 +238,15 @@ describe('Planning snapshot (e2e)', () => {
       startYear: 2088,
       label: 'E2EP 2088 EFZ',
     });
-    expect(s.certificateTypes.get(ids.certificateType)).toMatchObject({
-      maintenanceMinPerYear: 2,
-      maintenanceCourseTypeIds: [ids.courseType],
+    expect(s.qualifications.get(ids.qualification)).toEqual({
+      id: ids.qualification,
+      name: 'E2EP Stapler',
     });
+    expect(s.deviceQualifications).toContainEqual({
+      deviceTypeId: ids.deviceType,
+      qualificationId: ids.qualification,
+    });
+    expect(s).not.toHaveProperty('certificateTypes');
     expect(s.schools.get(ids.school)).toMatchObject({
       name: 'E2EP Berufsschule',
       nearestLocationId: ids.location,
@@ -269,11 +268,11 @@ describe('Planning snapshot (e2e)', () => {
     expect(s.instructors.get(ids.instructor)).toMatchObject({
       lastName: 'E2EP Lehrer',
       preferredLocationIds: [],
-      skillIds: [ids.skill],
-      certificates: [
-        { certificateTypeId: ids.certificateType, validUntil: '2029-01-15' },
+      qualifications: [
+        { qualificationId: ids.qualification, validUntil: '2029-01-15' },
       ],
     });
+    expect(s.instructors.get(ids.instructor)).not.toHaveProperty('skillIds');
 
     const course = s.courses.get(ids.course);
     expect(course).toMatchObject({

@@ -1,7 +1,6 @@
 "use client";
 
-import type { Skill } from "@/lib/api/skills";
-import type { CertificateType } from "@/lib/api/certificate-types";
+import type { Qualification } from "@/lib/api/qualifications";
 import type { DeviceType } from "@/lib/api/device-types";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -14,18 +13,13 @@ import { FormDialog, applyApiErrors } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  replaceCourseTypeRequirements,
-  type CourseType,
-  type ReplaceRequirements,
-} from "@/lib/api/course-types";
+import { replaceCourseTypeRequirements, type CourseType, type ReplaceRequirements } from "@/lib/api/course-types";
 import { CheckboxList } from "@/components/data/checkbox-list";
 import { NumberInput } from "@/components/data/number-input";
 
 /** Picker lists for the dialog; `null` when that catalogue could not be loaded. */
 export type RequirementOptions = {
-  skills: Skill[] | null;
-  certificateTypes: CertificateType[] | null;
+  qualifications: Qualification[] | null;
   deviceTypes: DeviceType[] | null;
 };
 
@@ -34,8 +28,7 @@ const quantityMessage = "Ganze Zahl ab 1.";
 /** Mirrors `ReplaceRequirementsDto`; a device type may only appear once (the backend keeps the last). */
 const schema = z
   .object({
-    skillIds: z.array(z.string()),
-    certificateTypeIds: z.array(z.string()),
+    qualificationIds: z.array(z.string()),
     devices: z.array(
       z.object({
         deviceTypeId: z.string().min(1, "Gerätetyp wählen."),
@@ -62,8 +55,7 @@ type FormValues = z.infer<typeof schema>;
 
 function toFormValues(courseType?: CourseType): FormValues {
   return {
-    skillIds: courseType?.requiredSkills.map((skill) => skill.id) ?? [],
-    certificateTypeIds: courseType?.requiredCertificates.map((certificate) => certificate.id) ?? [],
+    qualificationIds: courseType?.requiredQualifications.map((q) => q.id) ?? [],
     devices:
       courseType?.requiredDevices.map((device) => ({
         deviceTypeId: device.deviceType.id,
@@ -79,7 +71,7 @@ type RequirementsDialogProps = {
   options: RequirementOptions;
 };
 
-/** «Anforderungen»: required skills, certificate types and devices with quantity, saved in one PUT. */
+/** «Anforderungen»: required qualifications and devices with quantity, saved in one PUT. */
 export function RequirementsDialog({ open, onOpenChange, courseType, options }: RequirementsDialogProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
@@ -92,23 +84,15 @@ export function RequirementsDialog({ open, onOpenChange, courseType, options }: 
     if (open) form.reset(toFormValues(courseType));
   }, [open, courseType, form]);
 
-  // Inactive skills stay selectable only while the type still requires them.
-  const requiredSkillIds = new Set(courseType?.requiredSkills.map((skill) => skill.id));
-  const skillOptions = options.skills
-    ?.filter((skill) => skill.active || requiredSkillIds.has(skill.id))
-    .map((skill) => ({
-      value: skill.id,
-      label: skill.name,
-      hint: skill.active ? undefined : "inaktiv",
+  // Archived qualifications stay selectable only while the type still requires them.
+  const requiredIds = new Set(courseType?.requiredQualifications.map((q) => q.id));
+  const qualificationOptions = options.qualifications
+    ?.filter((q) => q.active || requiredIds.has(q.id))
+    .map((q) => ({
+      value: q.id,
+      label: q.name,
+      hint: q.active ? undefined : "archiviert",
     }));
-  const certificateOptions = options.certificateTypes?.map((certificate) => ({
-    value: certificate.id,
-    label: (
-      <>
-        <span className="font-mono text-xs text-muted-foreground">{certificate.code}</span> {certificate.name}
-      </>
-    ),
-  }));
 
   async function onSubmit(values: FormValues) {
     if (!courseType) return;
@@ -133,48 +117,26 @@ export function RequirementsDialog({ open, onOpenChange, courseType, options }: 
       onSubmit={onSubmit}
       width="wide"
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField
-          control={form.control}
-          name="skillIds"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Skills</FormLabel>
-              {skillOptions ? (
-                <CheckboxList
-                  options={skillOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  emptyText="Noch keine Skills im Katalog."
-                />
-              ) : (
-                <UnavailableNote>Skills konnten nicht geladen werden.</UnavailableNote>
-              )}
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="certificateTypeIds"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Zertifikatstypen</FormLabel>
-              {certificateOptions ? (
-                <CheckboxList
-                  options={certificateOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  emptyText="Noch keine Zertifikatstypen im Katalog."
-                />
-              ) : (
-                <UnavailableNote>Zertifikatstypen konnten nicht geladen werden.</UnavailableNote>
-              )}
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+      <FormField
+        control={form.control}
+        name="qualificationIds"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Qualifikationen</FormLabel>
+            {qualificationOptions ? (
+              <CheckboxList
+                options={qualificationOptions}
+                value={field.value}
+                onChange={field.onChange}
+                emptyText="Noch keine Qualifikationen im Katalog."
+              />
+            ) : (
+              <UnavailableNote>Qualifikationen konnten nicht geladen werden.</UnavailableNote>
+            )}
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">Geräte</p>
@@ -259,8 +221,6 @@ export function RequirementsDialog({ open, onOpenChange, courseType, options }: 
 
 function UnavailableNote({ children }: { children: string }) {
   return (
-    <p className="rounded-lg border border-dashed border-input px-2.5 py-2 text-sm text-muted-foreground">
-      {children}
-    </p>
+    <p className="rounded-lg border border-dashed border-input px-2.5 py-2 text-sm text-muted-foreground">{children}</p>
   );
 }

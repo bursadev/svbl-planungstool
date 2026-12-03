@@ -49,38 +49,36 @@ const row = (
   result: { hard: { label: string; ok: boolean; reason: string }[] },
   label: string,
 ) => result.hard.find((h) => h.label === label)!;
+const failed = (result: {
+  hard: { label: string; ok: boolean; reason: string }[];
+}) => result.hard.filter((h) => !h.ok);
 
 describe('checkInstructor', () => {
   it('passes a qualified instructor at the home location with the handoff score', () => {
     const ctx = ctxOf();
     const r = checkInstructor(uk2(), ins(ctx, 'I1'), ctx);
     expect(r.ok).toBe(true);
+    // The forklifts need SUVA too: one row per qualification, not twice.
     expect(r.hard.map((h) => h.label)).toEqual([
       'Status',
-      'Skills',
-      'Zertifikat',
-      'Gerätequalifikation',
+      'Qualifikation',
+      'Qualifikation',
       'Sprache',
       'Verfügbarkeit',
     ]);
     expect(r.hard.every((h) => h.ok)).toBe(true);
-    // 50 + Heimstandort 30 + festangestellt 5 + Qualifikationspflege offen 10
-    expect(r.score).toBe(95);
+    // 50 + Heimstandort 30 + festangestellt 5
+    expect(r.score).toBe(85);
     expect(r.soft.map((s) => s.text)).toEqual(
       expect.arrayContaining([
         'Heimstandort Rupperswil (+30)',
         'Festangestellt, keine Zusatzkosten (+5)',
-        expect.stringMatching(
-          /^Qualifikationspflege: braucht noch 2 Kurse dieses Typs in 2027 \(\+10\)$/,
-        ),
       ]),
     );
-    expect(r.soft.map((s) => s.delta)).toEqual(
-      expect.arrayContaining([30, 5, 10]),
-    );
+    expect(r.soft.map((s) => s.delta)).toEqual(expect.arrayContaining([30, 5]));
   });
 
-  it('adds continuity with the cohort and clamps the score at 100', () => {
+  it('adds continuity with the cohort', () => {
     const ctx = ctxOf();
     const r = checkInstructor(uk2({ cohortId: 'C2025' }), ins(ctx, 'I1'), ctx);
     expect(
@@ -88,51 +86,57 @@ describe('checkInstructor', () => {
         (s) => s.text === 'Kontinuität: kennt Jahrgang 2025 EFZ (+10)',
       ),
     ).toBe(true);
-    expect(r.score).toBe(100);
+    expect(r.score).toBe(95);
   });
 
-  it('fails a certificate that expires during the course and names the first uncovered day', () => {
+  it('fails a qualification that expires during the course and names the first uncovered day', () => {
     const ctx = ctxOf();
     const r = checkInstructor(uk2(), ins(ctx, 'I3'), ctx);
     expect(r.ok).toBe(false);
-    expect(row(r, 'Zertifikat')).toEqual({
-      label: 'Zertifikat',
-      ok: false,
-      reason:
-        'SUVA Staplerinstruktor läuft ab am 3.3.2027 – Kurstag 4.3. nicht gedeckt',
-    });
-    expect(row(r, 'Gerätequalifikation').ok).toBe(false);
+    expect(failed(r)).toEqual([
+      {
+        label: 'Qualifikation',
+        ok: false,
+        reason:
+          'SUVA Staplerinstruktor läuft ab am 3.3.2027 – Kurstag 4.3. nicht gedeckt',
+      },
+    ]);
   });
 
-  it('says «abgelaufen» for a certificate that expired before today', () => {
+  it('says «abgelaufen» for a qualification that expired before today', () => {
     const snapshot = buildSnapshot();
-    snapshot.instructors.get('I3')!.certificates = [
-      { certificateTypeId: 'SUVA', validUntil: '2026-10-01' },
+    snapshot.instructors.get('I3')!.qualifications = [
+      { qualificationId: 'stapler', validUntil: null },
+      { qualificationId: 'SUVA', validUntil: '2026-10-01' },
     ];
     const ctx = ctxOf(snapshot);
-    expect(
-      row(checkInstructor(uk2(), ins(ctx, 'I3'), ctx), 'Zertifikat').reason,
-    ).toBe(
+    expect(failed(checkInstructor(uk2(), ins(ctx, 'I3'), ctx))[0].reason).toBe(
       'SUVA Staplerinstruktor abgelaufen am 1.10.2026 – Kurstag 1.3. nicht gedeckt',
     );
   });
 
-  it('fails missing skills and certificates', () => {
+  it('fails missing qualifications and names the held ones', () => {
     const ctx = ctxOf();
-    const r = checkInstructor(uk2(), ins(ctx, 'I2'), ctx);
-    expect(row(r, 'Skills')).toEqual({
-      label: 'Skills',
-      ok: false,
-      reason: 'fehlt: stapler',
-    });
-    expect(row(r, 'Zertifikat')).toEqual({
-      label: 'Zertifikat',
-      ok: false,
-      reason: 'SUVA Staplerinstruktor nicht vorhanden',
-    });
     expect(
-      row(checkInstructor(uk2(), ins(ctx, 'I1'), ctx), 'Skills').reason,
-    ).toBe('stapler');
+      failed(checkInstructor(uk2(), ins(ctx, 'I2'), ctx))
+        .filter((h) => h.label === 'Qualifikation')
+        .map((h) => h.reason),
+    ).toEqual(['Stapler fehlt', 'SUVA Staplerinstruktor fehlt']);
+    expect(
+      checkInstructor(uk2(), ins(ctx, 'I1'), ctx)
+        .hard.filter((h) => h.label === 'Qualifikation')
+        .map((h) => h.reason),
+    ).toEqual([
+      'Stapler (unbefristet)',
+      'SUVA Staplerinstruktor gültig bis 1.1.2028',
+    ]);
+    expect(
+      row(checkInstructor(uk1(), ins(ctx, 'I2'), ctx), 'Qualifikation'),
+    ).toEqual({
+      label: 'Qualifikation',
+      ok: true,
+      reason: 'keine Qualifikation gefordert',
+    });
   });
 
   it('checks the course language', () => {
@@ -263,7 +267,7 @@ describe('checkInstructor', () => {
 });
 
 describe('staticallyEligible', () => {
-  it('needs status, language, skills and the certificate types', () => {
+  it('needs status, language and the qualifications', () => {
     const ctx = ctxOf();
     const type = ctx.snapshot.courseTypes.get('UK-2')!;
     expect(

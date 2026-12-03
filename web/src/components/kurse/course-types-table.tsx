@@ -198,21 +198,19 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
   );
 }
 
-/** Skills by name, then certificate codes and devices (`2× STA`) in mono; «–» without any. */
+/** Qualifications by name, then devices (`2× STA`) in mono; «–» without any. */
 function Requirements({ courseType }: { courseType: CourseType }) {
-  const { requiredSkills, requiredCertificates, requiredDevices } = courseType;
-  if (!requiredSkills.length && !requiredCertificates.length && !requiredDevices.length) {
+  const { requiredQualifications, requiredDevices } = courseType;
+  if (!requiredQualifications.length && !requiredDevices.length) {
     return <span className="text-muted-foreground">–</span>;
   }
-  const codes = [
-    ...requiredCertificates.map((certificate) => certificate.code),
-    ...requiredDevices.map((device) => `${device.quantity}× ${device.deviceType.code}`),
-  ];
+  const names = requiredQualifications.map((q) => q.name).join(", ");
+  const codes = requiredDevices.map((device) => `${device.quantity}× ${device.deviceType.code}`);
   return (
     <>
-      {requiredSkills.length ? (
-        <div className="truncate" title={requiredSkills.map((skill) => skill.name).join(", ")}>
-          {requiredSkills.map((skill) => skill.name).join(", ")}
+      {names ? (
+        <div className="truncate" title={names}>
+          {names}
         </div>
       ) : null}
       {codes.length ? (

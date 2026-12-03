@@ -5,61 +5,52 @@ import { InstructorsTable } from "@/components/ausbilder/instructors-table";
 import { toLocationOptions } from "@/components/ausbilder/options";
 import { ArchiveFilter, Pagination, ResetFilters, SearchInput } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
-import { listCertificateTypes } from "@/lib/api/certificate-types";
 import { listInstructorsPage, type InstructorFilters } from "@/lib/api/instructors";
 import { listLocations } from "@/lib/api/locations";
 import { serverApiFetch } from "@/lib/api/server";
-import { listSkills } from "@/lib/api/skills";
+import { listQualifications } from "@/lib/api/qualifications";
 import { first, oneOf, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Ausbilder" };
 
 const SORTABLE = ["name", "location", "employmentType"] as const;
 
-/** `?zertifikatsstatus=` values and their API counterparts. */
-const CERTIFICATE_STATUS_PARAMS = {
+/** `?gueltigkeit=` values and their API counterparts. */
+const VALIDITY_PARAMS = {
   gueltig: "valid",
   laeuft_ab: "expiring",
   abgelaufen: "expired",
 } as const;
 
-type CertificateStatusParam = keyof typeof CERTIFICATE_STATUS_PARAMS;
+type ValidityParam = keyof typeof VALIDITY_PARAMS;
 
 /**
  * `/ausbilder`: the list with its filters, sorting and paging in the URL, rendered on the server
- * with the signed-in user's token. Filters: `q`, `skill`, `sprache`, `standort`, `anstellung`,
- * `zertifikat`, `zertifikatsstatus`, `archiv` (archived = inactive). «Ausbilder anlegen» sits at the
+ * with the signed-in user's token. Filters: `q`, `qualifikation`, `gueltigkeit`, `sprache`,
+ * `standort`, `anstellung`, `archiv` (archived = inactive). «Ausbilder anlegen» sits at the
  * end of the filter row; no CSV and no bulk actions.
  */
 export default async function AusbilderPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const list = readListParams(params, SORTABLE);
-  const certificateStatus = oneOf(
-    params.zertifikatsstatus,
-    Object.keys(CERTIFICATE_STATUS_PARAMS) as CertificateStatusParam[],
-  );
+  const validity = oneOf(params.gueltigkeit, Object.keys(VALIDITY_PARAMS) as ValidityParam[]);
   const filters: Omit<InstructorFilters, "page" | "pageSize" | "sort" | "dir"> = {
     q: first(params.q),
-    skillId: uuidParam(params.skill),
     language: oneOf(params.sprache, ["de", "fr", "it"]),
     locationId: uuidParam(params.standort),
     employmentType: oneOf(params.anstellung, ["employee", "freelancer"]),
-    certificateTypeId: uuidParam(params.zertifikat),
-    certificateStatus: certificateStatus && CERTIFICATE_STATUS_PARAMS[certificateStatus],
+    qualificationId: uuidParam(params.qualifikation),
+    qualificationStatus: validity && VALIDITY_PARAMS[validity],
     archive: list.archive,
   };
 
-  const [page, skills, locations, certificateTypes] = await Promise.all([
+  const [page, qualifications, locations] = await Promise.all([
     listInstructorsPage({ ...filters, ...list }, serverApiFetch),
-    // The skill and certificate filters degrade to «Alle» when their catalogue is unavailable.
-    listSkills(serverApiFetch).catch(() => []),
+    // The qualification filter degrades to «Alle» when the catalogue is unavailable.
+    listQualifications(serverApiFetch).catch(() => []),
     listLocations(undefined, serverApiFetch),
-    listCertificateTypes(serverApiFetch).catch(() => []),
   ]);
   const locationOptions = toLocationOptions(locations);
-  const certificateTypeOptions = certificateTypes
-    .map(({ id, name }) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name, "de-CH"));
 
   return (
     <>
@@ -68,9 +59,8 @@ export default async function AusbilderPage({ searchParams }: { searchParams: Pr
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput placeholder="Name, E-Mail, Telefon, Standort" className="w-72" />
           <FiltersBar
-            skills={skills.filter((skill) => skill.active)}
+            qualifications={qualifications.filter((q) => q.active).map(({ id, name }) => ({ id, name }))}
             locations={locationOptions}
-            certificateTypes={certificateTypeOptions}
           />
           <ArchiveFilter />
           <ResetFilters />

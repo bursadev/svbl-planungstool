@@ -6,9 +6,8 @@ import { SchoolClass } from '../apprentices/school-class.entity.js';
 import { VocationalSchool } from '../apprentices/vocational-school.entity.js';
 import { Assignment } from '../courses/assignment.entity.js';
 import { CourseDay } from '../courses/course-day.entity.js';
-import { CourseTypeCertificate } from '../courses/course-type-certificate.entity.js';
 import { CourseTypeDevice } from '../courses/course-type-device.entity.js';
-import { CourseTypeSkill } from '../courses/course-type-skill.entity.js';
+import { CourseTypeQualification } from '../courses/course-type-qualification.entity.js';
 import { CourseType } from '../courses/course-type.entity.js';
 import { Course } from '../courses/course.entity.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
@@ -22,13 +21,10 @@ import { DeviceType } from '../devices/device-type.entity.js';
 import { Device } from '../devices/device.entity.js';
 import { MaintenanceWindow } from '../devices/maintenance-window.entity.js';
 import { Availability } from '../instructors/availability.entity.js';
-import { CertificateTypeMaintenanceCourseType } from '../instructors/certificate-type-maintenance-course-type.entity.js';
-import { CertificateType } from '../instructors/certificate-type.entity.js';
-import { InstructorCertificate } from '../instructors/instructor-certificate.entity.js';
 import { InstructorLocation } from '../instructors/instructor-location.entity.js';
-import { InstructorSkill } from '../instructors/instructor-skill.entity.js';
+import { InstructorQualification } from '../instructors/instructor-qualification.entity.js';
 import { Instructor } from '../instructors/instructor.entity.js';
-import { Skill } from '../instructors/skill.entity.js';
+import { Qualification } from '../instructors/qualification.entity.js';
 import { LocationDistance } from '../locations/location-distance.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { Room } from '../locations/room.entity.js';
@@ -59,17 +55,13 @@ export const ALL_ENTITIES = [
   DeviceMove,
   MaintenanceWindow,
   DeviceReservation,
-  Skill,
-  CertificateType,
-  CertificateTypeMaintenanceCourseType,
+  Qualification,
   Instructor,
   InstructorLocation,
-  InstructorSkill,
-  InstructorCertificate,
+  InstructorQualification,
   Availability,
   CourseType,
-  CourseTypeSkill,
-  CourseTypeCertificate,
+  CourseTypeQualification,
   CourseTypeDevice,
   Course,
   CourseDay,

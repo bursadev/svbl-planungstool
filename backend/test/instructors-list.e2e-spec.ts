@@ -2,9 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { CertificateType } from '../src/instructors/certificate-type.entity.js';
-import { InstructorCertificate } from '../src/instructors/instructor-certificate.entity.js';
+import { InstructorQualification } from '../src/instructors/instructor-qualification.entity.js';
 import { Instructor } from '../src/instructors/instructor.entity.js';
+import { Qualification } from '../src/instructors/qualification.entity.js';
 import { Location } from '../src/locations/location.entity.js';
 import { asPlanner, createTestApp } from './create-app.js';
 
@@ -15,7 +15,8 @@ import { asPlanner, createTestApp } from './create-app.js';
 describe('Instructors list (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
-  let certTypeId: string;
+  let staplerId: string;
+  let kranId: string;
   let ida: string;
   let luc: string;
 
@@ -29,13 +30,13 @@ describe('Instructors list (e2e)', () => {
       kind: 'training_centre',
       languageRegion: 'de',
     });
-    certTypeId = (
-      await ds.getRepository(CertificateType).save({
-        code: 'E2E-AUS-CT',
-        name: 'E2E-AUS Zertifikat',
-        validityYears: 2,
-        warningLeadDays: 60,
-      })
+    staplerId = (
+      await ds
+        .getRepository(Qualification)
+        .save({ name: 'E2E-AUS Stapler', validityYears: 2 })
+    ).id;
+    kranId = (
+      await ds.getRepository(Qualification).save({ name: 'E2E-AUS Kran' })
     ).id;
     const repo = ds.getRepository(Instructor);
     ida = (
@@ -66,7 +67,7 @@ describe('Instructors list (e2e)', () => {
 
   async function cleanup(): Promise<void> {
     await ds.query(`DELETE FROM "instructor" WHERE last_name LIKE 'E2E-AUS%'`);
-    await ds.query(`DELETE FROM "certificate_type" WHERE code = 'E2E-AUS-CT'`);
+    await ds.query(`DELETE FROM "qualification" WHERE name LIKE 'E2E-AUS %'`);
     await ds.query(`DELETE FROM "location" WHERE code = 'E2E-AUS-LOC'`);
   }
 
@@ -121,31 +122,49 @@ describe('Instructors list (e2e)', () => {
     ]);
   });
 
-  it('filters by certificate type and state', async () => {
+  it('filters by qualification and its status', async () => {
     const soon = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
-    await ds.getRepository(InstructorCertificate).save({
-      instructorId: ida,
-      certificateTypeId: certTypeId,
-      issuedOn: '2024-01-01',
-      validUntil: soon,
-    });
-    const byType = await api()
-      .get(`/instructors?q=E2E-AUS&certificateTypeId=${certTypeId}`)
+    await ds.getRepository(InstructorQualification).save([
+      { instructorId: ida, qualificationId: staplerId, validUntil: soon },
+      { instructorId: ida, qualificationId: kranId, validUntil: '2020-01-01' },
+      { instructorId: luc, qualificationId: kranId, validUntil: null },
+    ]);
+    const query = async (params: string) =>
+      lastNames(
+        (
+          await api()
+            .get(`/instructors?q=E2E-AUS&${params}`)
+            .set(asPlanner)
+            .expect(200)
+        ).body,
+      ).sort();
+
+    expect(await query(`qualificationId=${staplerId}`)).toEqual([
+      'E2E-AUS Älpli',
+    ]);
+    expect((await query(`qualificationId=${kranId}`)).length).toBe(2);
+    expect(await query('qualificationStatus=expiring')).toEqual([
+      'E2E-AUS Älpli',
+    ]);
+    expect(await query('qualificationStatus=expired')).toEqual([
+      'E2E-AUS Älpli',
+    ]);
+    expect(await query('qualificationStatus=valid')).toEqual(['E2E-AUS Beta']);
+    // Both together have to match the same qualification.
+    expect(
+      await query(`qualificationId=${staplerId}&qualificationStatus=expiring`),
+    ).toEqual(['E2E-AUS Älpli']);
+    expect(
+      await query(`qualificationId=${kranId}&qualificationStatus=expiring`),
+    ).toEqual([]);
+    expect(
+      await query(`qualificationId=${kranId}&qualificationStatus=valid`),
+    ).toEqual(['E2E-AUS Beta']);
+
+    await api()
+      .get('/instructors?qualificationStatus=soon')
       .set(asPlanner)
-      .expect(200);
-    expect(lastNames(byType.body)).toEqual(['E2E-AUS Älpli']);
-    const expiring = await api()
-      .get(
-        `/instructors?q=E2E-AUS&certificateTypeId=${certTypeId}&certificateStatus=expiring`,
-      )
-      .set(asPlanner)
-      .expect(200);
-    expect(lastNames(expiring.body)).toEqual(['E2E-AUS Älpli']);
-    const valid = await api()
-      .get('/instructors?q=E2E-AUS&certificateStatus=valid')
-      .set(asPlanner)
-      .expect(200);
-    expect(valid.body).toHaveLength(0);
+      .expect(400);
   });
 
   it('filters by archive scope', async () => {

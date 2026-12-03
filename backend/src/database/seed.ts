@@ -7,9 +7,8 @@ import { SchoolClass } from '../apprentices/school-class.entity.js';
 import { VocationalSchool } from '../apprentices/vocational-school.entity.js';
 import { Assignment } from '../courses/assignment.entity.js';
 import { CourseDay } from '../courses/course-day.entity.js';
-import { CourseTypeCertificate } from '../courses/course-type-certificate.entity.js';
 import { CourseTypeDevice } from '../courses/course-type-device.entity.js';
-import { CourseTypeSkill } from '../courses/course-type-skill.entity.js';
+import { CourseTypeQualification } from '../courses/course-type-qualification.entity.js';
 import { CourseType } from '../courses/course-type.entity.js';
 import { Course } from '../courses/course.entity.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
@@ -21,12 +20,9 @@ import { DeviceTypeQualification } from '../devices/device-type-qualification.en
 import { DeviceType } from '../devices/device-type.entity.js';
 import { Device } from '../devices/device.entity.js';
 import { Availability } from '../instructors/availability.entity.js';
-import { CertificateTypeMaintenanceCourseType } from '../instructors/certificate-type-maintenance-course-type.entity.js';
-import { CertificateType } from '../instructors/certificate-type.entity.js';
-import { InstructorCertificate } from '../instructors/instructor-certificate.entity.js';
-import { InstructorSkill } from '../instructors/instructor-skill.entity.js';
+import { InstructorQualification } from '../instructors/instructor-qualification.entity.js';
 import { Instructor } from '../instructors/instructor.entity.js';
-import { Skill } from '../instructors/skill.entity.js';
+import { Qualification } from '../instructors/qualification.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { Room } from '../locations/room.entity.js';
 import { buildDataSourceOptions } from './database.options.js';
@@ -53,7 +49,7 @@ import {
 
 /**
  * Loads the prototype's demo data (web/src/proto/svbl-planung.logic.ts) into
- * the database: the 11 locations with rooms, skills, certificate types, device
+ * the database: the 11 locations with rooms, qualifications, device
  * types, 12 instructors, the course catalogue, the ÜK curriculum with time
  * windows, 15 courses of autumn 2026 with days and assignments, absences,
  * devices, six vocational schools with classes, and ten apprentices.
@@ -262,8 +258,9 @@ async function seed(em: EntityManager): Promise<void> {
     }
   }
 
-  // --- Skills, certificate types, device types ----------------------------
-  const skills = new Map<string, Skill>();
+  // --- Qualifications, device types --------------------------------------
+  // Without validity, by name; with validity (former certificate types), by code.
+  const skills = new Map<string, Qualification>();
   for (const name of [
     'Lagerlogistik',
     'Kommissionieren',
@@ -272,38 +269,20 @@ async function seed(em: EntityManager): Promise<void> {
     'Gefahrgut',
     'Arbeitssicherheit',
   ]) {
-    skills.set(name, await insert(Skill, { name }));
+    skills.set(name, await insert(Qualification, { name }));
   }
 
   const certTypeData = [
-    { code: 'SUVA', name: 'SUVA Staplerinstruktor', issuer: 'SUVA', years: 5 },
-    {
-      code: 'IPAF',
-      name: 'IPAF Instruktor',
-      issuer: 'IPAF',
-      years: 5,
-      maint: { min: 5, types: ['UK07'] },
-    },
-    {
-      code: 'SDR',
-      name: 'Gefahrgut SDR/ADR',
-      issuer: 'ASTAG',
-      years: 3,
-      maint: { min: 2, types: ['UK09'] },
-    },
-    { code: 'EH', name: 'Erste Hilfe BLS-AED', issuer: 'intern', years: 2 },
+    { code: 'SUVA', name: 'SUVA Staplerinstruktor', years: 5 },
+    { code: 'IPAF', name: 'IPAF Instruktor', years: 5 },
+    { code: 'SDR', name: 'Gefahrgut SDR/ADR', years: 3 },
+    { code: 'EH', name: 'Erste Hilfe BLS-AED', years: 2 },
   ];
-  const certTypes = new Map<string, CertificateType>();
+  const certTypes = new Map<string, Qualification>();
   for (const c of certTypeData) {
     certTypes.set(
       c.code,
-      await insert(CertificateType, {
-        code: c.code,
-        name: c.name,
-        issuer: c.issuer,
-        validityYears: c.years,
-        maintenanceMinPerYear: c.maint?.min ?? null,
-      }),
+      await insert(Qualification, { name: c.name, validityYears: c.years }),
     );
   }
 
@@ -337,8 +316,7 @@ async function seed(em: EntityManager): Promise<void> {
     devTypes.set(d.code, dt);
     await insert(DeviceTypeQualification, {
       deviceTypeId: dt.id,
-      certificateTypeId: certTypes.get(d.cert)!.id,
-      skillId: null,
+      qualificationId: certTypes.get(d.cert)!.id,
     });
   }
 
@@ -613,15 +591,13 @@ async function seed(em: EntityManager): Promise<void> {
       maxParticipants: t.max,
     });
     courseTypes.set(t.key, ct);
-    for (const s of t.skills)
-      await insert(CourseTypeSkill, {
+    for (const q of [
+      ...t.skills.map((s) => skills.get(s)!),
+      ...t.certs.map((c) => certTypes.get(c)!),
+    ])
+      await insert(CourseTypeQualification, {
         courseTypeId: ct.id,
-        skillId: skills.get(s)!.id,
-      });
-    for (const c of t.certs)
-      await insert(CourseTypeCertificate, {
-        courseTypeId: ct.id,
-        certificateTypeId: certTypes.get(c)!.id,
+        qualificationId: q.id,
       });
     for (const d of t.devs)
       await insert(CourseTypeDevice, {
@@ -629,14 +605,6 @@ async function seed(em: EntityManager): Promise<void> {
         deviceTypeId: devTypes.get(d.t)!.id,
         quantity: d.n,
       });
-  }
-  for (const c of certTypeData) {
-    for (const key of c.maint?.types ?? []) {
-      await insert(CertificateTypeMaintenanceCourseType, {
-        certificateTypeId: certTypes.get(c.code)!.id,
-        courseTypeId: courseTypes.get(key)!.id,
-      });
-    }
   }
 
   // --- Curriculum, cohorts, time windows ----------------------------------
@@ -936,15 +904,14 @@ async function seed(em: EntityManager): Promise<void> {
     });
     instructors.set(i.key, ins);
     for (const s of i.skills)
-      await insert(InstructorSkill, {
+      await insert(InstructorQualification, {
         instructorId: ins.id,
-        skillId: skills.get(s)!.id,
+        qualificationId: skills.get(s)!.id,
       });
     for (const c of i.certs)
-      await insert(InstructorCertificate, {
+      await insert(InstructorQualification, {
         instructorId: ins.id,
-        certificateTypeId: certTypes.get(c.t)!.id,
-        issuedOn: c.issued,
+        qualificationId: certTypes.get(c.t)!.id,
         validUntil: c.until,
       });
   }

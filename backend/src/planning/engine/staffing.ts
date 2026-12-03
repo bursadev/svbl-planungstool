@@ -165,7 +165,7 @@ function reasonFor(
     ctx.snapshot.courseTypes.get(course.courseTypeId)?.code ??
     course.courseTypeId;
   if (poolSize === 0) {
-    return `kein Ausbilder mit Skills, Sprache und Zertifikaten für ${code}`;
+    return `kein Ausbilder mit Qualifikationen und Sprache für ${code}`;
   }
-  return `kein Ausbilder erfüllt die harten Regeln (${poolSize} statisch geeignet, alle an den Kurstagen belegt oder ohne gültiges Zertifikat)`;
+  return `kein Ausbilder erfüllt die harten Regeln (${poolSize} statisch geeignet, alle an den Kurstagen belegt oder ohne gültige Qualifikation)`;
 }

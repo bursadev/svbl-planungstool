@@ -4,23 +4,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 import { AvailabilitiesPanel } from "@/components/ausbilder/availabilities-panel";
-import { CertificatesPanel } from "@/components/ausbilder/certificates-panel";
 import { InstructorActions } from "@/components/ausbilder/instructor-actions";
 import { InstructorHistory } from "@/components/ausbilder/instructor-history";
 import { EMPLOYMENT_TYPE_LABELS, INSTRUCTOR_STATUS_LABELS } from "@/lib/labels";
 import { LanguageBadges } from "@/components/ausbilder/language-badges";
 import { toLocationOptions } from "@/components/ausbilder/options";
-import { SkillsPanel } from "@/components/ausbilder/skills-panel";
+import { QualificationsPanel } from "@/components/ausbilder/qualifications-panel";
 import { ActiveBadge, MetaItem, MetaList, UrlTabs, type UrlTab } from "@/components/data";
 import { InitialsAvatar } from "@/components/data/initials-avatar";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
-import { listCertificateTypes } from "@/lib/api/certificate-types";
 import { getInstructor, getInstructorHistory } from "@/lib/api/instructors";
 import { listLocations } from "@/lib/api/locations";
 import { getMe } from "@/lib/api/me";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
-import { listSkills } from "@/lib/api/skills";
+import { listQualifications } from "@/lib/api/qualifications";
 
 type AusbilderDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -46,15 +44,14 @@ export async function generateMetadata({ params }: AusbilderDetailPageProps): Pr
 
 export default async function AusbilderDetailPage({ params }: AusbilderDetailPageProps) {
   const { id } = await params;
-  const [instructor, locations, skills, certificateTypes, me] = await Promise.all([
+  const [instructor, locations, qualifications, me] = await Promise.all([
     loadInstructor(id).catch((error: unknown) => {
       if (isMissing(error)) return null;
       throw error;
     }),
     listLocations(undefined, serverApiFetch),
-    // The pickers degrade to empty lists when a catalogue endpoint is unavailable.
-    listSkills(serverApiFetch).catch(() => []),
-    listCertificateTypes(serverApiFetch).catch(() => []),
+    // The picker degrades to an empty list when the catalogue is unavailable.
+    listQualifications(serverApiFetch).catch(() => []),
     getMe(serverApiFetch),
   ]);
   if (!instructor) notFound();
@@ -64,7 +61,7 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
 
   const name = `${instructor.firstName} ${instructor.lastName}`;
   const locationOptions = toLocationOptions(locations);
-  const expiringOrExpired = instructor.certificates.filter((certificate) => certificate.status !== "valid").length;
+  const expiringOrExpired = instructor.qualifications.filter((q) => q.status !== "valid").length;
   const openRequests = instructor.availabilities.filter((availability) => availability.status === "requested").length;
 
   return (
@@ -133,17 +130,12 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
       <UrlTabs
         tabs={[
           {
-            value: "skills",
-            label: "Skills",
-            content: <SkillsPanel instructor={instructor} allSkills={skills} />,
-          },
-          {
-            value: "zertifikate",
+            value: "qualifikationen",
             label: (
               <>
-                Zertifikate
+                Qualifikationen
                 <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                  {instructor.certificates.length}
+                  {instructor.qualifications.length}
                 </span>
                 {expiringOrExpired > 0 ? (
                   <span
@@ -154,10 +146,10 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
               </>
             ),
             content: (
-              <CertificatesPanel
+              <QualificationsPanel
                 instructorId={instructor.id}
-                certificates={instructor.certificates}
-                types={certificateTypes}
+                qualifications={instructor.qualifications}
+                catalog={qualifications}
               />
             ),
           },

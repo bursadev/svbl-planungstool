@@ -13,7 +13,7 @@ import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { InstructorRow } from "@/lib/api/instructors";
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/labels";
 import { LanguageBadges } from "./language-badges";
-import { SkillChips } from "./skill-chip";
+import { QualificationChips } from "./qualification-chip";
 
 const COLUMNS = 6;
 
@@ -33,7 +33,7 @@ export function InstructorsTable({ instructors }: { instructors: InstructorRow[]
             Standort
           </SortableHead>
           <DataTableHead>Sprachen</DataTableHead>
-          <DataTableHead>Skills</DataTableHead>
+          <DataTableHead>Qualifikationen</DataTableHead>
           <DataTableHead>Status</DataTableHead>
         </TableRow>
       </TableHeader>
@@ -81,7 +81,7 @@ export function InstructorsTable({ instructors }: { instructors: InstructorRow[]
                   <LanguageBadges languages={instructor.languages} />
                 </DataTableCell>
                 <DataTableCell className="max-w-md">
-                  <SkillChips skills={instructor.skills} />
+                  <QualificationChips qualifications={instructor.qualifications} />
                 </DataTableCell>
                 <DataTableCell>
                   <ActiveBadge active={instructor.status === "active"} />

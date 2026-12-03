@@ -8,15 +8,14 @@ const empty = <span className="text-muted-foreground">leer</span>;
 
 const KIND_LABELS: Record<InstructorHistoryEntry["kind"], string> = {
   instructor: "Ausbilder",
-  skills: "Skills",
-  certificate: "Zertifikat",
+  qualification: "Qualifikation",
   absence: "Abwesenheit",
   assignment: "Einsatz",
 };
 
 /**
- * Tab «Verlauf» of an Ausbilder, newest first: changes to the Ausbilder (field by field), its skills,
- * certificates, absences (also those it requested itself) and its assignments to courses.
+ * Tab «Verlauf» of an Ausbilder, newest first: changes to the Ausbilder (field by field), its
+ * qualifications, absences (also those it requested itself) and its assignments to courses.
  */
 export function InstructorHistory({ entries }: { entries: InstructorHistoryEntry[] }) {
   if (entries.length === 0) {

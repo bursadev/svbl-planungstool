@@ -19,10 +19,9 @@ import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
-import type { CertificateType } from "@/lib/api/certificate-types";
 import { ApiError } from "@/lib/api/client";
 import { DEVICE_TYPES_PATH, deleteDeviceType, type DeviceType } from "@/lib/api/device-types";
-import type { Skill } from "@/lib/api/skills";
+import type { Qualification } from "@/lib/api/qualifications";
 import { CatalogToolbar } from "./catalog-toolbar";
 import { DeviceTypeDialog } from "./device-type-dialog";
 import { DEVICE_CATEGORY_LABELS } from "@/lib/labels";
@@ -31,9 +30,8 @@ const COLUMNS = 7;
 
 type DeviceTypesPanelProps = {
   types: DeviceType[];
-  /** All Zertifikatstypen and Skills (not the filtered tabs) for the dialog's pickers. */
-  certificateTypes: CertificateType[];
-  skills: Skill[];
+  /** All Qualifikationen (not the filtered tab) for the dialog's picker. */
+  qualifications: Qualification[];
   /** API filters of the view, for the filtered CSV export. */
   filters: Record<string, string | undefined>;
   filtered: boolean;
@@ -43,7 +41,7 @@ type DeviceTypesPanelProps = {
  * Tab «Gerätetypen»: toolbar with search, archive filter and CSV, a selectable table for bulk
  * archive / restore / delete, and per-row edit and delete.
  */
-export function DeviceTypesPanel({ types, certificateTypes, skills, filters, filtered }: DeviceTypesPanelProps) {
+export function DeviceTypesPanel({ types, qualifications, filters, filtered }: DeviceTypesPanelProps) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<DeviceType | undefined>();
@@ -115,7 +113,6 @@ export function DeviceTypesPanel({ types, certificateTypes, skills, filters, fil
               </DataTableEmpty>
             ) : (
               types.map((type) => {
-                const { certificateTypes: certs, skills: typeSkills } = type.qualifications;
                 return (
                   <TableRow key={type.id}>
                     <SelectCell id={type.id} label={type.name} />
@@ -123,23 +120,13 @@ export function DeviceTypesPanel({ types, certificateTypes, skills, filters, fil
                     <DataTableCell className="font-medium">{type.name}</DataTableCell>
                     <DataTableCell>{DEVICE_CATEGORY_LABELS[type.category]}</DataTableCell>
                     <DataTableCell className="max-w-md whitespace-normal">
-                      {certs.length === 0 && typeSkills.length === 0 ? (
+                      {type.qualifications.length === 0 ? (
                         <span className="text-muted-foreground">–</span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
-                          {certs.map((cert) => (
-                            <Badge
-                              key={cert.id}
-                              variant="outline"
-                              className="border-transparent bg-accent-soft font-mono text-accent"
-                              title={cert.name}
-                            >
-                              {cert.code}
-                            </Badge>
-                          ))}
-                          {typeSkills.map((skill) => (
-                            <Badge key={skill.id} variant="secondary">
-                              {skill.name}
+                          {type.qualifications.map((qualification) => (
+                            <Badge key={qualification.id} variant="secondary">
+                              {qualification.name}
                             </Badge>
                           ))}
                         </div>
@@ -175,8 +162,7 @@ export function DeviceTypesPanel({ types, certificateTypes, skills, filters, fil
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         type={editTarget}
-        certificateTypes={certificateTypes}
-        skills={skills}
+        qualifications={qualifications}
       />
       <ConfirmDialog
         open={confirmOpen}

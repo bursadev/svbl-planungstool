@@ -3,8 +3,7 @@ import { addDays, isoWeek, mondaysBetween } from './calendar.js';
 import {
   checkInstructor,
   rankCandidates,
-  requiredCertificateTypes,
-  requiredSkills,
+  requiredQualifications,
   type Candidate,
   type CourseToStaff,
   type EngineContext,
@@ -442,36 +441,35 @@ export function fixOptions(
         });
       }
     }
-    const skills = requiredSkills(type, snapshot);
-    const certificates = requiredCertificateTypes(type, snapshot);
+    const required = requiredQualifications(type, snapshot);
     const instructors = [...snapshot.instructors.values()].sort((a, b) =>
       a.lastName.localeCompare(b.lastName),
     );
     for (const instructor of instructors) {
-      if (options.length >= MAX_OPTIONS || certificates.length === 0) break;
+      if (options.length >= MAX_OPTIONS || required.length === 0) break;
       if (!instructor.languages.includes(course.language)) continue;
-      if (!skills.every((s) => instructor.skillIds.includes(s))) continue;
+      const held = new Set(
+        instructor.qualifications.map((q) => q.qualificationId),
+      );
+      if (!required.every((q) => held.has(q))) continue;
       const result = checkInstructor(asCourse(), instructor, ctx);
       const expired = result.hard.filter(
         (h) =>
-          h.label === 'Zertifikat' &&
+          h.label === 'Qualifikation' &&
           !h.ok &&
           /abgelaufen|läuft ab/.test(h.reason),
       );
       const otherFailures = result.hard.filter(
-        (h) =>
-          !h.ok &&
-          h.label !== 'Zertifikat' &&
-          h.label !== 'Gerätequalifikation',
+        (h) => !h.ok && h.label !== 'Qualifikation',
       );
       if (expired.length === 0 || otherFailures.length > 0) continue;
       const who = `${instructor.firstName} ${instructor.lastName}`;
-      const certs = expired
+      const names = expired
         .map((e) => e.reason.split(/ (abgelaufen|läuft ab)/)[0])
         .join(', ');
       options.push({
-        title: `Zertifikat auffrischen: ${who}`,
-        why: `${who} hat alle Skills und die Sprache, aber ${certs} ist nicht mehr gültig.`,
+        title: `Qualifikation auffrischen: ${who}`,
+        why: `${who} hat alle Qualifikationen und die Sprache, aber ${names} ist nicht mehr gültig.`,
         effects: [
           `Auffrischung vor ${course.dates.length ? week(course.dates) : 'dem Kurs'} terminieren`,
           'Danach ist der Kurs regelkonform besetzbar',

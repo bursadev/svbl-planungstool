@@ -128,11 +128,6 @@ export class DeviceTypesController {
     @Body() dto: ReplaceQualificationsDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.types.replaceQualifications(
-      id,
-      dto.certificateTypeIds,
-      dto.skillIds,
-      user,
-    );
+    return this.types.replaceQualifications(id, dto.qualificationIds, user);
   }
 }

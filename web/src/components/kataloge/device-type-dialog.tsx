@@ -12,7 +12,6 @@ import { SwitchRow } from "@/components/form/switch-row";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { CertificateType } from "@/lib/api/certificate-types";
 import { ApiError } from "@/lib/api/client";
 import {
   createDeviceType,
@@ -21,18 +20,17 @@ import {
   type CreateDeviceType,
   type DeviceType,
 } from "@/lib/api/device-types";
-import type { Skill } from "@/lib/api/skills";
+import type { Qualification } from "@/lib/api/qualifications";
 import { CheckboxList } from "@/components/data/checkbox-list";
 import { DEVICE_CATEGORY_LABELS } from "@/lib/labels";
 
-/** Mirrors `CreateDeviceTypeDto`; the id arrays go to the separate PUT. */
+/** Mirrors `CreateDeviceTypeDto`; the qualification ids go to the separate PUT. */
 const schema = z.object({
   code: z.string().trim().min(1, "Pflichtfeld."),
   name: z.string().trim().min(1, "Pflichtfeld."),
   category: z.enum(["forklift", "aerial_platform", "crane", "other"], { error: "Ungültiger Wert." }),
   active: z.boolean(),
-  certificateTypeIds: z.array(z.string()),
-  skillIds: z.array(z.string()),
+  qualificationIds: z.array(z.string()),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -43,8 +41,7 @@ function toFormValues(type?: DeviceType): FormValues {
     name: type?.name ?? "",
     category: type?.category ?? "forklift",
     active: type?.active ?? true,
-    certificateTypeIds: type?.qualifications.certificateTypes.map((c) => c.id) ?? [],
-    skillIds: type?.qualifications.skills.map((s) => s.id) ?? [],
+    qualificationIds: type?.qualifications.map((q) => q.id) ?? [],
   };
 }
 
@@ -63,12 +60,11 @@ type DeviceTypeDialogProps = {
   onOpenChange: (open: boolean) => void;
   /** Present for «Gerätetyp bearbeiten», absent for «Gerätetyp anlegen». */
   type?: DeviceType;
-  certificateTypes: CertificateType[];
-  skills: Skill[];
+  qualifications: Qualification[];
 };
 
 /** Create: POST then PUT the qualifications; edit: PATCH then PUT when a selection changed. */
-export function DeviceTypeDialog({ open, onOpenChange, type, certificateTypes, skills }: DeviceTypeDialogProps) {
+export function DeviceTypeDialog({ open, onOpenChange, type, qualifications }: DeviceTypeDialogProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -88,14 +84,10 @@ export function DeviceTypeDialog({ open, onOpenChange, type, certificateTypes, s
       return;
     }
 
-    const currentCertificates = type?.qualifications.certificateTypes.map((c) => c.id) ?? [];
-    const currentSkills = type?.qualifications.skills.map((s) => s.id) ?? [];
-    if (!sameIds(currentCertificates, values.certificateTypeIds) || !sameIds(currentSkills, values.skillIds)) {
+    const current = type?.qualifications.map((q) => q.id) ?? [];
+    if (!sameIds(current, values.qualificationIds)) {
       try {
-        await replaceDeviceTypeQualifications(saved.id, {
-          certificateTypeIds: values.certificateTypeIds,
-          skillIds: values.skillIds,
-        });
+        await replaceDeviceTypeQualifications(saved.id, { qualificationIds: values.qualificationIds });
       } catch (error) {
         // The type itself is saved; only the qualifications were rejected.
         const message = error instanceof ApiError ? error.message : "Unerwarteter Fehler.";
@@ -112,14 +104,10 @@ export function DeviceTypeDialog({ open, onOpenChange, type, certificateTypes, s
   }
 
   // Inactive catalogue entries stay selectable only while they are already assigned.
-  const assignedCertificates = new Set(type?.qualifications.certificateTypes.map((c) => c.id) ?? []);
-  const certificateOptions = certificateTypes
-    .filter((c) => c.active || assignedCertificates.has(c.id))
-    .map((c) => ({ value: c.id, label: c.name, hint: c.code }));
-  const assignedSkills = new Set(type?.qualifications.skills.map((s) => s.id) ?? []);
-  const skillOptions = skills
-    .filter((s) => s.active || assignedSkills.has(s.id))
-    .map((s) => ({ value: s.id, label: s.name, hint: s.category ?? undefined }));
+  const assigned = new Set(type?.qualifications.map((q) => q.id) ?? []);
+  const qualificationOptions = qualifications
+    .filter((q) => q.active || assigned.has(q.id))
+    .map((q) => ({ value: q.id, label: q.name }));
 
   return (
     <FormDialog
@@ -187,43 +175,23 @@ export function DeviceTypeDialog({ open, onOpenChange, type, certificateTypes, s
           <FormField
             control={form.control}
             name="active"
-            render={({ field }) => (
-              <SwitchRow label="Aktiv" checked={field.value} onCheckedChange={field.onChange} />
-            )}
+            render={({ field }) => <SwitchRow label="Aktiv" checked={field.value} onCheckedChange={field.onChange} />}
           />
         ) : null}
       </div>
 
       <FormField
         control={form.control}
-        name="certificateTypeIds"
+        name="qualificationIds"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Qualifizierende Zertifikatstypen</FormLabel>
+            <FormLabel>Benötigte Qualifikationen</FormLabel>
             <CheckboxList
-              options={certificateOptions}
+              options={qualificationOptions}
               value={field.value}
               onChange={field.onChange}
-              emptyText="Noch keine Zertifikatstypen erfasst."
-              className="max-h-36"
-            />
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="skillIds"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Qualifizierende Skills</FormLabel>
-            <CheckboxList
-              options={skillOptions}
-              value={field.value}
-              onChange={field.onChange}
-              emptyText="Noch keine Skills erfasst."
-              className="max-h-36"
+              emptyText="Noch keine Qualifikationen erfasst."
+              className="max-h-48"
             />
             <FormMessage />
           </FormItem>

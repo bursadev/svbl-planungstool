@@ -1,4 +1,3 @@
-import { IsNull, Not, type EntityManager } from 'typeorm';
 import { DEVICE_CATEGORY_LABELS } from '../common/labels.js';
 import type { TabularSpec } from '../common/tabular-spec.js';
 import {
@@ -8,8 +7,7 @@ import {
   refList,
   text,
 } from '../common/tabular.js';
-import { CertificateType } from '../instructors/certificate-type.entity.js';
-import { Skill } from '../instructors/skill.entity.js';
+import { Qualification } from '../instructors/qualification.entity.js';
 import { DeviceTypeQualification } from './device-type-qualification.entity.js';
 import { DeviceType } from './device-type.entity.js';
 import {
@@ -26,9 +24,9 @@ const idsOrNull = (ids: string[]): string[] | null => (ids.length ? ids : null);
 
 /**
  * CSV columns, import and bulk actions of `/device-types`; the key is the
- * code. The qualifications are lists in one cell each (certificate types by
- * code, skills by name) and replace the current ones like
- * `PUT /device-types/:id/qualifications`; an empty cell clears them.
+ * code. The qualifications are a list in one cell (by name) and replace the
+ * current ones like `PUT /device-types/:id/qualifications`; an empty cell
+ * clears them.
  */
 export const DEVICE_TYPES_TABULAR: TabularSpec<DeviceType> = {
   entity: DeviceType,
@@ -47,16 +45,10 @@ export const DEVICE_TYPES_TABULAR: TabularSpec<DeviceType> = {
       examples: ['Stapler', 'Hebebühne'],
     }),
     bool('Aktiv', 'active', { examples: ['ja', 'ja'] }),
-    refList('Zertifikatstypen', 'certificateTypeIds', 'certificateTypes', {
+    refList('Qualifikationen', 'qualificationIds', 'qualifications', {
       nullable: true,
-      get: (t: DeviceTypeView) =>
-        t.qualifications.certificateTypes.map((c) => c.code),
-      examples: ['SUVA-S', 'IPAF'],
-    }),
-    refList('Skills', 'skillIds', 'skills', {
-      nullable: true,
-      get: (t: DeviceTypeView) => t.qualifications.skills.map((s) => s.name),
-      examples: ['Staplerfahrer', ''],
+      get: (t: DeviceTypeView) => t.qualifications.map((q) => q.name),
+      examples: ['Staplerfahrer-Ausbildner', ''],
     }),
   ],
   archive: {
@@ -74,21 +66,17 @@ export const DEVICE_TYPES_TABULAR: TabularSpec<DeviceType> = {
         : null,
     entityKey: (t) => normalizeKey(t.code),
     lookups: {
-      certificateTypes: async (manager) =>
+      qualifications: async (manager) =>
         new Map(
-          (await manager.find(CertificateType)).map((c) => [
-            normalizeKey(c.code),
-            c.id,
+          (await manager.find(Qualification)).map((q) => [
+            normalizeKey(q.name),
+            q.id,
           ]),
-        ),
-      skills: async (manager) =>
-        new Map(
-          (await manager.find(Skill)).map((s) => [normalizeKey(s.name), s.id]),
         ),
     },
     loadExisting: async (manager) => {
       const links = await manager.find(DeviceTypeQualification, {
-        relations: { certificateType: true, skill: true },
+        relations: { qualification: true },
       });
       const types = await manager.find(DeviceType);
       return types.map((t) => withQualifications(t, links));
@@ -100,54 +88,27 @@ export const DEVICE_TYPES_TABULAR: TabularSpec<DeviceType> = {
         name: t.name,
         category: t.category,
         active: t.active,
-        certificateTypeIds: idsOrNull(
-          t.qualifications.certificateTypes.map((c) => c.id),
-        ),
-        skillIds: idsOrNull(t.qualifications.skills.map((s) => s.id)),
+        qualificationIds: idsOrNull(t.qualifications.map((q) => q.id)),
       };
     },
-    virtualFields: ['certificateTypeIds', 'skillIds'],
+    virtualFields: ['qualificationIds'],
     afterSave: async (manager, rows) => {
       for (const { entity, values } of rows) {
-        if ('certificateTypeIds' in values) {
-          await replaceLinks(
-            manager,
-            entity.id,
-            'certificateTypeId',
-            (values.certificateTypeIds as string[] | null) ?? [],
-          );
-        }
-        if ('skillIds' in values) {
-          await replaceLinks(
-            manager,
-            entity.id,
-            'skillId',
-            (values.skillIds as string[] | null) ?? [],
+        if (!('qualificationIds' in values)) continue;
+        await manager.delete(DeviceTypeQualification, {
+          deviceTypeId: entity.id,
+        });
+        const ids = (values.qualificationIds as string[] | null) ?? [];
+        if (ids.length) {
+          await manager.insert(
+            DeviceTypeQualification,
+            ids.map((qualificationId) => ({
+              deviceTypeId: entity.id,
+              qualificationId,
+            })),
           );
         }
       }
     },
   },
 };
-
-/** Replaces one kind of qualification (certificate types or skills) of a device type. */
-async function replaceLinks(
-  manager: EntityManager,
-  deviceTypeId: string,
-  field: 'certificateTypeId' | 'skillId',
-  ids: string[],
-): Promise<void> {
-  await manager.delete(DeviceTypeQualification, {
-    deviceTypeId,
-    [field]: Not(IsNull()),
-  });
-  if (!ids.length) return;
-  await manager.insert(
-    DeviceTypeQualification,
-    ids.map((id) => ({
-      deviceTypeId,
-      certificateTypeId: field === 'certificateTypeId' ? id : null,
-      skillId: field === 'skillId' ? id : null,
-    })),
-  );
-}

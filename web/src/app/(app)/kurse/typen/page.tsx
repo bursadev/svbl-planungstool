@@ -4,7 +4,6 @@ import { CourseTypeFilters } from "@/components/kurse/course-type-filters";
 import { CourseTypesTable } from "@/components/kurse/course-types-table";
 import { CreateCourseTypeButton } from "@/components/kurse/create-course-type-button";
 import { parseKind, parseTrackFilter } from "@/components/kurse/search-params";
-import { listCertificateTypes } from "@/lib/api/certificate-types";
 import {
   COURSE_TYPES_PATH,
   courseTypeQuery,
@@ -13,7 +12,7 @@ import {
 } from "@/lib/api/course-types";
 import { listDeviceTypes } from "@/lib/api/device-types";
 import { serverApiFetch } from "@/lib/api/server";
-import { listSkills } from "@/lib/api/skills";
+import { listQualifications } from "@/lib/api/qualifications";
 import { first, hasFilters, oneOf, readListParams, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Kurstypen" };
@@ -36,11 +35,10 @@ export default async function KurstypenPage({ searchParams }: { searchParams: Pr
   };
   const filtered = hasFilters(params);
 
-  const [page, skills, certificateTypes, deviceTypes] = await Promise.all([
+  const [page, qualifications, deviceTypes] = await Promise.all([
     listCourseTypesPage({ ...filters, ...list }, serverApiFetch),
     // The pickers belong to the Kataloge slice; the dialog says so when one is unavailable.
-    listSkills(serverApiFetch).catch(() => null),
-    listCertificateTypes(serverApiFetch).catch(() => null),
+    listQualifications(serverApiFetch).catch(() => null),
     listDeviceTypes(serverApiFetch).catch(() => null),
   ]);
 
@@ -63,7 +61,7 @@ export default async function KurstypenPage({ searchParams }: { searchParams: Pr
       </div>
       <CourseTypesTable
         courseTypes={page.items}
-        options={{ skills, certificateTypes, deviceTypes }}
+        options={{ qualifications, deviceTypes }}
         emptyText={filtered ? "Keine Kurstypen für diese Filter." : "Noch keine Kurstypen erfasst."}
       />
       <Pagination total={page.total} page={list.page} pageSize={list.pageSize} />

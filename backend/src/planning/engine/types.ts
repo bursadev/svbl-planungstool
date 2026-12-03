@@ -56,8 +56,7 @@ export interface SnapshotCourseType {
   languages: Language[];
   minParticipants: number | null;
   maxParticipants: number;
-  requiredSkillIds: string[];
-  requiredCertificateTypeIds: string[];
+  requiredQualificationIds: string[];
   requiredDevices: { deviceTypeId: string; quantity: number }[];
 }
 
@@ -87,12 +86,9 @@ export interface SnapshotTimeWindow {
   endsOn: IsoDate;
 }
 
-export interface SnapshotCertificateType {
+export interface SnapshotQualification {
   id: string;
-  code: string;
   name: string;
-  maintenanceMinPerYear: number | null;
-  maintenanceCourseTypeIds: string[];
 }
 
 export interface SnapshotInstructor {
@@ -105,8 +101,7 @@ export interface SnapshotInstructor {
   status: InstructorStatus;
   preferredLocationIds: string[];
   avoidInstructorIds: string[];
-  skillIds: string[];
-  certificates: { certificateTypeId: string; validUntil: IsoDate | null }[];
+  qualifications: { qualificationId: string; validUntil: IsoDate | null }[];
 }
 
 export interface SnapshotAvailability {
@@ -123,10 +118,10 @@ export interface SnapshotDeviceType {
   name: string;
 }
 
+/** A qualification an Ausbilder needs for a device type. */
 export interface SnapshotDeviceQualification {
   deviceTypeId: string;
-  certificateTypeId: string | null;
-  skillId: string | null;
+  qualificationId: string;
 }
 
 export interface SnapshotDevice {
@@ -213,7 +208,6 @@ export interface EngineWeights {
   cohortContinuity: number;
   employee: number;
   openVacationRequest: number;
-  maintenanceOpen: number;
   avoidPairing: number;
 }
 
@@ -227,7 +221,6 @@ export const DEFAULT_WEIGHTS: EngineWeights = {
   cohortContinuity: 10,
   employee: 5,
   openVacationRequest: -15,
-  maintenanceOpen: 10,
   avoidPairing: -20,
 };
 
@@ -242,7 +235,7 @@ export interface PlanningSnapshot {
   modules: Map<string, SnapshotModule>;
   cohorts: Map<string, SnapshotCohort>;
   timeWindows: SnapshotTimeWindow[];
-  certificateTypes: Map<string, SnapshotCertificateType>;
+  qualifications: Map<string, SnapshotQualification>;
   instructors: Map<string, SnapshotInstructor>;
   availabilities: SnapshotAvailability[];
   deviceTypes: Map<string, SnapshotDeviceType>;

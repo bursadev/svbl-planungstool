@@ -211,11 +211,7 @@ export function checkReadiness(
   ];
   const withoutRequirements = typeIds.filter((id) => {
     const t = snapshot.courseTypes.get(id);
-    return (
-      !t ||
-      (t.requiredSkillIds.length === 0 &&
-        t.requiredCertificateTypeIds.length === 0)
-    );
+    return !t || t.requiredQualificationIds.length === 0;
   }).length;
   items.push(
     withoutRequirements === 0
@@ -223,14 +219,14 @@ export function checkReadiness(
           rule: 'requirements',
           status: 'ok',
           count: 0,
-          message: `Skills und Zertifikate: alle ${typeIds.length} Kurstypen haben Anforderungen`,
+          message: `Qualifikationen: alle ${typeIds.length} Kurstypen haben Anforderungen`,
         }
       : {
           rule: 'requirements',
           status:
             withoutRequirements === typeIds.length ? 'skipped' : 'warning',
           count: withoutRequirements,
-          message: `Skills und Zertifikate: ${withoutRequirements} von ${typeIds.length} Kurstypen ohne Anforderungen – Regel prüft nur Sprache und Verfügbarkeit`,
+          message: `Qualifikationen: ${withoutRequirements} von ${typeIds.length} Kurstypen ohne Anforderungen – Regel prüft nur Sprache und Verfügbarkeit`,
         },
   );
 

@@ -2,10 +2,32 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { CertificateType } from '../src/instructors/certificate-type.entity.js';
-import { Skill } from '../src/instructors/skill.entity.js';
+import { Qualification } from '../src/instructors/qualification.entity.js';
 import { Location } from '../src/locations/location.entity.js';
 import { asInstructor, asPlanner, createTestApp } from './create-app.js';
+
+/** Today (UTC, like the service) plus `days`, as YYYY-MM-DD. */
+function daysFromToday(days: number): string {
+  const now = new Date();
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days),
+  )
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Today (UTC) plus `years`, as YYYY-MM-DD. */
+function yearsFromToday(years: number): string {
+  const now = new Date();
+  return new Date(
+    Date.UTC(now.getUTCFullYear() + years, now.getUTCMonth(), now.getUTCDate()),
+  )
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** YYYY-MM-DD as DD.MM.YYYY. */
+const swiss = (iso: string) => iso.split('-').reverse().join('.');
 
 // Test files run in parallel: this file prefixes its rows with E2EI.
 describe('Instructors (e2e)', () => {
@@ -13,8 +35,8 @@ describe('Instructors (e2e)', () => {
   let ds: DataSource;
   let locationId: string;
   let otherLocationId: string;
-  let skillId: string;
-  let certTypeId: string;
+  let staplerId: string;
+  let kranId: string;
   const api = () => request(app.getHttpServer());
 
   const base = () => ({
@@ -46,15 +68,13 @@ describe('Instructors (e2e)', () => {
         languageRegion: 'de',
       })
     ).id;
-    skillId = (await ds.getRepository(Skill).save({ name: 'E2EI Skill' })).id;
-    certTypeId = (
-      await ds.getRepository(CertificateType).save({
-        code: 'E2EI-CT',
-        name: 'E2EI Zertifikat',
-        validityYears: 2,
-        warningLeadDays: 60,
-      })
+    staplerId = (
+      await ds
+        .getRepository(Qualification)
+        .save({ name: 'E2EI Stapler', validityYears: 2 })
     ).id;
+    kranId = (await ds.getRepository(Qualification).save({ name: 'E2EI Kran' }))
+      .id;
   });
 
   afterAll(async () => {
@@ -64,8 +84,7 @@ describe('Instructors (e2e)', () => {
 
   async function cleanup(): Promise<void> {
     await ds.query(`DELETE FROM "instructor" WHERE last_name LIKE 'E2EI%'`);
-    await ds.query(`DELETE FROM "certificate_type" WHERE code = 'E2EI-CT'`);
-    await ds.query(`DELETE FROM "skill" WHERE name = 'E2EI Skill'`);
+    await ds.query(`DELETE FROM "qualification" WHERE name LIKE 'E2EI %'`);
     await ds.query(`DELETE FROM "location" WHERE code LIKE 'E2EI-LOC%'`);
   }
 
@@ -96,7 +115,7 @@ describe('Instructors (e2e)', () => {
     expect(unknownLocation.body.message).toBe('Unbekannter Standort.');
   });
 
-  it('creates, filters, updates and deletes an instructor with skills', async () => {
+  it('creates, filters, updates and deletes an instructor with qualifications', async () => {
     const created = await api()
       .post('/instructors')
       .set(asPlanner)
@@ -109,31 +128,50 @@ describe('Instructors (e2e)', () => {
       status: 'active',
       homeLocation: { code: 'E2EI-LOC', name: 'E2EI Ort' },
       locations: [{ id: locationId, code: 'E2EI-LOC', name: 'E2EI Ort' }],
-      skills: [],
-      certificates: [],
+      qualifications: [],
       availabilities: [],
     });
+    expect(created.body).not.toHaveProperty('skills');
+    expect(created.body).not.toHaveProperty('certificates');
 
-    const withSkills = await api()
-      .put(`/instructors/${id}/skills`)
+    // Without «gültig bis» a new qualification runs for its validity years.
+    const withQualification = await api()
+      .put(`/instructors/${id}/qualifications/${staplerId}`)
       .set(asPlanner)
-      .send({ skillIds: [skillId] })
+      .send({})
       .expect(200);
-    expect(withSkills.body.skills).toEqual([
-      { id: skillId, name: 'E2EI Skill' },
+    expect(withQualification.body.qualifications).toEqual([
+      {
+        id: staplerId,
+        name: 'E2EI Stapler',
+        validityYears: 2,
+        validUntil: yearsFromToday(2),
+        status: 'valid',
+        daysLeft: expect.any(Number),
+      },
     ]);
+    expect(withQualification.body.qualifications[0].daysLeft).toBeGreaterThan(
+      700,
+    );
 
-    await api()
-      .put(`/instructors/${id}/skills`)
+    const unknown = await api()
+      .put(
+        `/instructors/${id}/qualifications/00000000-0000-0000-0000-000000000000`,
+      )
       .set(asPlanner)
-      .send({ skillIds: ['00000000-0000-0000-0000-000000000000'] })
+      .send({})
       .expect(400);
+    expect(unknown.body.message).toBe('Unbekannte Qualifikation.');
 
-    const bySkill = await api()
-      .get(`/instructors?skillId=${skillId}`)
+    const byQualification = await api()
+      .get(`/instructors?qualificationId=${staplerId}`)
       .set(asInstructor)
       .expect(200);
-    expect(bySkill.body.map((i: { id: string }) => i.id)).toEqual([id]);
+    expect(byQualification.body.map((i: { id: string }) => i.id)).toEqual([id]);
+    // The row lists the qualifications by name only.
+    expect(byQualification.body[0].qualifications).toEqual([
+      { id: staplerId, name: 'E2EI Stapler' },
+    ]);
     const byLanguage = await api()
       .get(`/instructors?language=fr&q=e2ei`)
       .set(asInstructor)
@@ -175,19 +213,61 @@ describe('Instructors (e2e)', () => {
       .send({ weeklyHours: 20 })
       .expect(400);
 
-    // Verlauf: creation, skills and the change, newest first, for writers only;
-    // the refused skills call above wrote nothing.
+    // A new «gültig bis» within the warning lead: «läuft ab».
+    const soon = daysFromToday(30);
+    const changed = await api()
+      .put(`/instructors/${id}/qualifications/${staplerId}`)
+      .set(asPlanner)
+      .send({ validUntil: soon })
+      .expect(200);
+    expect(changed.body.qualifications[0]).toMatchObject({
+      validUntil: soon,
+      status: 'expiring',
+      daysLeft: 30,
+    });
+
+    await api()
+      .delete(`/instructors/${id}/qualifications/${staplerId}`)
+      .set(asPlanner)
+      .expect(204);
+    await api()
+      .delete(`/instructors/${id}/qualifications/${staplerId}`)
+      .set(asPlanner)
+      .expect(404);
+    const removed = await api()
+      .get(`/instructors/${id}`)
+      .set(asPlanner)
+      .expect(200);
+    expect(removed.body.qualifications).toEqual([]);
+
+    // Verlauf, newest first, for writers only; the refused calls above wrote nothing.
     await api().get(`/instructors/${id}/history`).set(asInstructor).expect(403);
     const history = await api()
       .get(`/instructors/${id}/history`)
       .set(asPlanner)
       .expect(200);
-    expect(history.body.map((e: { kind: string }) => e.kind)).toEqual([
-      'instructor',
-      'skills',
-      'instructor',
+    expect(
+      history.body.map((e: { kind: string; action: string }) => [
+        e.kind,
+        e.action,
+      ]),
+    ).toEqual([
+      ['qualification', 'remove_qualification'],
+      ['qualification', 'set_qualification'],
+      ['instructor', 'update'],
+      ['qualification', 'set_qualification'],
+      ['instructor', 'create'],
     ]);
-    expect(history.body[0].changes).toEqual([
+    expect(history.body.map((e: { summary: string }) => e.summary)).toEqual([
+      'hat «Ida E2EI Test» die Qualifikation «E2EI Stapler» entfernt',
+      `hat Qualifikation «E2EI Stapler» von «Ida E2EI Test» geändert (gültig bis ${swiss(soon)})`,
+      'hat Ausbilder «Ida E2EI Test» geändert',
+      `hat «Ida E2EI Test» die Qualifikation «E2EI Stapler» gegeben (gültig bis ${swiss(yearsFromToday(2))})`,
+      'hat Ausbilder «Ida E2EI Test» angelegt',
+    ]);
+    expect(history.body[0].changes).toEqual([]);
+    expect(history.body[1].changes).toEqual([]);
+    expect(history.body[2].changes).toEqual([
       { label: 'Anstellung', before: 'Angestellt', after: 'Freelancer' },
       {
         label: 'Einsatzstandorte',
@@ -196,7 +276,7 @@ describe('Instructors (e2e)', () => {
       },
       { label: 'Sprachen', before: 'Deutsch, Französisch', after: 'Deutsch' },
     ]);
-    expect(history.body[2].changes).toEqual(
+    expect(history.body[4].changes).toEqual(
       expect.arrayContaining([
         { label: 'Name', before: null, after: 'Ida E2EI Test' },
         { label: 'Einsatzstandorte', before: null, after: 'E2EI Ort' },
@@ -207,7 +287,7 @@ describe('Instructors (e2e)', () => {
     await api().get(`/instructors/${id}`).set(asPlanner).expect(404);
   });
 
-  it('manages certificates with a derived status', async () => {
+  it('manages qualifications with a derived status', async () => {
     const instructor = await api()
       .post('/instructors')
       .set(asPlanner)
@@ -215,65 +295,102 @@ describe('Instructors (e2e)', () => {
       .expect(201);
     const id: string = instructor.body.id;
 
-    const expired = await api()
-      .post(`/instructors/${id}/certificates`)
+    await api()
+      .put(`/instructors/${id}/qualifications/${kranId}`)
+      .set(asInstructor)
+      .send({})
+      .expect(403);
+    await api()
+      .put(
+        `/instructors/00000000-0000-0000-0000-000000000000/qualifications/${kranId}`,
+      )
       .set(asPlanner)
-      .send({ certificateTypeId: certTypeId, issuedOn: '2020-01-15' })
-      .expect(201);
-    expect(expired.body).toMatchObject({
-      validUntil: '2022-01-15',
-      status: 'expired',
-      certificateType: { code: 'E2EI-CT' },
-    });
+      .send({})
+      .expect(404);
 
-    const valid = await api()
-      .post(`/instructors/${id}/certificates`)
+    // Without validity years a new qualification does not expire.
+    const unlimited = await api()
+      .put(`/instructors/${id}/qualifications/${kranId}`)
       .set(asPlanner)
-      .send({
-        certificateTypeId: certTypeId,
-        issuedOn: '2026-01-01',
-        validUntil: '2030-01-01',
-      })
-      .expect(201);
-    expect(valid.body.status).toBe('valid');
-
-    const unknownType = await api()
-      .post(`/instructors/${id}/certificates`)
-      .set(asPlanner)
-      .send({
-        certificateTypeId: '00000000-0000-0000-0000-000000000000',
-        issuedOn: '2026-01-01',
-      })
-      .expect(400);
-    expect(unknownType.body.message).toBe('Unbekannter Zertifikatstyp.');
-
-    const badDate = await api()
-      .post(`/instructors/${id}/certificates`)
-      .set(asPlanner)
-      .send({ certificateTypeId: certTypeId, issuedOn: '15.01.2026' })
-      .expect(400);
-    expect(badDate.body.errors).toEqual([
-      { field: 'issuedOn', message: 'Ungültiges Datum.' },
+      .send({})
+      .expect(200);
+    expect(unlimited.body.qualifications).toEqual([
+      {
+        id: kranId,
+        name: 'E2EI Kran',
+        validityYears: null,
+        validUntil: null,
+        status: 'valid',
+        daysLeft: null,
+      },
     ]);
 
+    const expired = await api()
+      .put(`/instructors/${id}/qualifications/${staplerId}`)
+      .set(asPlanner)
+      .send({ validUntil: '2020-01-15' })
+      .expect(200);
+    expect(
+      expired.body.qualifications.find(
+        (q: { id: string }) => q.id === staplerId,
+      ),
+    ).toMatchObject({ validUntil: '2020-01-15', status: 'expired' });
+
+    // Absent on one already held: «gültig bis» stays.
+    const kept = await api()
+      .put(`/instructors/${id}/qualifications/${staplerId}`)
+      .set(asPlanner)
+      .send({})
+      .expect(200);
+    expect(
+      kept.body.qualifications.find((q: { id: string }) => q.id === staplerId),
+    ).toMatchObject({ validUntil: '2020-01-15', status: 'expired' });
+
+    const badDate = await api()
+      .put(`/instructors/${id}/qualifications/${staplerId}`)
+      .set(asPlanner)
+      .send({ validUntil: '15.01.2026' })
+      .expect(400);
+    expect(badDate.body.errors).toEqual([
+      { field: 'validUntil', message: 'Ungültiges Datum.' },
+    ]);
+
+    // Sorted by name.
     const detail = await api()
       .get(`/instructors/${id}`)
       .set(asInstructor)
       .expect(200);
     expect(
-      detail.body.certificates.map((c: { status: string }) => c.status),
-    ).toEqual(['expired', 'valid']);
+      detail.body.qualifications.map((q: { name: string; status: string }) => [
+        q.name,
+        q.status,
+      ]),
+    ).toEqual([
+      ['E2EI Kran', 'valid'],
+      ['E2EI Stapler', 'expired'],
+    ]);
 
+    // Held by an Ausbilder: the qualification cannot be deleted.
     await api()
-      .patch(`/instructor-certificates/${expired.body.id}`)
+      .delete(`/qualifications/${staplerId}`)
+      .set(asPlanner)
+      .expect(409);
+
+    const cleared = await api()
+      .put(`/instructors/${id}/qualifications/${staplerId}`)
       .set(asPlanner)
       .send({ validUntil: null })
-      .expect(200)
-      .expect((res) => expect(res.body.status).toBe('valid'));
+      .expect(200);
+    expect(
+      cleared.body.qualifications.find(
+        (q: { id: string }) => q.id === staplerId,
+      ),
+    ).toMatchObject({ validUntil: null, status: 'valid', daysLeft: null });
+
     await api()
-      .delete(`/instructor-certificates/${valid.body.id}`)
-      .set(asPlanner)
-      .expect(204);
+      .delete(`/instructors/${id}/qualifications/${kranId}`)
+      .set(asInstructor)
+      .expect(403);
     await api().delete(`/instructors/${id}`).set(asPlanner).expect(204);
   });
 

@@ -45,8 +45,10 @@ const instructor = (
   status: InstructorStatus.Active,
   preferredLocationIds: [],
   avoidInstructorIds: [],
-  skillIds: ['stapler'],
-  certificates: [{ certificateTypeId: 'SUVA', validUntil: '2028-01-01' }],
+  qualifications: [
+    { qualificationId: 'stapler', validUntil: null },
+    { qualificationId: 'SUVA', validUntil: '2028-01-01' },
+  ],
 });
 
 describe('staffCourses', () => {
@@ -71,7 +73,7 @@ describe('staffCourses', () => {
       candidateCount: 1,
     });
     expect(result.unstaffed[0].reason).toBe(
-      'kein Ausbilder erfüllt die harten Regeln (2 statisch geeignet, alle an den Kurstagen belegt oder ohne gültiges Zertifikat)',
+      'kein Ausbilder erfüllt die harten Regeln (2 statisch geeignet, alle an den Kurstagen belegt oder ohne gültige Qualifikation)',
     );
     expect(ctx.ledger.instructorBusyOn('I1', '2027-03-09')).toBe(
       result.staffed[0].courseId,
@@ -82,7 +84,7 @@ describe('staffCourses', () => {
     const ctx = ctxOf(buildSnapshot());
     const result = staffCourses([uk2('C', Language.It)], ctx);
     expect(result.unstaffed[0].reason).toBe(
-      'kein Ausbilder mit Skills, Sprache und Zertifikaten für UK-2',
+      'kein Ausbilder mit Qualifikationen und Sprache für UK-2',
     );
   });
 

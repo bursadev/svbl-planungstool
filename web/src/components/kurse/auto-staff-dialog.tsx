@@ -80,7 +80,7 @@ export function AutoStaffDialog({ defaultFrom, defaultTo, locations }: AutoStaff
         <DialogHeader>
           <DialogTitle>Automatisch besetzen</DialogTitle>
           <DialogDescription>
-            Die Engine prüft für jeden Kurs ohne Ausbilder Skills, Zertifikate an jedem Kurstag, Sprache und
+            Die Engine prüft für jeden Kurs ohne Ausbilder Qualifikationen (gültig an jedem Kurstag), Sprache und
             Verfügbarkeit und wählt den Kandidaten mit dem höchsten Score. Zuerst prüfen, dann speichern.
           </DialogDescription>
         </DialogHeader>

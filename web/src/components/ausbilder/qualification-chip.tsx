@@ -1,7 +1,7 @@
 import { XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type SkillChipProps = {
+type QualificationChipProps = {
   name: string;
   /** Renders a × button after the name. */
   onRemove?: () => void;
@@ -9,8 +9,8 @@ type SkillChipProps = {
   className?: string;
 };
 
-/** Rounded skill chip; with `onRemove` it gets the × of the «Skills & Wissen» tab. */
-export function SkillChip({ name, onRemove, disabled = false, className }: SkillChipProps) {
+/** Rounded qualification chip; with `onRemove` it gets a × button. */
+export function QualificationChip({ name, onRemove, disabled = false, className }: QualificationChipProps) {
   return (
     <span
       className={cn(
@@ -36,19 +36,28 @@ export function SkillChip({ name, onRemove, disabled = false, className }: Skill
 }
 
 /** Up to `max` chips, the rest folded into «+n». */
-export function SkillChips({ skills, max = 4 }: { skills: { id: string; name: string }[]; max?: number }) {
-  if (skills.length === 0) return <span className="text-muted-foreground">–</span>;
-  const shown = skills.slice(0, max);
-  const rest = skills.length - shown.length;
+export function QualificationChips({
+  qualifications,
+  max = 4,
+}: {
+  qualifications: { id: string; name: string }[];
+  max?: number;
+}) {
+  if (qualifications.length === 0) return <span className="text-muted-foreground">–</span>;
+  const shown = qualifications.slice(0, max);
+  const rest = qualifications.length - shown.length;
   return (
     <span className="inline-flex flex-wrap gap-1">
-      {shown.map((skill) => (
-        <SkillChip key={skill.id} name={skill.name} />
+      {shown.map((q) => (
+        <QualificationChip key={q.id} name={q.name} />
       ))}
       {rest > 0 ? (
         <span
           className="inline-flex h-6 items-center rounded-full px-1.5 font-mono text-xs text-muted-foreground tabular-nums"
-          title={skills.slice(max).map((skill) => skill.name).join(", ")}
+          title={qualifications
+            .slice(max)
+            .map((q) => q.name)
+            .join(", ")}
         >
           +{rest}
         </span>

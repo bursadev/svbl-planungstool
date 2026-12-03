@@ -55,7 +55,7 @@ export function CandidateList({ courseId, candidates, canAssign }: CandidateList
       {feasible.length === 0 ? (
         <div className="rounded-lg bg-bad-soft px-3 py-2 text-[13px] text-bad">
           Kein Ausbilder erfüllt alle harten Regeln an diesen Kurstagen. Optionen: Woche verschieben, Sprache
-          oder Standort wechseln, Zertifikat auffrischen.
+          oder Standort wechseln, Qualifikation auffrischen.
         </div>
       ) : (
         feasible.slice(0, FEASIBLE_SHOWN).map((candidate) => (

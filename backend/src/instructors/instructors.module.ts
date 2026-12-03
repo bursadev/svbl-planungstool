@@ -1,57 +1,39 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CourseType } from '../courses/course-type.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { SystemModule } from '../system/system.module.js';
 import { Availability } from './availability.entity.js';
-import { CertificateTypeMaintenanceCourseType } from './certificate-type-maintenance-course-type.entity.js';
-import { CertificateType } from './certificate-type.entity.js';
-import { CertificateTypesController } from './certificate-types.controller.js';
-import { CertificateTypesService } from './certificate-types.service.js';
-import { InstructorCertificate } from './instructor-certificate.entity.js';
 import { InstructorLocation } from './instructor-location.entity.js';
-import { InstructorSkill } from './instructor-skill.entity.js';
+import { InstructorQualification } from './instructor-qualification.entity.js';
 import { Instructor } from './instructor.entity.js';
 import {
   AvailabilitiesController,
-  InstructorCertificatesController,
   InstructorsController,
 } from './instructors.controller.js';
 import { InstructorsService } from './instructors.service.js';
-import { Skill } from './skill.entity.js';
-import { SkillsController } from './skills.controller.js';
-import { SkillsService } from './skills.service.js';
+import { Qualification } from './qualification.entity.js';
+import { QualificationsController } from './qualifications.controller.js';
+import { QualificationsService } from './qualifications.service.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
-      Skill,
-      CertificateType,
-      CertificateTypeMaintenanceCourseType,
+      Qualification,
       Instructor,
       InstructorLocation,
-      InstructorSkill,
-      InstructorCertificate,
+      InstructorQualification,
       Availability,
-      // Read-only here: validation of references and the maintenance rule.
-      CourseType,
+      // Read-only here: validation of references.
       Location,
     ]),
     SystemModule,
   ],
   controllers: [
-    SkillsController,
-    CertificateTypesController,
+    QualificationsController,
     InstructorsController,
-    InstructorCertificatesController,
     AvailabilitiesController,
   ],
-  providers: [SkillsService, CertificateTypesService, InstructorsService],
-  exports: [
-    TypeOrmModule,
-    SkillsService,
-    CertificateTypesService,
-    InstructorsService,
-  ],
+  providers: [QualificationsService, InstructorsService],
+  exports: [TypeOrmModule, QualificationsService, InstructorsService],
 })
 export class InstructorsModule {}
