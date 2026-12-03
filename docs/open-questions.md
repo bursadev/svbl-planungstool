@@ -27,3 +27,14 @@ Or is it enough that they avoid school days and the national public holidays?
 - **Built today (2026-12-03):** the planning run avoids the weekdays a learner's class is at school and the national public holidays. It does **not** look at school holidays: the stored `school_holiday` rows (OdAOrg «Feier-/Ferientage & Sperrzeiten», 10 of 25 schools, almost only single days) are only shown on the «Ferien» tab. Proposed: drop them for the first version (see `docs/data-model/fields-berufsschulen.md`, section 4).
 - **Why it is open:** learners often take their company vacation during school holidays, so an ÜK in those weeks may find them away. Cantonal public holidays (e.g. Berchtoldstag, Fronleichnam) are not covered by the national list either.
 - **If the answer is "yes":** store holiday periods per Berufsschule (or per canton, then `vocational_school.canton` comes back), fill them once a year, and exclude them in `backend/src/planning/engine/calendar.ts` the way the national holidays are excluded.
+
+## 4. What happens to Lernende who are missing from a school's file?
+
+The Berufsschulen send SVBL an Excel file per class or per year. A learner who was in last year's file may not be in this one.
+
+- **Built today (2026-12-03):** nothing happens to them. The import (`backend/src/apprentices/apprentice-import.service.ts`) only adds and updates; learners who left keep their status until a planner changes it on their page.
+- **Why it is open:** a learner can be missing because they finished, dropped out or changed school, or because the school forgot a row. If nobody notices, they stay «aktiv» and the planning run keeps planning ÜK days for them.
+- **Options:**
+  - List them in the import preview («In der Datei fehlen: …») so the planner can follow up, without changing them.
+  - Offer to set them to «ausgetreten» in the same import, as a checkbox the planner ticks.
+  - Leave it to a yearly cleanup: everyone of a Jahrgang who was not in any file of the current school year.

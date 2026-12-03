@@ -5,12 +5,15 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 import { SchoolActions } from "@/components/berufsschulen/school-actions";
 import { SchoolClassesPanel, WITHOUT_LEARNERS, type ClassGroup } from "@/components/berufsschulen/school-classes-panel";
-import { ActiveBadge, MetaItem, MetaList } from "@/components/data";
+import { SchoolHistory } from "@/components/berufsschulen/school-history";
+import { ActiveBadge, MetaItem, MetaList, UrlTabs, type UrlTab } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { listLocations } from "@/lib/api/locations";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
-import { getVocationalSchool, type SchoolClass } from "@/lib/api/vocational-schools";
+import { listCohorts } from "@/lib/api/curriculum";
+import { getMe } from "@/lib/api/me";
+import { getSchoolHistory, getVocationalSchool, type SchoolClass } from "@/lib/api/vocational-schools";
 import { LANGUAGE_LABELS } from "@/lib/format";
 import { first, type SearchParams } from "@/lib/list-params";
 
@@ -72,14 +75,21 @@ export async function generateMetadata({ params }: BerufsschuleDetailPageProps):
 export default async function BerufsschuleDetailPage({ params, searchParams }: BerufsschuleDetailPageProps) {
   const { id } = await params;
   const query = await searchParams;
-  const [school, locations] = await Promise.all([
+  const [school, locations, me] = await Promise.all([
     loadSchool(id).catch((error: unknown) => {
       if (isMissing(error)) return null;
       throw error;
     }),
     listLocations(undefined, serverApiFetch),
+    getMe(serverApiFetch),
   ]);
   if (!school) notFound();
+  // Import, cleanup and the history are for the roles that may write.
+  const canEdit = me.role === "planner" || me.role === "admin";
+  const [cohorts, history] = canEdit
+    ? await Promise.all([listCohorts(serverApiFetch), getSchoolHistory(id, serverApiFetch)])
+    : [[], []];
+  const emptyCount = school.classes.filter((c) => c.apprenticeTotal === 0).length;
   // The ÜK-Standort picker only needs id, name and the ÜK flag.
   const locationOptions = locations.map(({ id: locationId, name, hostsUk }) => ({ id: locationId, name, hostsUk }));
 
@@ -97,6 +107,36 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
       classes: search ? group.classes.filter((c) => normalize(c.code).includes(search)) : group.classes,
     }))
     .filter((group) => group.classes.length > 0);
+
+  const tabs: UrlTab[] = [
+    {
+      value: "klassen",
+      label: "Klassen",
+      content: (
+        <SchoolClassesPanel
+          schoolId={school.id}
+          groups={groups}
+          total={school.classes.length}
+          cohortOptions={cohortOptions}
+          canEdit={canEdit}
+          cohorts={cohorts.map((c) => ({ id: c.id, label: c.label }))}
+          emptyCount={emptyCount}
+        />
+      ),
+    },
+  ];
+  if (canEdit) {
+    tabs.push({
+      value: "verlauf",
+      label: (
+        <>
+          Verlauf
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">{history.length}</span>
+        </>
+      ),
+      content: <SchoolHistory entries={history} />,
+    });
+  }
 
   return (
     <>
@@ -132,12 +172,7 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
         </CardContent>
       </Card>
 
-      <SchoolClassesPanel
-        schoolId={school.id}
-        groups={groups}
-        total={school.classes.length}
-        cohortOptions={cohortOptions}
-      />
+      <UrlTabs tabs={tabs} />
     </>
   );
 }

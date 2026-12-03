@@ -2,7 +2,10 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
-import { PlusIcon } from "lucide-react";
+import { FileUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/form";
 import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data/data-table";
 import { LinkRow } from "@/components/data/link-row";
 import { ResetFilters } from "@/components/data/reset-filters";
@@ -11,7 +14,9 @@ import { SectionHeader } from "@/components/data/section-header";
 import { UrlSelect, type UrlSelectOption } from "@/components/data/url-select";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import type { SchoolClass } from "@/lib/api/vocational-schools";
+import { ApiError } from "@/lib/api/request";
+import { deleteEmptySchoolClasses, type SchoolClass } from "@/lib/api/vocational-schools";
+import { ApprenticeImportDialog } from "./apprentice-import-dialog";
 import { formatClassDays } from "./labels";
 import { SchoolClassDialog } from "./school-class-dialog";
 
@@ -29,14 +34,42 @@ type SchoolClassesPanelProps = {
   total: number;
   /** Jahrgang filter options, including «Ohne Lernende». */
   cohortOptions: UrlSelectOption[];
+  /** Planners and admins: import, create and clean up. */
+  canEdit: boolean;
+  /** All Jahrgänge, newest first, for the import. */
+  cohorts: { id: string; label: string }[];
+  /** Classes of the school without any Lernende. */
+  emptyCount: number;
 };
 
 /**
  * Section «Klassen» of a Berufsschule: search by code, filter by Jahrgang, grouped by Jahrgang.
  * Every row opens the class page (school days, learners, edit and delete live there).
  */
-export function SchoolClassesPanel({ schoolId, groups, total, cohortOptions }: SchoolClassesPanelProps) {
+export function SchoolClassesPanel({
+  schoolId,
+  groups,
+  total,
+  cohortOptions,
+  canEdit,
+  cohorts,
+  emptyCount,
+}: SchoolClassesPanelProps) {
+  const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
+
+  async function deleteEmpty() {
+    try {
+      const { deleted } = await deleteEmptySchoolClasses(schoolId);
+      toast.success(`${deleted} Klassen ohne Lernende gelöscht`);
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Unerwarteter Fehler.");
+    }
+  }
+
   const shown = groups.reduce((sum, group) => sum + group.classes.length, 0);
 
   return (
@@ -45,10 +78,25 @@ export function SchoolClassesPanel({ schoolId, groups, total, cohortOptions }: S
         title="Klassen"
         count={total}
         actions={
-          <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
-            <PlusIcon data-icon="inline-start" />
-            Klasse anlegen
-          </Button>
+          canEdit ? (
+            <>
+              {emptyCount > 0 ? (
+                <Button variant="ghost" size="sm" onClick={() => setCleaning(true)}>
+                  <Trash2Icon data-icon="inline-start" />
+                  Klassen ohne Lernende löschen
+                  <span className="font-mono tabular-nums">{emptyCount}</span>
+                </Button>
+              ) : null}
+              <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
+                <PlusIcon data-icon="inline-start" />
+                Klasse anlegen
+              </Button>
+              <Button size="sm" onClick={() => setImporting(true)}>
+                <FileUpIcon data-icon="inline-start" />
+                Lernende importieren
+              </Button>
+            </>
+          ) : null
         }
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -118,6 +166,15 @@ export function SchoolClassesPanel({ schoolId, groups, total, cohortOptions }: S
       </DataTable>
 
       <SchoolClassDialog open={creating} onOpenChange={setCreating} schoolId={schoolId} />
+      <ApprenticeImportDialog open={importing} onOpenChange={setImporting} schoolId={schoolId} cohorts={cohorts} />
+      <ConfirmDialog
+        open={cleaning}
+        onOpenChange={setCleaning}
+        title={`${emptyCount} Klassen ohne Lernende löschen?`}
+        description="Klassen, denen keine Lernenden zugeordnet sind (auch keine ausgetretenen), werden mit ihren Schultagen dauerhaft gelöscht. Der Verlauf hält jede gelöschte Klasse fest."
+        confirmLabel="Löschen"
+        onConfirm={deleteEmpty}
+      />
     </section>
   );
 }

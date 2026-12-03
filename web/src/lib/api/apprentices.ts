@@ -24,6 +24,8 @@ export type Apprentice = ApprenticeRow & {
   /** Only planners and admins see it; `null` for every other role and while no source delivers it. */
   ahvNumber: string | null;
   email: string | null;
+  /** `YYYY-MM-DD`; only planners and admins see it. */
+  birthDate: string | null;
 };
 
 /** `POST /apprentices`: a Lernende/r entered by hand; the class must belong to the school. */
@@ -35,12 +37,14 @@ export type CreateApprentice = {
   schoolClassId?: string | null;
   ahvNumber?: string | null;
   email?: string | null;
+  birthDate?: string | null;
 };
 
 /** `PATCH /apprentices/:id`: the fields a planner may correct; `null` clears a value. */
 export type UpdateApprentice = {
   ahvNumber?: string | null;
   email?: string | null;
+  birthDate?: string | null;
   vocationalSchoolId?: string;
   /** Must belong to the school; a new school without a class clears the class. */
   schoolClassId?: string | null;

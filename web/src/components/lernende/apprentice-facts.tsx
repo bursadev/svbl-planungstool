@@ -3,6 +3,7 @@ import { MetaItem, MetaList } from "@/components/data/meta";
 import { StatusDot } from "@/components/data/status-dot";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Apprentice } from "@/lib/api/apprentices";
+import { formatDate } from "@/lib/format";
 import { APPRENTICE_STATUS_LABELS } from "@/lib/labels";
 import { APPRENTICE_STATUS_TONES } from "./labels";
 
@@ -16,6 +17,13 @@ export function ApprenticeFacts({ apprentice }: { apprentice: Apprentice }) {
     <Card size="sm">
       <CardContent>
         <MetaList>
+          <MetaItem label="Geburtsdatum">
+            {apprentice.birthDate ? (
+              <span className="font-mono tabular-nums">{formatDate(apprentice.birthDate)}</span>
+            ) : (
+              dash
+            )}
+          </MetaItem>
           <MetaItem label="AHV-Nummer">
             {apprentice.ahvNumber ? <span className="font-mono tabular-nums">{apprentice.ahvNumber}</span> : dash}
           </MetaItem>

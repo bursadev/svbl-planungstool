@@ -10,6 +10,7 @@ import {
   Put,
   Query,
   Res,
+  StreamableFile,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { DataSource } from 'typeorm';
@@ -26,10 +27,13 @@ import {
   templateCsv,
 } from '../common/tabular.js';
 import { uuidPipe } from '../common/uuid.pipe.js';
+import { ApprenticeImportService } from './apprentice-import.service.js';
+import { templateXlsx } from './apprentice-sheet.js';
 import { ApprenticesService } from './apprentices.service.js';
 import { APPRENTICES_TABULAR } from './apprentices.tabular.js';
 import {
   CreateApprenticeDto,
+  ImportApprenticesDto,
   ListApprenticesQuery,
   UpdateApprenticeDto,
 } from './dto/apprentice.dto.js';
@@ -48,6 +52,7 @@ import { SCHOOLS_TABULAR } from './schools.tabular.js';
 export class VocationalSchoolsController {
   constructor(
     private readonly schools: SchoolsService,
+    private readonly apprenticeImport: ApprenticeImportService,
     private readonly ds: DataSource,
   ) {}
 
@@ -133,6 +138,43 @@ export class VocationalSchoolsController {
     return this.schools.remove(id, user);
   }
 
+  /** Entries of the school, its classes and its Lernende imports, newest first. */
+  @Get(':id/history')
+  @Roles(...WRITE_ROLES)
+  history(@Param('id', uuidPipe) id: string) {
+    return this.schools.history(id);
+  }
+
+  /**
+   * Imports the school's Excel file of Lernende (one class or one year);
+   * `?dryRun=false` writes, anything else only checks.
+   */
+  @Post(':id/apprentices/import')
+  @Roles(...WRITE_ROLES)
+  @HttpCode(200)
+  importApprentices(
+    @Param('id', uuidPipe) id: string,
+    @Body() dto: ImportApprenticesDto,
+    @Query('dryRun') dryRun: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.apprenticeImport.run(id, dto, {
+      dryRun: isDryRun(dryRun),
+      actor: user,
+    });
+  }
+
+  /** Deletes the classes without learners, with their school days. */
+  @Delete(':id/classes/empty')
+  @Roles(...WRITE_ROLES)
+  @HttpCode(200)
+  removeEmptyClasses(
+    @Param('id', uuidPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.schools.removeEmptyClasses(id, user);
+  }
+
   @Get(':id/classes')
   async listClasses(@Param('id', uuidPipe) id: string) {
     return (await this.schools.get(id)).classes;
@@ -199,7 +241,22 @@ export class ApprenticesController {
     return sendPage(res, await this.apprentices.list(query));
   }
 
-  // Most Lernende come from the school export: no delete, template, CSV import or bulk.
+  // Lernende come from the schools' Excel files (imported per school), or by hand: no delete or bulk.
+
+  /** The Excel template for the schools; `?klasse=` prefills the class column. */
+  @Get('import-template.xlsx')
+  async template(@Query('klasse') classCode: string | undefined) {
+    const name = classCode
+      ? `lernende-${classCode.replace(/[^\w-]+/g, '')}`
+      : 'lernende-vorlage';
+    return new StreamableFile(
+      await templateXlsx(classCode?.trim() || undefined),
+      {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        disposition: `attachment; filename="${name}.xlsx"`,
+      },
+    );
+  }
 
   /** All Lernende matching the list filters (no paging) as CSV, without the AHV number. */
   @Get('export.csv')

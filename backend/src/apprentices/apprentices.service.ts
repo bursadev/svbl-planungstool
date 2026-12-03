@@ -14,6 +14,7 @@ import {
   type Page,
 } from '../common/list-query.js';
 import type { Track } from '../database/enums.js';
+import { formatDate } from '../common/tabular.js';
 import { Apprentice } from './apprentice.entity.js';
 import { AuditService } from '../system/audit.service.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
@@ -40,6 +41,8 @@ export interface ApprenticeRow {
 export interface ApprenticeDetail extends ApprenticeRow {
   /** Only for planners and admins; null for other roles. */
   ahvNumber: string | null;
+  /** `YYYY-MM-DD`; only for planners and admins, null for other roles. */
+  birthDate: string | null;
   email: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -74,6 +77,7 @@ export interface ApprenticeHistoryEntry {
  */
 const AUDITED_FIELDS = [
   ['name', 'Name'],
+  ['birthDate', 'Geburtsdatum'],
   ['cohort', 'Jahrgang'],
   ['ahvNumber', 'AHV-Nummer'],
   ['email', 'E-Mail'],
@@ -162,6 +166,7 @@ export class ApprenticesService {
     return {
       ...toRow(a),
       ahvNumber: WRITE_ROLES.includes(actor.role) ? a.ahvNumber : null,
+      birthDate: WRITE_ROLES.includes(actor.role) ? a.birthDate : null,
       email: a.email,
       createdAt: a.createdAt,
       updatedAt: a.updatedAt,
@@ -195,6 +200,7 @@ export class ApprenticesService {
         lastName: dto.lastName.trim(),
         ahvNumber: dto.ahvNumber ?? null,
         email: dto.email ?? null,
+        birthDate: dto.birthDate ?? null,
         cohortId: cohort.id,
         vocationalSchoolId: school.id,
         schoolClassId: cls?.id ?? null,
@@ -213,7 +219,7 @@ export class ApprenticesService {
   }
 
   /**
-   * Corrects the AHV number, e-mail, school and class. The class must belong
+   * Corrects the AHV number, e-mail, birth date, school and class. The class must belong
    * to the (new) school; changing the school without naming a class clears it.
    */
   async update(
@@ -226,6 +232,7 @@ export class ApprenticesService {
 
     if (dto.ahvNumber !== undefined) a.ahvNumber = dto.ahvNumber;
     if (dto.email !== undefined) a.email = dto.email;
+    if (dto.birthDate !== undefined) a.birthDate = dto.birthDate;
     if (
       dto.vocationalSchoolId !== undefined &&
       dto.vocationalSchoolId !== a.vocationalSchoolId
@@ -320,9 +327,20 @@ function historyKind(action: string): ApprenticeHistoryKind {
  * recognises. The migration `ApprenticeImportHistory` writes the same shape in
  * SQL for learners imported before the history existed.
  */
-function auditView(a: Apprentice): Record<string, string | null> {
+/** What `auditView` reads of a Lernende/r; the import builds it from a row before saving. */
+export type AuditSource = Pick<
+  Apprentice,
+  'firstName' | 'lastName' | 'birthDate' | 'ahvNumber' | 'email'
+> & {
+  cohort: { label: string };
+  vocationalSchool: { name: string };
+  schoolClass: { code: string } | null;
+};
+
+export function auditView(a: AuditSource): Record<string, string | null> {
   return {
     name: `${a.firstName} ${a.lastName}`,
+    birthDate: a.birthDate ? formatDate(a.birthDate) : null,
     cohort: a.cohort.label,
     ahvNumber: a.ahvNumber,
     email: a.email,

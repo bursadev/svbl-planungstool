@@ -175,3 +175,83 @@ export function replaceSchoolClassDays(
 ): Promise<SchoolClass> {
   return fetcher<SchoolClass>(`/school-classes/${encodeURIComponent(id)}/days`, { method: "PUT", body: dto });
 }
+
+/** Deletes the classes of a school that have no Lernende; answers how many went. */
+export function deleteEmptySchoolClasses(
+  schoolId: string,
+  fetcher: ApiFetcher = apiFetch,
+): Promise<{ deleted: number }> {
+  return fetcher<{ deleted: number }>(`${VOCATIONAL_SCHOOLS_PATH}/${encodeURIComponent(schoolId)}/classes/empty`, {
+    method: "DELETE",
+  });
+}
+
+/** One changed field of a history entry, as shown to the user. */
+export type SchoolChange = { label: string; before: string | null; after: string | null };
+
+/** One entry of `GET /vocational-schools/:id/history`, newest first. */
+export type SchoolHistoryEntry = {
+  id: string;
+  /** The school itself, one of its classes, a class's school days, or a Lernende import. */
+  kind: "school" | "class" | "days" | "import";
+  /** `create`, `update`, `delete`, `archive`, `restore`, `replace_days`, `import_apprentices`. */
+  action: string;
+  occurredAt: string;
+  actor: string | null;
+  summary: string;
+  changes: SchoolChange[];
+};
+
+/** The history of a school with its classes and imports; planners and admins only. */
+export function getSchoolHistory(id: string, fetcher: ApiFetcher = apiFetch): Promise<SchoolHistoryEntry[]> {
+  return fetcher<SchoolHistoryEntry[]>(`${VOCATIONAL_SCHOOLS_PATH}/${encodeURIComponent(id)}/history`);
+}
+
+/** How an import row found the Lernende/r it updates. */
+export type ApprenticeMatch = "ahv" | "email" | "birthDate" | "name";
+
+/** What `POST /vocational-schools/:id/apprentices/import` answers, for the check and the real run. */
+export type ApprenticeImportReport = {
+  dryRun: boolean;
+  written: boolean;
+  total: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  /** Classes the file names that the school does not have yet; the import creates them. */
+  newClasses: string[];
+  /** Line = row number in Excel. */
+  errors: { line: number; column: string | null; message: string }[];
+  moreErrors: number;
+  rows: {
+    line: number;
+    action: "create" | "update" | "unchanged";
+    label: string;
+    classCode: string;
+    match: ApprenticeMatch | null;
+    /** «Klasse: LOF25a → LOF26a». */
+    changes: string[];
+  }[];
+};
+
+export type ImportApprentices = {
+  /** The file's bytes, base64. */
+  file: string;
+  fileName: string;
+  cohortId: string;
+  /** Import on a class page: every row goes into this class. */
+  schoolClassId?: string;
+};
+
+/** Checks (`dryRun`) or imports a school's Excel or CSV file of Lernende. */
+export function importApprentices(
+  schoolId: string,
+  body: ImportApprentices,
+  dryRun: boolean,
+  fetcher: ApiFetcher = apiFetch,
+): Promise<ApprenticeImportReport> {
+  return fetcher<ApprenticeImportReport>(
+    `${VOCATIONAL_SCHOOLS_PATH}/${encodeURIComponent(schoolId)}/apprentices/import?dryRun=${dryRun}`,
+    { method: "POST", body },
+  );
+}

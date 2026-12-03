@@ -2,21 +2,30 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDaysIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { CalendarDaysIcon, FileUpIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { deleteSchoolClass, type SchoolClassDetail } from "@/lib/api/vocational-schools";
+import { ApprenticeImportDialog } from "./apprentice-import-dialog";
 import { SchoolClassDialog } from "./school-class-dialog";
 import { SchoolDaysDialog } from "./school-days-dialog";
 
 /**
- * «Schultage», «Bearbeiten» and «Löschen» in the class header. Deleting is offered only for a class
+ * «Schultage», «Bearbeiten», «Lernende importieren» and «Löschen» in the class header. Deleting is offered only for a class
  * without learners; learners move to another class through their own edit dialog.
  */
-export function ClassActions({ schoolClass }: { schoolClass: SchoolClassDetail }) {
+export function ClassActions({
+  schoolClass,
+  cohorts,
+}: {
+  schoolClass: SchoolClassDetail;
+  /** All Jahrgänge, newest first, for the import. */
+  cohorts: { id: string; label: string }[];
+}) {
   const router = useRouter();
+  const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editingDays, setEditingDays] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -42,12 +51,24 @@ export function ClassActions({ schoolClass }: { schoolClass: SchoolClassDetail }
         <PencilIcon data-icon="inline-start" />
         Bearbeiten
       </Button>
+      <Button onClick={() => setImporting(true)}>
+        <FileUpIcon data-icon="inline-start" />
+        Lernende importieren
+      </Button>
       {schoolClass.apprenticeTotal === 0 ? (
         <Button variant="destructive" onClick={() => setDeleting(true)}>
           <Trash2Icon data-icon="inline-start" />
           Löschen
         </Button>
       ) : null}
+      <ApprenticeImportDialog
+        open={importing}
+        onOpenChange={setImporting}
+        schoolId={schoolClass.school.id}
+        cohorts={cohorts}
+        defaultCohortId={schoolClass.cohort?.id}
+        schoolClass={{ id: schoolClass.id, code: schoolClass.code }}
+      />
       <SchoolDaysDialog open={editingDays} onOpenChange={setEditingDays} schoolClass={schoolClass} />
       <SchoolClassDialog
         open={editing}

@@ -10,6 +10,8 @@ import { ApprenticesTable } from "@/components/lernende/apprentices-table";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { listApprentices } from "@/lib/api/apprentices";
+import { listCohorts } from "@/lib/api/curriculum";
+import { getMe } from "@/lib/api/me";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
 import { getSchoolClass } from "@/lib/api/vocational-schools";
 
@@ -45,7 +47,13 @@ export default async function KlassePage({ params }: KlassePageProps) {
   });
   // A class id under the wrong school is a wrong URL, not a different page.
   if (!schoolClass || schoolClass.school.id !== id) notFound();
-  const learners = await listApprentices({ schoolClassId: schoolClass.id, archive: "all" }, serverApiFetch);
+  const [learners, me] = await Promise.all([
+    listApprentices({ schoolClassId: schoolClass.id, archive: "all" }, serverApiFetch),
+    getMe(serverApiFetch),
+  ]);
+  // Import, edit and delete are for the roles that may write.
+  const canEdit = me.role === "planner" || me.role === "admin";
+  const cohorts = canEdit ? await listCohorts(serverApiFetch) : [];
   const dayLines = formatClassDays(schoolClass.days);
 
   return (
@@ -58,7 +66,14 @@ export default async function KlassePage({ params }: KlassePageProps) {
           <ArrowLeftIcon aria-hidden className="size-3.5" />
           {schoolClass.school.name}
         </Link>
-        <PageHeader title={`Klasse ${schoolClass.code}`} actions={<ClassActions schoolClass={schoolClass} />} />
+        <PageHeader
+          title={`Klasse ${schoolClass.code}`}
+          actions={
+            canEdit ? (
+              <ClassActions schoolClass={schoolClass} cohorts={cohorts.map((c) => ({ id: c.id, label: c.label }))} />
+            ) : null
+          }
+        />
       </div>
 
       <Card size="sm">

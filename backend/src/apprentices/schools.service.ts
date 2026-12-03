@@ -14,6 +14,8 @@ import {
   type Page,
 } from '../common/list-query.js';
 import { Location } from '../locations/location.entity.js';
+import { LANGUAGE_LABELS } from '../common/labels.js';
+import { AuditEntry } from '../system/audit-entry.entity.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
 import { Apprentice } from './apprentice.entity.js';
 import type {
@@ -59,6 +61,28 @@ export interface VocationalSchoolView {
   /** Learners in any status: a school with learners or classes can only be archived. */
   apprenticeTotal: number;
 }
+
+/** One changed field of a history entry, as the UI shows it. */
+export interface SchoolChange {
+  label: string;
+  before: string | null;
+  after: string | null;
+}
+
+/** What an entry of the Berufsschule history is about. */
+export type SchoolHistoryKind = 'school' | 'class' | 'days' | 'import';
+
+export interface SchoolHistoryEntry {
+  id: string;
+  kind: SchoolHistoryKind;
+  action: string;
+  occurredAt: Date;
+  actor: string | null;
+  summary: string;
+  changes: SchoolChange[];
+}
+
+const WEEKDAY_SHORT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /** Learner counts per school and class, and the Jahrgang of each class. */
 interface Counts {
@@ -204,7 +228,102 @@ export class SchoolsService {
     });
   }
 
+  /**
+   * The history of a school, newest first: the school's own entries, those
+   * of its classes (also deleted ones) and its Lernende imports. Changes are
+   * listed field by field, with the ÜK-Standort and the weekdays as names.
+   */
+  async history(id: string): Promise<SchoolHistoryEntry[]> {
+    await this.load(id);
+    const classIds = (
+      await this.classes.find({
+        select: { id: true },
+        where: { vocationalSchoolId: id },
+      })
+    ).map((c) => c.id);
+    const entries = await this.ds
+      .getRepository(AuditEntry)
+      .createQueryBuilder('e')
+      .leftJoinAndSelect('e.actorUser', 'actor')
+      .where(
+        `(e.entityType = 'vocational_school' AND e.entityId = :id)
+         OR (e.entityType = 'school_class' AND (
+           e.entityId = ANY(:classIds)
+           OR e.before ->> 'vocationalSchoolId' = :idText
+           OR e.after ->> 'vocationalSchoolId' = :idText))`,
+        { id, idText: id, classIds },
+      )
+      .orderBy('e.occurredAt', 'DESC')
+      // An import writes its entries in one transaction (same time): its summary first.
+      .addOrderBy(
+        "CASE WHEN e.action = 'import_apprentices' THEN 0 ELSE 1 END",
+        'ASC',
+      )
+      .addOrderBy('e.id', 'DESC')
+      .limit(500)
+      .getMany();
+    const locations = new Map(
+      (await this.locations.find({ select: { id: true, name: true } })).map(
+        (l) => [l.id, l.name],
+      ),
+    );
+    return entries.map((e) => {
+      const kind: SchoolHistoryKind =
+        e.action === 'import_apprentices'
+          ? 'import'
+          : e.action === 'replace_days'
+            ? 'days'
+            : e.entityType === 'school_class'
+              ? 'class'
+              : 'school';
+      return {
+        id: e.id,
+        kind,
+        action: e.action,
+        occurredAt: e.occurredAt,
+        actor: e.actorUser?.displayName ?? null,
+        summary: e.summary,
+        changes: historyChanges(kind, e, locations),
+      };
+    });
+  }
+
   // --- Classes ------------------------------------------------------------
+
+  /** Deletes the classes of a school that have no learners (in any status), with their school days. */
+  async removeEmptyClasses(
+    schoolId: string,
+    actor: AuthUser,
+  ): Promise<{ deleted: number }> {
+    const school = await this.load(schoolId);
+    const empty = await this.classes
+      .createQueryBuilder('c')
+      .where('c.vocationalSchoolId = :schoolId', { schoolId })
+      .andWhere(
+        'NOT EXISTS (SELECT 1 FROM apprentice a WHERE a.school_class_id = c.id)',
+      )
+      .getMany();
+    if (!empty.length) return { deleted: 0 };
+    await this.ds.transaction(async (em) => {
+      await em.delete(
+        SchoolClass,
+        empty.map((c) => c.id),
+      );
+      await em.insert(
+        AuditEntry,
+        empty.map((c) => ({
+          actorUserId: actor.dbUserId,
+          entityType: 'school_class',
+          entityId: c.id,
+          action: 'delete',
+          before: snapshot(c),
+          after: null,
+          summary: `hat Klasse «${c.code}» an ${school.name} gelöscht (ohne Lernende)`,
+        })) as never,
+      );
+    });
+    return { deleted: empty.length };
+  }
 
   async createClass(
     schoolId: string,
@@ -468,4 +587,91 @@ function dtoColumns(dto: UpdateSchoolClassDto): Partial<SchoolClass> {
   const columns: Partial<SchoolClass> = {};
   if (dto.code !== undefined) columns.code = dto.code;
   return columns;
+}
+
+function textOf(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  return typeof value === 'object'
+    ? JSON.stringify(value)
+    : String(value as string);
+}
+
+/** The fields of an entry that a reader cares about, before and after. */
+function historyChanges(
+  kind: SchoolHistoryKind,
+  e: AuditEntry,
+  locations: Map<string, string>,
+): SchoolChange[] {
+  const before = e.before ?? {};
+  const after = e.after ?? {};
+  let fields: [string, string, (v: unknown) => string | null][];
+  if (kind === 'import') {
+    const created = Number(after.created ?? 0);
+    const updated = Number(after.updated ?? 0);
+    const newClasses = Array.isArray(after.newClasses)
+      ? (after.newClasses as string[])
+      : [];
+    return [
+      { label: 'Datei', before: null, after: textOf(after.file) },
+      { label: 'Jahrgang', before: null, after: textOf(after.cohort) },
+      { label: 'Neu', before: null, after: String(created) },
+      { label: 'Geändert', before: null, after: String(updated) },
+      ...(newClasses.length
+        ? [
+            {
+              label: 'Neue Klassen',
+              before: null,
+              after: newClasses.join(', '),
+            },
+          ]
+        : []),
+    ];
+  }
+  if (kind === 'days') {
+    const days = (v: unknown) =>
+      Array.isArray(v) && v.length
+        ? v.map((d) => WEEKDAY_SHORT[Number(d)] ?? String(d)).join(', ')
+        : null;
+    return [
+      {
+        label: 'Schultage',
+        before: days(before.days),
+        after: days(after.days),
+      },
+    ].filter((c) => c.before !== c.after);
+  }
+  if (kind === 'class') {
+    fields = [['code', 'Klasse', textOf]];
+  } else {
+    fields = [
+      ['name', 'Name', textOf],
+      [
+        'language',
+        'Unterrichtssprache',
+        (v) => LANGUAGE_LABELS[v as keyof typeof LANGUAGE_LABELS] ?? textOf(v),
+      ],
+      [
+        'nearestLocationId',
+        'ÜK-Standort',
+        (v) =>
+          typeof v === 'string'
+            ? (locations.get(v) ?? 'gelöschter Standort')
+            : null,
+      ],
+      [
+        'active',
+        'Status',
+        (v) => (v === true ? 'Aktiv' : v === false ? 'Archiviert' : null),
+      ],
+    ];
+  }
+  const changes = fields.map(([key, label, format]) => ({
+    label,
+    before: e.before ? format(before[key]) : null,
+    after: e.after ? format(after[key]) : null,
+  }));
+  // An update lists what changed; a creation what it started with; a deletion what it had.
+  return changes.filter((c) =>
+    e.before && e.after ? c.before !== c.after : (c.after ?? c.before) !== null,
+  );
 }

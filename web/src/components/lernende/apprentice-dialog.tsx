@@ -37,6 +37,10 @@ const schema = z.object({
   firstName: z.string().trim().min(1, "Pflichtfeld."),
   lastName: z.string().trim().min(1, "Pflichtfeld."),
   cohortId: z.string().min(1, "Pflichtfeld."),
+  /** `YYYY-MM-DD` from the date input, or empty. */
+  birthDate: z.string().refine((value) => value === "" || value < new Date().toISOString().slice(0, 10), {
+    message: "Das Datum liegt in der Zukunft.",
+  }),
   ahvNumber: z
     .string()
     .trim()
@@ -56,6 +60,7 @@ function toFormValues(apprentice?: Apprentice): FormValues {
     firstName: apprentice?.firstName ?? "",
     lastName: apprentice?.lastName ?? "",
     cohortId: apprentice?.cohort.id ?? "",
+    birthDate: apprentice?.birthDate ?? "",
     ahvNumber: apprentice?.ahvNumber ?? "",
     email: apprentice?.email ?? "",
     vocationalSchoolId: apprentice?.vocationalSchool.id ?? "",
@@ -72,6 +77,7 @@ function toCreateDto(values: FormValues): CreateApprentice {
     schoolClassId: values.schoolClassId || null,
     ahvNumber: values.ahvNumber || null,
     email: values.email || null,
+    birthDate: values.birthDate || null,
   };
 }
 
@@ -80,6 +86,7 @@ function toUpdateDto(values: FormValues, initial: FormValues): UpdateApprentice 
   const dto: UpdateApprentice = {};
   if (values.ahvNumber !== initial.ahvNumber) dto.ahvNumber = values.ahvNumber || null;
   if (values.email !== initial.email) dto.email = values.email || null;
+  if (values.birthDate !== initial.birthDate) dto.birthDate = values.birthDate || null;
   const schoolChanged = values.vocationalSchoolId !== initial.vocationalSchoolId;
   if (schoolChanged) dto.vocationalSchoolId = values.vocationalSchoolId;
   if (schoolChanged || values.schoolClassId !== initial.schoolClassId) dto.schoolClassId = values.schoolClassId || null;
@@ -98,7 +105,7 @@ type ApprenticeDialogProps = {
 
 /**
  * Create and edit share this dialog. Creating asks for name and Jahrgang as well and then opens
- * the new Lernende/r; editing corrects AHV number, e-mail, Berufsschule and Klasse.
+ * the new Lernende/r; editing corrects birth date, AHV number, e-mail, Berufsschule and Klasse.
  */
 export function ApprenticeDialog({ open, onOpenChange, apprentice, schools, cohorts = [] }: ApprenticeDialogProps) {
   const router = useRouter();
@@ -208,6 +215,20 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools, coho
           />
         </>
       )}
+      <FormField
+        control={form.control}
+        name="birthDate"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Geburtsdatum</FormLabel>
+            <FormControl>
+              <Input {...field} type="date" className="w-44 font-mono tabular-nums" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
       <FormField
         control={form.control}
         name="ahvNumber"

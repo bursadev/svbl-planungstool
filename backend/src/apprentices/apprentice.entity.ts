@@ -31,6 +31,10 @@ export class Apprentice extends BaseEntity {
   @Column('text')
   lastName: string;
 
+  /** `YYYY-MM-DD`; with the name, identifies a person in a school's file that has no AHV number or e-mail. */
+  @Column({ type: 'date', nullable: true })
+  birthDate: string | null;
+
   @Column({ type: 'text', nullable: true })
   email: string | null;
 

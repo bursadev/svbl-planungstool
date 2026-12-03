@@ -1,4 +1,6 @@
 import {
+  IsBase64,
+  IsDateString,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -6,6 +8,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  MaxLength,
 } from 'class-validator';
 import { ListPageQuery } from '../../common/list-query.js';
 import { Track } from '../../database/enums.js';
@@ -72,11 +75,15 @@ export class CreateApprenticeDto {
   @IsOptional()
   @IsEmail()
   email?: string | null;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  birthDate?: string | null;
 }
 
 /**
  * What a planner may correct on a Lernende/r. `null` clears the AHV number,
- * the e-mail or the class; a new school without a class clears the class.
+ * the e-mail, the birth date or the class; a new school without a class clears the class.
  */
 export class UpdateApprenticeDto {
   @IsOptional()
@@ -94,4 +101,30 @@ export class UpdateApprenticeDto {
   @IsOptional()
   @IsUUID()
   schoolClassId?: string | null;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  birthDate?: string | null;
+}
+
+/**
+ * `POST /vocational-schools/:id/apprentices/import`: the school's file
+ * (.xlsx or .csv, base64) and the Jahrgang all its rows belong to. With
+ * `schoolClassId` (import on a class page) every row goes into that class.
+ */
+export class ImportApprenticesDto {
+  @IsBase64()
+  @MaxLength(10_000_000)
+  file: string;
+
+  @IsString()
+  @MaxLength(200)
+  fileName: string;
+
+  @IsUUID()
+  cohortId: string;
+
+  @IsOptional()
+  @IsUUID()
+  schoolClassId?: string;
 }

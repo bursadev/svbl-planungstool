@@ -9,6 +9,7 @@ import {
   SchoolClassesController,
   VocationalSchoolsController,
 } from './apprentices.controller.js';
+import { ApprenticeImportService } from './apprentice-import.service.js';
 import { ApprenticesService } from './apprentices.service.js';
 import { Attendance } from './attendance.entity.js';
 import { Enrollment } from './enrollment.entity.js';
@@ -37,7 +38,7 @@ import { VocationalSchool } from './vocational-school.entity.js';
     SchoolClassesController,
     ApprenticesController,
   ],
-  providers: [SchoolsService, ApprenticesService],
+  providers: [SchoolsService, ApprenticesService, ApprenticeImportService],
   exports: [TypeOrmModule, SchoolsService, ApprenticesService],
 })
 export class ApprenticesModule {}
