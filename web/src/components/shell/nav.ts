@@ -27,7 +27,6 @@ const PLANNING_NAV: NavGroup[] = [
   {
     title: "System",
     items: [
-      { label: "Import", href: "/import" },
       { label: "Benutzer", href: "/benutzer" },
       { label: "Einstellungen", href: "/einstellungen" },
     ],
