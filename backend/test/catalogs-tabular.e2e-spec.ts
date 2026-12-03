@@ -2,11 +2,10 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { parseCsv } from '../src/common/csv.js';
 import { asInstructor, asPlanner, createTestApp } from './create-app.js';
 
-/** Archive filter and search of the Qualifikationen; CSV and bulk actions of the Gerätetypen. */
-describe('Catalogs CSV and bulk (e2e)', () => {
+/** Search of the Qualifikationen; bulk delete of the Gerätetypen (neither has CSV). */
+describe('Catalogs search and bulk (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
 
@@ -28,12 +27,6 @@ describe('Catalogs CSV and bulk (e2e)', () => {
   }
 
   const api = () => request(app.getHttpServer());
-  const importCsv = (path: string, body: string, dryRun: boolean) =>
-    api()
-      .post(`${path}/import?dryRun=${dryRun}`)
-      .set(asPlanner)
-      .send({ csv: body });
-
   describe('qualifications', () => {
     it('searches ignoring accents and pages, without archiving', async () => {
       for (const body of [
@@ -89,97 +82,43 @@ describe('Catalogs CSV and bulk (e2e)', () => {
   });
 
   describe('device types', () => {
-    const header = 'Code;Name;Qualifikationen';
+    it('has no CSV endpoints; types with qualifications are entered one by one', async () => {
+      for (const path of ['export.csv', 'import-template.csv']) {
+        await api().get(`/device-types/${path}`).set(asPlanner).expect(404);
+      }
+      await api()
+        .post('/device-types/import')
+        .set(asPlanner)
+        .send({ csv: 'Code;Name' })
+        .expect(404);
 
-    it('serves the template with the Qualifikationen column', async () => {
-      const res = await api()
-        .get('/device-types/import-template.csv')
-        .set(asInstructor)
+      const [kran] = await ds.query(
+        `SELECT id FROM qualification WHERE name = 'E2E-KAT Kran'`,
+      );
+      for (const [code, name] of [
+        ['E2E-KAT-DT1', 'Stapler Test'],
+        ['E2E-KAT-DT2', 'Kran Test'],
+      ]) {
+        await api()
+          .post('/device-types')
+          .set(asPlanner)
+          .send({ code, name })
+          .expect(201);
+      }
+      const [dt1] = await ds.query(
+        `SELECT id FROM device_type WHERE code = 'E2E-KAT-DT1'`,
+      );
+      await api()
+        .put(`/device-types/${dt1.id}/qualifications`)
+        .set(asPlanner)
+        .send({ qualificationIds: [kran.id] })
         .expect(200);
-      expect(parseCsv(res.text)[0]).toEqual(header.split(';'));
-    });
-
-    it('resolves qualifications by name and reports unknown ones', async () => {
-      const bad = await importCsv(
-        '/device-types',
-        [header, 'E2E-KAT-DT1;Stapler;E2E-KAT Nope'].join('\r\n'),
-        true,
-      ).expect(200);
-      expect(bad.body.errors).toEqual([
-        {
-          line: 2,
-          column: 'Qualifikationen',
-          message: '«E2E-KAT Nope» nicht gefunden.',
-        },
-      ]);
-
-      const body = [
-        header,
-        'E2E-KAT-DT1;Stapler Test;E2E-KAT Kran, e2e-kat hebebühne',
-        'E2E-KAT-DT2;Kran Test;',
-      ].join('\r\n');
-      const real = await importCsv('/device-types', body, false).expect(200);
-      expect(real.body).toMatchObject({
-        written: true,
-        created: 2,
-        errors: [],
-      });
-
       const list = await api()
         .get('/device-types?q=E2E-KAT-DT1')
         .set(asPlanner)
         .expect(200);
-      expect(list.body).toHaveLength(1);
       expect(
         list.body[0].qualifications.map((q: { name: string }) => q.name),
-      ).toEqual(['E2E-KAT Hebebühne', 'E2E-KAT Kran']);
-
-      const exported = await api()
-        .get('/device-types/export.csv?q=E2E-KAT')
-        .set(asPlanner)
-        .expect(200);
-      expect(parseCsv(exported.text)[0]).toEqual(header.split(';'));
-      const again = await importCsv(
-        '/device-types',
-        exported.text,
-        false,
-      ).expect(200);
-      expect(again.body).toMatchObject({
-        created: 0,
-        updated: 0,
-        unchanged: 2,
-        errors: [],
-      });
-
-      // A missing column keeps the qualifications; an empty cell clears them.
-      const renamed = await importCsv(
-        '/device-types',
-        'Code;Name\r\nE2E-KAT-DT1;Stapler Neu',
-        false,
-      ).expect(200);
-      expect(renamed.body).toMatchObject({ updated: 1, errors: [] });
-      const kept = await api()
-        .get('/device-types?q=E2E-KAT-DT1')
-        .set(asPlanner)
-        .expect(200);
-      expect(kept.body[0].qualifications).toHaveLength(2);
-
-      const update = await importCsv(
-        '/device-types',
-        'Code;Qualifikationen\r\nE2E-KAT-DT1;E2E-KAT Kran',
-        false,
-      ).expect(200);
-      expect(update.body).toMatchObject({
-        updated: 1,
-        written: true,
-        errors: [],
-      });
-      const after = await api()
-        .get('/device-types?q=E2E-KAT-DT1')
-        .set(asPlanner)
-        .expect(200);
-      expect(
-        after.body[0].qualifications.map((q: { name: string }) => q.name),
       ).toEqual(['E2E-KAT Kran']);
     });
 

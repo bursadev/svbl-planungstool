@@ -1,17 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArchiveFilter, CsvMenu, ResetFilters, SearchInput } from "@/components/data";
+import { ArchiveFilter, ResetFilters, SearchInput } from "@/components/data";
 
 type CatalogToolbarProps = {
-  /** API base path of the catalogue, e.g. `/device-types`; without it, no CSV menu. */
-  basePath?: string;
-  /** Plural for the CSV dialog: «Gerätetypen importieren». */
-  plural?: string;
   searchPlaceholder: string;
-  /** API filters of the current view, for «Gefilterte Ansicht exportieren». */
-  filters: Record<string, string | undefined>;
-  filtered: boolean;
   /** Show the archive filter; off for a catalogue without archiving. */
   archive?: boolean;
   /** The create button. */
@@ -19,30 +12,16 @@ type CatalogToolbarProps = {
 };
 
 /**
- * Toolbar of one Kataloge tab: search, archive filter and reset on the left, CSV menu and the
- * create button on the right (CSV and archive filter only where the catalogue has them). Each tab
- * is its own route, so `?q=` and `?archiv=` belong to that tab.
+ * Toolbar of one Kataloge tab: search, archive filter and reset on the left, the create button on
+ * the right. Each tab is its own route, so `?q=` and `?archiv=` belong to that tab.
  */
-export function CatalogToolbar({
-  basePath,
-  plural,
-  searchPlaceholder,
-  filters,
-  filtered,
-  archive = true,
-  children,
-}: CatalogToolbarProps) {
+export function CatalogToolbar({ searchPlaceholder, archive = true, children }: CatalogToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SearchInput placeholder={searchPlaceholder} className="w-72" />
       {archive ? <ArchiveFilter /> : null}
       <ResetFilters />
-      <div className="ms-auto flex items-center gap-2">
-        {basePath && plural ? (
-          <CsvMenu basePath={basePath} plural={plural} filters={filters} filtered={filtered} />
-        ) : null}
-        {children}
-      </div>
+      <div className="ms-auto flex items-center gap-2">{children}</div>
     </div>
   );
 }

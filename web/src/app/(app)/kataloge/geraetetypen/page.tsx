@@ -16,12 +16,5 @@ export default async function GeraetetypenPage({ searchParams }: { searchParams:
     // The Gerätetyp dialog picks from every qualification, independent of the search.
     listQualifications(serverApiFetch),
   ]);
-  return (
-    <DeviceTypesPanel
-      types={deviceTypes.items}
-      qualifications={qualifications}
-      filters={filters}
-      filtered={hasFilters(params)}
-    />
-  );
+  return <DeviceTypesPanel types={deviceTypes.items} qualifications={qualifications} filtered={hasFilters(params)} />;
 }

@@ -17,14 +17,7 @@ import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Roles, WRITE_ROLES } from '../auth/roles.decorator.js';
 import { BulkActionDto, runBulk } from '../common/bulk.js';
-import { runCsvImport } from '../common/csv-import.js';
-import { CsvImportDto, isDryRun, sendPage } from '../common/list-query.js';
-import {
-  csvFile,
-  datedName,
-  exportCsv,
-  templateCsv,
-} from '../common/tabular.js';
+import { sendPage } from '../common/list-query.js';
 import { uuidPipe } from '../common/uuid.pipe.js';
 import { DeviceTypesService } from './device-types.service.js';
 import { DEVICE_TYPES_TABULAR } from './device-types.tabular.js';
@@ -50,41 +43,7 @@ export class DeviceTypesController {
     return sendPage(res, await this.types.list(query));
   }
 
-  // The fixed paths come before `:id`, which only accepts UUIDs.
-
-  /** All device types matching the list filters (no paging) as CSV, with their qualifications. */
-  @Get('export.csv')
-  async exportCsv(@Query() query: ListDeviceTypesQuery) {
-    const { items } = await this.types.list(
-      Object.assign(query, { page: undefined }),
-    );
-    return csvFile(
-      datedName(DEVICE_TYPES_TABULAR.fileName),
-      exportCsv(DEVICE_TYPES_TABULAR.columns, items),
-    );
-  }
-
-  @Get('import-template.csv')
-  template() {
-    return csvFile(
-      `${DEVICE_TYPES_TABULAR.fileName}-vorlage`,
-      templateCsv(DEVICE_TYPES_TABULAR.columns),
-    );
-  }
-
-  @Post('import')
-  @Roles(...WRITE_ROLES)
-  @HttpCode(200)
-  import(
-    @Body() dto: CsvImportDto,
-    @Query('dryRun') dryRun: string | undefined,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return runCsvImport(this.ds, DEVICE_TYPES_TABULAR, dto.csv, {
-      dryRun: isDryRun(dryRun),
-      actorUserId: user.dbUserId,
-    });
-  }
+  // `bulk` comes before `:id`, which only accepts UUIDs.
 
   @Post('bulk')
   @Roles(...WRITE_ROLES)

@@ -30,16 +30,15 @@ type DeviceTypesPanelProps = {
   types: DeviceType[];
   /** All Qualifikationen (not the filtered tab) for the dialog's picker. */
   qualifications: Qualification[];
-  /** API filters of the view, for the filtered CSV export. */
-  filters: Record<string, string | undefined>;
+  /** A search is active: the empty text says so. */
   filtered: boolean;
 };
 
 /**
- * Tab «Gerätetypen»: toolbar with search and CSV, a selectable table for bulk delete, and per-row
+ * Tab «Gerätetypen»: toolbar with search, a selectable table for bulk delete, and per-row
  * edit and delete (refused while Geräte or Kurstypen use the type). «Geräte» counts all Standorte.
  */
-export function DeviceTypesPanel({ types, qualifications, filters, filtered }: DeviceTypesPanelProps) {
+export function DeviceTypesPanel({ types, qualifications, filtered }: DeviceTypesPanelProps) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<DeviceType | undefined>();
@@ -75,14 +74,7 @@ export function DeviceTypesPanel({ types, qualifications, filters, filtered }: D
 
   return (
     <div className="flex flex-col gap-3">
-      <CatalogToolbar
-        basePath={DEVICE_TYPES_PATH}
-        plural="Gerätetypen"
-        searchPlaceholder="Code, Name"
-        filters={filters}
-        filtered={filtered}
-        archive={false}
-      >
+      <CatalogToolbar searchPlaceholder="Code, Name" archive={false}>
         <Button onClick={openCreate}>
           <PlusIcon data-icon="inline-start" />
           Gerätetyp anlegen

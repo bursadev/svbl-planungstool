@@ -17,7 +17,6 @@ const COLUMNS = 3;
 
 type QualificationsPanelProps = {
   qualifications: Qualification[];
-  filters: Record<string, string | undefined>;
   filtered: boolean;
 };
 
@@ -25,7 +24,7 @@ type QualificationsPanelProps = {
  * Tab «Qualifikationen»: what an Ausbilder must hold for a Kurstyp or Gerätetyp. Search, per-row
  * edit and delete (refused while in use).
  */
-export function QualificationsPanel({ qualifications, filters, filtered }: QualificationsPanelProps) {
+export function QualificationsPanel({ qualifications, filtered }: QualificationsPanelProps) {
   const router = useRouter();
   // The dialogs keep their last target while closing, so the title does not flip mid-animation.
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -47,7 +46,7 @@ export function QualificationsPanel({ qualifications, filters, filtered }: Quali
 
   return (
     <div className="flex flex-col gap-3">
-      <CatalogToolbar searchPlaceholder="Name" filters={filters} filtered={filtered} archive={false}>
+      <CatalogToolbar searchPlaceholder="Name" archive={false}>
         <Button
           onClick={() => {
             setEditTarget(undefined);
