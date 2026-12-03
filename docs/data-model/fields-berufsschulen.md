@@ -77,6 +77,6 @@ Tick what you want done together with the field drop.
 - [x] Schultage dialog: drop the evening flag
 - [x] List: search over name and ÜK-Standort (not Ort and Kontakt); columns stay Name, Sprache, ÜK-Standort, Klassen, Lernende, Status
 - [x] List subtitle: rewrite without «Ferien»
-- [x] CSV export and import: drop the removed columns
+- [x] CSV export, import and bulk actions on the list: dropped (2026-12-03). Schools are created, archived and deleted one at a time; Lernende come in through the Excel import on the school or class page
 - [x] Add a history tab (audit events) like on Lernende. Not needed for the field drop, but it follows the same pattern
 - [x] Delete only what nothing refers to: a school without classes and learners, a class without learners (one at a time, on the class page; no bulk delete). Otherwise the school is archived; the delete button is not shown

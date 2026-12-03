@@ -2,17 +2,12 @@ import type { Metadata } from "next";
 import { CreateSchoolButton } from "@/components/berufsschulen/create-school-button";
 import { SchoolFiltersBar } from "@/components/berufsschulen/filters-bar";
 import { SchoolsTable } from "@/components/berufsschulen/schools-table";
-import { ArchiveFilter, CsvMenu, ResetFilters, SearchInput } from "@/components/data";
+import { ArchiveFilter, ResetFilters, SearchInput } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
 import { listLocations } from "@/lib/api/locations";
 import { serverApiFetch } from "@/lib/api/server";
-import {
-  VOCATIONAL_SCHOOLS_PATH,
-  listVocationalSchools,
-  vocationalSchoolQuery,
-  type VocationalSchoolFilters,
-} from "@/lib/api/vocational-schools";
-import { first, hasFilters, oneOf, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
+import { listVocationalSchools, type VocationalSchoolFilters } from "@/lib/api/vocational-schools";
+import { first, oneOf, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Berufsschulen" };
 
@@ -47,20 +42,7 @@ export default async function BerufsschulenPage({ searchParams }: { searchParams
   return (
     <>
       <div className="flex flex-col gap-1">
-        <PageHeader
-          title="Berufsschulen"
-          actions={
-            <>
-              <CsvMenu
-                basePath={VOCATIONAL_SCHOOLS_PATH}
-                plural="Berufsschulen"
-                filters={vocationalSchoolQuery(filters)}
-                filtered={hasFilters(params)}
-              />
-              <CreateSchoolButton locations={locationOptions} />
-            </>
-          }
-        />
+        <PageHeader title="Berufsschulen" actions={<CreateSchoolButton locations={locationOptions} />} />
         <p className="text-sm text-muted-foreground">
           Pro Berufsschule die Unterrichtssprache und den ÜK-Standort ihrer Lernenden, dazu die Klassen mit ihren
           Schultagen. Die Planung legt keine ÜK-Tage auf Schultage.
