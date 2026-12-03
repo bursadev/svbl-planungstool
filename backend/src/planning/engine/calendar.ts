@@ -70,6 +70,16 @@ export function schoolYearStart(date: IsoDate): number {
   return month >= 8 ? year : year - 1;
 }
 
+/** «2026/27» for the school year that starts in August 2026. */
+export function formatSchoolYear(start: number): string {
+  return `${start}/${String(start + 1).slice(-2)}`;
+}
+
+/** A Jahrgang's label: its first school year and the Lehrgang, «2026/27 EFZ». */
+export function cohortLabel(track: Track, startYear: number): string {
+  return `${formatSchoolYear(startYear)} ${track.toUpperCase()}`;
+}
+
 /**
  * Semester of a cohort in the period that starts on `periodStartsOn`:
  * `2 · (schoolYearStart − startYear) + (spring ? 2 : 1)`; null when the

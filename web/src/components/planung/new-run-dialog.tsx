@@ -18,12 +18,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ApiError } from "@/lib/api";
 import { createPlanningRun, type PlanningRun } from "@/lib/api/planning-runs";
 import { cn } from "@/lib/utils";
+import { currentSchoolYearStart, formatSchoolYear } from "@/lib/format";
 import { formatPeriod, semesterPeriods } from "./labels";
 
 /** School years offered: the running one and the next two. */
 function schoolYears(): number[] {
-  const now = new Date();
-  const start = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+  const start = currentSchoolYearStart();
   return [start, start + 1, start + 2];
 }
 
@@ -79,7 +79,7 @@ export function NewRunDialog({ existing }: { existing: Pick<PlanningRun, "label"
               <SelectContent>
                 {years.map((y) => (
                   <SelectItem key={y} value={String(y)}>
-                    {y}/{String(y + 1).slice(2)}
+                    {formatSchoolYear(y)}
                   </SelectItem>
                 ))}
               </SelectContent>

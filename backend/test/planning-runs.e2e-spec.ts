@@ -127,10 +127,10 @@ describe('Planning runs (e2e)', () => {
 
   async function cleanup(): Promise<void> {
     await ds.query(
-      `DELETE FROM "course" WHERE planning_run_id IN (SELECT id FROM "planning_run" WHERE label LIKE 'E2ER%' OR label = 'Herbstsemester 2087')`,
+      `DELETE FROM "course" WHERE planning_run_id IN (SELECT id FROM "planning_run" WHERE label LIKE 'E2ER%' OR label = 'Herbstsemester 2087/88')`,
     );
     await ds.query(
-      `DELETE FROM "planning_run" WHERE label LIKE 'E2ER%' OR label = 'Herbstsemester 2087'`,
+      `DELETE FROM "planning_run" WHERE label LIKE 'E2ER%' OR label = 'Herbstsemester 2087/88'`,
     );
     await ds.query(
       `DELETE FROM "audit_entry" WHERE entity_type = 'planning_run' AND summary LIKE '%2087%'`,
@@ -177,7 +177,7 @@ describe('Planning runs (e2e)', () => {
       .send(PERIOD)
       .expect(201);
     expect(created.body).toMatchObject({
-      label: 'Herbstsemester 2087',
+      label: 'Herbstsemester 2087/88',
       periodStartsOn: '2087-08-01',
       periodEndsOn: '2088-01-31',
       stage: 'demand',
@@ -209,7 +209,7 @@ describe('Planning runs (e2e)', () => {
       .set(asPlanner)
       .send(PERIOD)
       .expect(409);
-    expect(duplicate.body.message).toContain('Herbstsemester 2087');
+    expect(duplicate.body.message).toContain('Herbstsemester 2087/88');
 
     const list = await api()
       .get('/planning-runs')

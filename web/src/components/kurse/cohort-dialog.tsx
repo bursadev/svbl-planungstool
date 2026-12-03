@@ -11,13 +11,13 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApiError } from "@/lib/api";
 import { createCohort, updateCohort, type Cohort, type CreateCohort } from "@/lib/api/curriculum";
-import { TRACK_LABELS, type Track } from "@/lib/format";
-import { NumberInput } from "@/components/data/number-input";
+import { TRACK_LABELS, currentSchoolYearStart, schoolYearRange, type Track } from "@/lib/format";
+import { SchoolYearSelect } from "@/components/data/school-year-select";
 
 const yearMessage = "Jahr zwischen 2000 und 2100.";
 const year = () => z.number({ error: yearMessage }).int(yearMessage).min(2000, yearMessage).max(2100, yearMessage);
 
-/** Mirrors `CreateCohortDto`; the backend derives the label «2026 EFZ». */
+/** Mirrors `CreateCohortDto`; the backend derives the label «2026/27 EFZ» from the first school year. */
 const schema = z.object({
   track: z.enum(["efz", "eba"], { error: "Ungültiger Wert." }),
   startYear: year(),
@@ -28,7 +28,7 @@ type FormValues = z.infer<typeof schema>;
 function toFormValues(defaultTrack: Track, cohort?: Cohort): FormValues {
   return {
     track: cohort?.track ?? defaultTrack,
-    startYear: cohort?.startYear ?? new Date().getFullYear(),
+    startYear: cohort?.startYear ?? currentSchoolYearStart(),
   };
 }
 
@@ -109,11 +109,16 @@ export function CohortDialog({ open, onOpenChange, defaultTrack, cohort }: Cohor
         <FormField
           control={form.control}
           name="startYear"
-          render={({ field: { value, onChange, ...field } }) => (
+          render={({ field }) => (
             <FormItem>
-              <FormLabel>Startjahr</FormLabel>
+              <FormLabel>Lehrbeginn</FormLabel>
               <FormControl>
-                <NumberInput {...field} value={value} onChange={onChange} min={2000} max={2100} />
+                <SchoolYearSelect
+                  value={field.value}
+                  onChange={field.onChange}
+                  years={schoolYearRange(4, 1, [field.value])}
+                  className="w-full font-mono tabular-nums"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

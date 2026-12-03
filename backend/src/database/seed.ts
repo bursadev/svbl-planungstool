@@ -39,6 +39,7 @@ import {
   RoomPurpose,
   Track,
 } from './enums.js';
+import { cohortLabel } from '../planning/engine/calendar.js';
 
 /**
  * Loads the prototype's demo data (web/src/proto/svbl-planung.logic.ts) into
@@ -573,7 +574,7 @@ async function seed(em: EntityManager): Promise<void> {
       await insert(Cohort, {
         track: c.track,
         startYear: c.startYear,
-        label: c.label,
+        label: cohortLabel(c.track, c.startYear),
       }),
     );
   }

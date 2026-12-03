@@ -49,7 +49,7 @@ export function SchoolClassesPanel({ schoolId, groups, total, startYearOptions, 
         <UrlSelect
           param="startjahr"
           label="Lehrbeginn"
-          allLabel="Alle Startjahre"
+          allLabel="Alle Jahrgänge"
           options={startYearOptions}
           className="w-48"
         />

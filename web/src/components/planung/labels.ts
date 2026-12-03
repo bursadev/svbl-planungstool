@@ -1,5 +1,6 @@
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
+import { formatSchoolYear, schoolYearOf } from "@/lib/format";
 import type { StatusTone } from "@/components/data";
 import type { IssueKind, PlanningRun, PlanningRunStage, ReadinessRule } from "@/lib/api/planning-runs";
 
@@ -56,21 +57,19 @@ export function formatPeriod(startsOn: string, endsOn: string): string {
 
 /** The school year a period belongs to: «2026/27» for anything from August 2026 to July 2027. */
 export function schoolYearLabel(startsOn: string): string {
-  const d = parseISO(startsOn);
-  const start = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
-  return `${start}/${String(start + 1).slice(2)}`;
+  return schoolYearOf(startsOn);
 }
 
 /** Semester periods of a school year: Herbstsemester 1.8.–31.1., Frühlingssemester 1.2.–31.7. */
 export function semesterPeriods(schoolYearStart: number): { label: string; periodStartsOn: string; periodEndsOn: string }[] {
   return [
     {
-      label: `Herbstsemester ${schoolYearStart}`,
+      label: `Herbstsemester ${formatSchoolYear(schoolYearStart)}`,
       periodStartsOn: `${schoolYearStart}-08-01`,
       periodEndsOn: `${schoolYearStart + 1}-01-31`,
     },
     {
-      label: `Frühlingssemester ${schoolYearStart + 1}`,
+      label: `Frühlingssemester ${formatSchoolYear(schoolYearStart)}`,
       periodStartsOn: `${schoolYearStart + 1}-02-01`,
       periodEndsOn: `${schoolYearStart + 1}-07-31`,
     },

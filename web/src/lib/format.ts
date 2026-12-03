@@ -56,3 +56,29 @@ export const TRACK_LABELS: Record<Track, string> = {
   efz: "EFZ",
   eba: "EBA",
 };
+
+/** «2026/27» for the school year that starts in August 2026. */
+export function formatSchoolYear(start: number): string {
+  return `${start}/${String(start + 1).slice(-2)}`;
+}
+
+/** The school year runs August to July: October 2026 → 2026, March 2027 → 2026. */
+export function currentSchoolYearStart(today: Date = new Date()): number {
+  return today.getMonth() >= 7 ? today.getFullYear() : today.getFullYear() - 1;
+}
+
+/** The school year of a date: «2026/27» for anything from August 2026 to July 2027. */
+export function schoolYearOf(value: DateInput): string {
+  return formatSchoolYear(currentSchoolYearStart(toDate(value)));
+}
+
+/**
+ * School years for a picker, newest first: `back` years before the current one up to `ahead`
+ * after it, plus any `extra` years (e.g. the value being edited) outside that range.
+ */
+export function schoolYearRange(back: number, ahead: number, extra: number[] = []): number[] {
+  const current = currentSchoolYearStart();
+  const years = new Set(extra.filter((year) => Number.isInteger(year)));
+  for (let year = current - back; year <= current + ahead; year++) years.add(year);
+  return [...years].sort((a, b) => b - a);
+}

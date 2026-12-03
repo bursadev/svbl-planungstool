@@ -1,7 +1,9 @@
 import { Track } from '../../database/enums.js';
 import {
   addDays,
+  cohortLabel,
   cohortSemester,
+  formatSchoolYear,
   datesBetween,
   dayPatterns,
   formatDate,
@@ -42,6 +44,12 @@ describe('calendar', () => {
   it('formats dates the Swiss way', () => {
     expect(formatDate('2027-03-04')).toBe('4.3.2027');
     expect(formatDate('2027-03-04', { year: false })).toBe('4.3.');
+  });
+
+  it('names school years and Jahrgänge by their school year', () => {
+    expect(formatSchoolYear(2026)).toBe('2026/27');
+    expect(formatSchoolYear(2099)).toBe('2099/00');
+    expect(cohortLabel(Track.Eba, 2027)).toBe('2027/28 EBA');
   });
 
   it('cohortSemester counts from the August of the start year', () => {

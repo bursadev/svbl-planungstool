@@ -3,17 +3,17 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { applyApiErrors } from "@/components/form/api-errors";
 import { FormDialog } from "@/components/form/form-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { replaceSchoolClassDays, type ReplaceSchoolClassDays, type SchoolClass } from "@/lib/api/vocational-schools";
 import { WEEKDAYS, WEEKDAY_LABELS } from "@/lib/labels";
-import { currentSchoolYearStart, formatSchoolYear } from "./labels";
+import { SchoolYearSelect } from "@/components/data/school-year-select";
+import { currentSchoolYearStart, formatSchoolYear, schoolYearRange } from "@/lib/format";
 
 const yearMessage = "Ganze Zahl zwischen 2000 und 2100.";
 
@@ -67,13 +67,6 @@ export function SchoolDaysDialog({ open, onOpenChange, schoolClass }: SchoolDays
     if (open) form.reset(toFormValues(schoolClass));
   }, [open, schoolClass, form]);
 
-  // `useWatch` instead of `form.watch`: the React Compiler can memoize around a hook subscription.
-  const schoolYearStart = useWatch({
-    control: form.control,
-    name: "schoolYearStart",
-  });
-  const yearLabel = Number.isInteger(schoolYearStart) ? formatSchoolYear(schoolYearStart) : "–";
-
   async function onSubmit(values: FormValues) {
     try {
       await replaceSchoolClassDays(schoolClass.id, toDto(values));
@@ -100,29 +93,18 @@ export function SchoolDaysDialog({ open, onOpenChange, schoolClass }: SchoolDays
         render={({ field }) => (
           <FormItem>
             <FormLabel>Schuljahr</FormLabel>
-            <div className="flex items-center gap-3">
-              <FormControl>
-                <Input
-                  type="number"
-                  min={2000}
-                  max={2100}
-                  step={1}
-                  inputMode="numeric"
-                  name={field.name}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  value={Number.isNaN(field.value) ? "" : field.value}
-                  onChange={(event) => {
-                    const next = event.target.value === "" ? Number.NaN : event.target.valueAsNumber;
-                    field.onChange(next);
-                    // Switching the year shows that year's days; unsaved ticks of the old year are dropped.
-                    if (Number.isInteger(next)) form.setValue("days", daysFor(schoolClass, next));
-                  }}
-                  className="w-28 font-mono tabular-nums"
-                />
-              </FormControl>
-              <span className="text-sm text-muted-foreground">Schuljahr {yearLabel}</span>
-            </div>
+            <FormControl>
+              <SchoolYearSelect
+                value={field.value}
+                onChange={(next) => {
+                  field.onChange(next);
+                  // Switching the year shows that year's days; unsaved ticks of the old year are dropped.
+                  form.setValue("days", daysFor(schoolClass, next));
+                }}
+                years={schoolYearRange(1, 1, [field.value])}
+                className="w-32 font-mono tabular-nums"
+              />
+            </FormControl>
             <FormMessage />
           </FormItem>
         )}

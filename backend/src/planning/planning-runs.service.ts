@@ -30,7 +30,12 @@ import { AuditService } from '../system/audit.service.js';
 import { DemandApprentice } from './demand-apprentice.entity.js';
 import { Demand } from './demand.entity.js';
 import type { CreatePlanningRunDto } from './dto/planning-run.dto.js';
-import { addDays, isoWeek, schoolYearStart } from './engine/calendar.js';
+import {
+  addDays,
+  formatSchoolYear,
+  isoWeek,
+  schoolYearStart,
+} from './engine/calendar.js';
 import {
   compareGroups,
   generateDemand,
@@ -170,10 +175,10 @@ export interface PlanningOverview {
 
 const MAX_PERIOD_DAYS = 366;
 
+/** «Herbstsemester 2026/27», «Frühlingssemester 2026/27»: the semester and its school year. */
 function defaultLabel(startsOn: IsoDate): string {
-  const year = Number(startsOn.slice(0, 4));
   const spring = Number(startsOn.slice(5, 7)) < 8;
-  return `${spring ? 'Frühlingssemester' : 'Herbstsemester'} ${year}`;
+  return `${spring ? 'Frühlingssemester' : 'Herbstsemester'} ${formatSchoolYear(schoolYearStart(startsOn))}`;
 }
 
 interface CountRow {

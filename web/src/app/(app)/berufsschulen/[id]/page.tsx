@@ -13,7 +13,7 @@ import { listLocations } from "@/lib/api/locations";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
 import { getMe } from "@/lib/api/me";
 import { getSchoolHistory, getVocationalSchool, type SchoolClass } from "@/lib/api/vocational-schools";
-import { LANGUAGE_LABELS } from "@/lib/format";
+import { LANGUAGE_LABELS, formatSchoolYear } from "@/lib/format";
 import { first, type SearchParams } from "@/lib/list-params";
 
 type BerufsschuleDetailPageProps = {
@@ -45,7 +45,7 @@ function groupByStartYear(classes: SchoolClass[]): ClassGroup[] {
     const key = year === undefined ? UNKNOWN_START : String(year);
     const group = groups.get(key) ?? {
       key,
-      label: year === undefined ? "Lehrbeginn unbekannt (ohne Lernende)" : `Lehrbeginn ${year}`,
+      label: year === undefined ? "Lehrbeginn unbekannt (ohne Lernende)" : `Lehrbeginn ${formatSchoolYear(year)}`,
       classes: [],
     };
     group.classes.push(schoolClass);
@@ -93,7 +93,7 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
   const allGroups = groupByStartYear(school.classes);
   const startYearOptions = allGroups.map((group) => ({
     value: group.key,
-    label: group.key === UNKNOWN_START ? "Unbekannt" : group.key,
+    label: group.key === UNKNOWN_START ? "Unbekannt" : formatSchoolYear(Number(group.key)),
   }));
   const search = normalize(first(query.q)?.trim() ?? "");
   const startYear = first(query.startjahr);

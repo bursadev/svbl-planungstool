@@ -1,15 +1,6 @@
 import type { SchoolClassDay } from "@/lib/api/vocational-schools";
+import { formatSchoolYear } from "@/lib/format";
 import { WEEKDAY_SHORT_LABELS, type Weekday } from "@/lib/labels";
-
-/** `2026/27` for the school year that starts in August 2026. */
-export function formatSchoolYear(start: number): string {
-  return `${start}/${String(start + 1).slice(-2)}`;
-}
-
-/** The school year runs August to July: October 2026 → 2026, March 2027 → 2026. */
-export function currentSchoolYearStart(today: Date = new Date()): number {
-  return today.getMonth() >= 7 ? today.getFullYear() : today.getFullYear() - 1;
-}
 
 function shortWeekday(weekday: number): string {
   return WEEKDAY_SHORT_LABELS[weekday as Weekday] ?? String(weekday);

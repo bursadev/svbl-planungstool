@@ -12,7 +12,6 @@ describe('Curriculum (e2e)', () => {
   let ds: DataSource;
   let efz1: string;
   let efz2: string;
-  let eba1: string;
   let adult: string;
   let locationId: string;
   const api = () => request(app.getHttpServer());
@@ -33,7 +32,6 @@ describe('Curriculum (e2e)', () => {
       });
     efz1 = (await mk('E2EB-1')).id;
     efz2 = (await mk('E2EB-2')).id;
-    eba1 = (await mk('E2EB-3')).id;
     adult = (await mk('E2EB-4', 'adult')).id;
     locationId = (
       await ds.getRepository(Location).save({
@@ -148,7 +146,7 @@ describe('Curriculum (e2e)', () => {
       .send({ track: 'efz', startYear: 2090 })
       .expect(201);
     // The label is derived; a sent label or end year is rejected.
-    expect(cohortEfz.body).toMatchObject({ label: '2090 EFZ' });
+    expect(cohortEfz.body).toMatchObject({ label: '2090/91 EFZ' });
     expect(cohortEfz.body).not.toHaveProperty('expectedEndYear');
     await api()
       .post('/cohorts')
@@ -178,7 +176,7 @@ describe('Curriculum (e2e)', () => {
       .expect(201);
     expect(window.body).toMatchObject({
       curriculumModule: { id: m1.body.id, courseType: { code: 'E2EB-1' } },
-      cohort: { label: '2090 EFZ' },
+      cohort: { label: '2090/91 EFZ' },
       startsOn: '2099-09-01',
       endsOn: '2099-11-30',
       location: null,

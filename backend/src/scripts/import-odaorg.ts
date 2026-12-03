@@ -34,6 +34,7 @@ import {
 import { Instructor } from '../instructors/instructor.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { Room } from '../locations/room.entity.js';
+import { cohortLabel } from '../planning/engine/calendar.js';
 
 /**
  * Loads the JSON written by tools/odaorg-crawler into the database:
@@ -727,7 +728,7 @@ export async function buildPlan(): Promise<Plan> {
       plan.cohorts.push({
         track,
         startYear,
-        label: `${startYear} ${track.toUpperCase()}`,
+        label: cohortLabel(track, startYear),
       });
     }
     return key;

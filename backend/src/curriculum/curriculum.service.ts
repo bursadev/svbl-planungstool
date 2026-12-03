@@ -8,6 +8,7 @@ import { DataSource, In, Repository, type FindOptionsWhere } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import { CourseType } from '../courses/course-type.entity.js';
 import { CourseKind, Track } from '../database/enums.js';
+import { cohortLabel } from '../planning/engine/calendar.js';
 import { Location } from '../locations/location.entity.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
 import { Cohort } from './cohort.entity.js';
@@ -486,7 +487,7 @@ function assertPeriod(startsOn: string, endsOn: string): void {
   }
 }
 
-/** A Jahrgang's columns: the label is always «startYear Lehrgang», e.g. «2024 EFZ». */
+/** A Jahrgang's columns: the label is always its first school year and Lehrgang, «2026/27 EFZ». */
 function cohortOf(dto: {
   track: Track;
   startYear: number;
@@ -494,6 +495,6 @@ function cohortOf(dto: {
   return {
     track: dto.track,
     startYear: dto.startYear,
-    label: `${dto.startYear} ${dto.track.toUpperCase()}`,
+    label: cohortLabel(dto.track, dto.startYear),
   };
 }
