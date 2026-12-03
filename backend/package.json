@@ -32,7 +32,8 @@
     "migration:create": "typeorm migration:create",
     "migration:run": "pnpm build && typeorm -d dist/database/data-source.js migration:run",
     "migration:run:prod": "typeorm -d dist/database/data-source.js migration:run",
-    "migration:revert": "pnpm build && typeorm -d dist/database/data-source.js migration:revert"
+    "migration:revert": "pnpm build && typeorm -d dist/database/data-source.js migration:revert",
+    "import:odaorg": "pnpm build && node dist/scripts/import-odaorg.js"
   },
   "dependencies": {
     "@clerk/backend": "^3.21.0",
