@@ -9,12 +9,7 @@ import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/lib/api";
-import {
-  approveAvailability,
-  deleteAvailability,
-  rejectAvailability,
-  type Availability,
-} from "@/lib/api/instructors";
+import { approveAvailability, deleteAvailability, rejectAvailability, type Availability } from "@/lib/api/instructors";
 import { formatDate } from "@/lib/format";
 import { AvailabilityDialog } from "./availability-dialog";
 import { AVAILABILITY_KIND_LABELS, AVAILABILITY_STATUS_LABELS } from "@/lib/labels";
@@ -29,8 +24,8 @@ type AvailabilitiesPanelProps = {
 };
 
 /**
- * Tab «Verfügbarkeit»: the list of periods with Genehmigen/Ablehnen for requests, edit and delete,
- * plus «Absenz erfassen». The 8-week grid comes with the planning slice.
+ * Tab «Abwesenheiten»: the list of periods with Genehmigen/Ablehnen for requests, edit and delete,
+ * plus «Abwesenheit erfassen». The 8-week grid comes with the planning slice.
  */
 export function AvailabilitiesPanel({ instructorId, availabilities }: AvailabilitiesPanelProps) {
   const router = useRouter();
@@ -79,7 +74,7 @@ export function AvailabilitiesPanel({ instructorId, availabilities }: Availabili
     if (!deleteTarget) return;
     try {
       await deleteAvailability(deleteTarget.id);
-      toast.success("Absenz gelöscht");
+      toast.success("Abwesenheit gelöscht");
       router.refresh();
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : "Unerwarteter Fehler.");
@@ -97,7 +92,7 @@ export function AvailabilitiesPanel({ instructorId, availabilities }: Availabili
         </p>
         <Button variant="outline" size="sm" onClick={openCreate}>
           <PlusIcon data-icon="inline-start" />
-          Absenz erfassen
+          Abwesenheit erfassen
         </Button>
       </div>
 
@@ -116,7 +111,7 @@ export function AvailabilitiesPanel({ instructorId, availabilities }: Availabili
         </TableHeader>
         <TableBody>
           {availabilities.length === 0 ? (
-            <DataTableEmpty colSpan={COLUMNS}>Noch keine Absenzen erfasst.</DataTableEmpty>
+            <DataTableEmpty colSpan={COLUMNS}>Noch keine Abwesenheiten erfasst.</DataTableEmpty>
           ) : (
             availabilities.map((availability) => {
               const deciding = decidingId === availability.id;
@@ -131,7 +126,10 @@ export function AvailabilitiesPanel({ instructorId, availabilities }: Availabili
                       label={AVAILABILITY_STATUS_LABELS[availability.status]}
                     />
                   </DataTableCell>
-                  <DataTableCell className="max-w-xs truncate text-muted-foreground" title={availability.note ?? undefined}>
+                  <DataTableCell
+                    className="max-w-xs truncate text-muted-foreground"
+                    title={availability.note ?? undefined}
+                  >
                     {availability.note || "–"}
                   </DataTableCell>
                   <DataTableCell className="py-1.5 text-right">
@@ -190,7 +188,7 @@ export function AvailabilitiesPanel({ instructorId, availabilities }: Availabili
         title={
           deleteTarget
             ? `${AVAILABILITY_KIND_LABELS[deleteTarget.kind]} ${formatDate(deleteTarget.startsOn)} – ${formatDate(deleteTarget.endsOn)} löschen?`
-            : "Absenz löschen?"
+            : "Abwesenheit löschen?"
         }
         description="Der Eintrag wird dauerhaft gelöscht."
         onConfirm={handleDelete}

@@ -11,7 +11,6 @@ import { EMPLOYMENT_TYPE_LABELS, LANGUAGE_LABELS } from '../common/labels.js';
 import { applyArchive, applySearch, type Page } from '../common/list-query.js';
 import {
   AvailabilityKind,
-  AvailabilitySource,
   AvailabilityStatus,
   UserRole,
 } from '../database/enums.js';
@@ -425,9 +424,6 @@ export class InstructorsService {
           : dto.kind === AvailabilityKind.Vacation
             ? AvailabilityStatus.Requested
             : AvailabilityStatus.Approved,
-      source: requested
-        ? AvailabilitySource.Request
-        : AvailabilitySource.Manual,
       requestedByUserId: actor.dbUserId,
       note: dto.note ?? null,
     });
@@ -710,8 +706,7 @@ function kindLabel(kind: AvailabilityKind): string {
     vacation: 'Ferien',
     training: 'Weiterbildung',
     sick: 'Krankheit',
-    blocked: 'Sperre',
-    available: 'Verfügbarkeit',
+    other: 'Andere',
   };
   return labels[kind];
 }

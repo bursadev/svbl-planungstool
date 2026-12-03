@@ -51,8 +51,7 @@ const KIND_LABELS: Record<AvailabilityKind, string> = {
   [AvailabilityKind.Vacation]: 'Ferien',
   [AvailabilityKind.Training]: 'Weiterbildung',
   [AvailabilityKind.Sick]: 'Krankheit',
-  [AvailabilityKind.Blocked]: 'Sperre',
-  [AvailabilityKind.Available]: 'Verfügbarkeit',
+  [AvailabilityKind.Other]: 'Abwesenheit',
 };
 
 const STATUS_LABELS: Record<AvailabilityStatus, string> = {
@@ -248,7 +247,6 @@ export function checkInstructor(
   const absences = snapshot.availabilities.filter(
     (a) =>
       a.instructorId === instructor.id &&
-      a.kind !== AvailabilityKind.Available &&
       a.status !== AvailabilityStatus.Rejected &&
       a.startsOn <= last &&
       a.endsOn >= first,

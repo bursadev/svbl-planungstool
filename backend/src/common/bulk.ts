@@ -36,7 +36,7 @@ export interface BulkResult {
 const REFERENCING_TABLES: Record<string, string> = {
   apprentice: 'Lernenden',
   assignment: 'Einsätzen',
-  availability: 'Verfügbarkeiten',
+  availability: 'Abwesenheiten',
   cohort: 'Jahrgängen',
   course: 'Kursen',
   course_day: 'Kurstagen',

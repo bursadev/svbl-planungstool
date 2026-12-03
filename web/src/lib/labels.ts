@@ -63,8 +63,7 @@ export const AVAILABILITY_KIND_LABELS: Record<AvailabilityKind, string> = {
   vacation: "Ferien",
   training: "Weiterbildung",
   sick: "Krankheit",
-  blocked: "Sperre",
-  available: "Verfügbar",
+  other: "Andere",
 };
 
 export const AVAILABILITY_STATUS_LABELS: Record<AvailabilityStatus, string> = {
@@ -113,4 +112,3 @@ export const APPRENTICE_STATUS_LABELS: Record<ApprenticeStatus, string> = {
   finished: "abgeschlossen",
   dropped: "abgebrochen",
 };
-

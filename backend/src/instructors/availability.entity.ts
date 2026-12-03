@@ -10,20 +10,17 @@ import {
 import { BaseEntity } from '../database/base.entity.js';
 import {
   AVAILABILITY_KIND_ENUM,
-  AVAILABILITY_SOURCE_ENUM,
   AVAILABILITY_STATUS_ENUM,
   AvailabilityKind,
-  AvailabilitySource,
   AvailabilityStatus,
 } from '../database/enums.js';
 import { User } from '../users/user.entity.js';
 import { Instructor } from './instructor.entity.js';
 
 /**
- * Verfügbarkeit: a period in an instructor's calendar. `vacation` starts as
- * `requested` and needs planner approval; other kinds are `approved` on
- * creation; `available` is the positive declaration of freelancers.
- * "Assigned" periods are derived from assignments, not stored here.
+ * Abwesenheit: a period in which an instructor is not available. `vacation`
+ * starts as `requested` and needs planner approval; other kinds are `approved`
+ * on creation. Einsätze are derived from assignments, not stored here.
  */
 @Entity()
 @Check('"starts_on" <= "ends_on"')
@@ -57,14 +54,6 @@ export class Availability extends BaseEntity {
     enumName: AVAILABILITY_STATUS_ENUM,
   })
   status: AvailabilityStatus;
-
-  @Column({
-    type: 'enum',
-    enum: AvailabilitySource,
-    enumName: AVAILABILITY_SOURCE_ENUM,
-    default: AvailabilitySource.Manual,
-  })
-  source: AvailabilitySource;
 
   @Column({ type: 'uuid', nullable: true })
   requestedByUserId: string | null;

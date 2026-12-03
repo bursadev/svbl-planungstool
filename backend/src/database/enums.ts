@@ -84,8 +84,7 @@ export enum AvailabilityKind {
   Vacation = 'vacation',
   Training = 'training',
   Sick = 'sick',
-  Blocked = 'blocked',
-  Available = 'available',
+  Other = 'other',
 }
 export const AVAILABILITY_KIND_ENUM = 'availability_kind';
 
@@ -95,13 +94,6 @@ export enum AvailabilityStatus {
   Rejected = 'rejected',
 }
 export const AVAILABILITY_STATUS_ENUM = 'availability_status';
-
-export enum AvailabilitySource {
-  Manual = 'manual',
-  Request = 'request',
-  Import = 'import',
-}
-export const AVAILABILITY_SOURCE_ENUM = 'availability_source';
 
 export enum CourseKind {
   Uk = 'uk',

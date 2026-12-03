@@ -154,10 +154,10 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
             ),
           },
           {
-            value: "verfuegbarkeit",
+            value: "abwesenheiten",
             label: (
               <>
-                Verfügbarkeit
+                Abwesenheiten
                 {openRequests > 0 ? (
                   <span className="font-mono text-xs text-warn tabular-nums" title={`${openRequests} offene Anträge`}>
                     {openRequests}

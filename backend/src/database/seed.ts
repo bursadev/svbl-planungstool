@@ -30,7 +30,6 @@ import {
   AssignmentRole,
   AssignmentStatus,
   AvailabilityKind,
-  AvailabilitySource,
   AvailabilityStatus,
   CourseKind,
   CourseStatus,
@@ -949,10 +948,6 @@ async function seed(em: EntityManager): Promise<void> {
       endsOn: iso(addDays(monday(a.kw), 4)),
       kind: a.kind,
       status: a.status,
-      source:
-        a.kind === AvailabilityKind.Vacation
-          ? AvailabilitySource.Request
-          : AvailabilitySource.Manual,
     });
   }
 

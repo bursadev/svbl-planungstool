@@ -407,10 +407,8 @@ describe('Instructors (e2e)', () => {
       .set(asPlanner)
       .send({ startsOn: '2026-11-02', endsOn: '2026-11-06', kind: 'vacation' })
       .expect(201);
-    expect(vacation.body).toMatchObject({
-      status: 'requested',
-      source: 'manual',
-    });
+    expect(vacation.body.status).toBe('requested');
+    expect(vacation.body).not.toHaveProperty('source');
 
     const training = await api()
       .post(`/instructors/${id}/availabilities`)

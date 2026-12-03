@@ -7,9 +7,8 @@ import type { Language } from "../format";
 export type EmploymentType = "employee" | "freelancer";
 export type InstructorStatus = "active" | "inactive";
 export type QualificationStatus = "valid" | "expiring" | "expired";
-export type AvailabilityKind = "vacation" | "training" | "sick" | "blocked" | "available";
+export type AvailabilityKind = "vacation" | "training" | "sick" | "other";
 export type AvailabilityStatus = "requested" | "approved" | "rejected";
-export type AvailabilitySource = "manual" | "request" | "import";
 
 export type InstructorLocationRef = { id: string; code: string; name: string };
 export type InstructorQualificationRef = { id: string; name: string };
@@ -51,7 +50,6 @@ export type Availability = {
   endsOn: string;
   kind: AvailabilityKind;
   status: AvailabilityStatus;
-  source: AvailabilitySource;
   requestedByUserId: string | null;
   decidedByUserId: string | null;
   decidedAt: string | null;

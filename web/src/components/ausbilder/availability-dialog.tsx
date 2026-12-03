@@ -26,7 +26,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Mirrors `CreateAvailabilityDto` plus the backend's period check («Das Enddatum liegt vor dem Startdatum.»). */
 const schema = z
   .object({
-    kind: z.enum(["vacation", "training", "sick", "blocked", "available"], { error: "Ungültiger Wert." }),
+    kind: z.enum(["vacation", "training", "sick", "other"], { error: "Ungültiger Wert." }),
     startsOn: z.string().regex(DATE, "Pflichtfeld."),
     endsOn: z.string().regex(DATE, "Pflichtfeld."),
     status: z.enum(["requested", "approved", "rejected"], { error: "Ungültiger Wert." }),
@@ -68,7 +68,7 @@ type AvailabilityDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   instructorId: string;
-  /** Present for «Absenz bearbeiten», absent for «Absenz erfassen». */
+  /** Present for «Abwesenheit bearbeiten», absent for «Abwesenheit erfassen». */
   availability?: Availability;
 };
 
@@ -91,7 +91,7 @@ export function AvailabilityDialog({ open, onOpenChange, instructorId, availabil
     try {
       if (availability) await updateAvailability(availability.id, toDto(values));
       else await createAvailability(instructorId, toDto(values));
-      toast.success("Absenz gespeichert");
+      toast.success("Abwesenheit gespeichert");
       onOpenChange(false);
       router.refresh();
     } catch (error) {
@@ -101,7 +101,7 @@ export function AvailabilityDialog({ open, onOpenChange, instructorId, availabil
 
   return (
     <FormDialog
-      title={availability ? "Absenz bearbeiten" : "Absenz erfassen"}
+      title={availability ? "Abwesenheit bearbeiten" : "Abwesenheit erfassen"}
       open={open}
       onOpenChange={onOpenChange}
       form={form}
