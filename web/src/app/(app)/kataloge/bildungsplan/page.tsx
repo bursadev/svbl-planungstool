@@ -5,7 +5,6 @@ import { TrackSwitch } from "@/components/kurse/track-switch";
 import { listCourseTypes } from "@/lib/api/course-types";
 import { listCurriculumModules } from "@/lib/api/curriculum";
 import { serverApiFetch } from "@/lib/api/server";
-import { TRACK_LABELS } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Bildungsplan" };
 
@@ -28,10 +27,6 @@ export default async function BildungsplanPage({ searchParams }: BildungsplanPag
     <>
       <div className="flex flex-wrap items-center gap-3">
         <TrackSwitch track={track} />
-        <p className="text-sm text-muted-foreground">
-          Bildungsplan {TRACK_LABELS[track]}: die ÜK-Module, jedes in seinem Semester. Ein Planungslauf plant sie im
-          Semester des Jahrgangs.
-        </p>
       </div>
       <ModulesSection track={track} modules={modules} courseTypes={courseTypes} />
     </>
