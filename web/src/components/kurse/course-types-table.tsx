@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { MoreHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
-  ActiveBadge,
   BulkBar,
   DataTable,
   DataTableCell,
@@ -15,7 +14,6 @@ import {
   SelectCell,
   SelectionProvider,
   SortableHead,
-  StatusDot,
 } from "@/components/data";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -34,7 +32,7 @@ import { CourseTypeDialog } from "./course-type-dialog";
 import { formatDuration, formatModuleSlot, formatParticipants } from "./labels";
 import { RequirementsDialog, type RequirementOptions } from "./requirements-dialog";
 
-const COLUMNS = 9;
+const COLUMNS = 8;
 
 type CourseTypesTableProps = {
   courseTypes: CourseType[];
@@ -43,7 +41,7 @@ type CourseTypesTableProps = {
 };
 
 /**
- * The `/kurse/typen` list: one compact row per Kurstyp with selection for bulk actions and
+ * The Kataloge «Kurstypen» list: one compact row per Kurstyp with selection for bulk delete and
  * sortable code, name and duration. Edit, requirements and delete share one dialog each.
  */
 export function CourseTypesTable({ courseTypes, options, emptyText }: CourseTypesTableProps) {
@@ -85,7 +83,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
 
   return (
     <SelectionProvider ids={courseTypes.map((courseType) => courseType.id)}>
-      <BulkBar basePath={COURSE_TYPES_PATH} plural="Kurstypen" />
+      <BulkBar basePath={COURSE_TYPES_PATH} plural="Kurstypen" canArchive={false} />
       <DataTable>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -102,7 +100,6 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
             <DataTableHead className="text-right">Teilnehmende</DataTableHead>
             <DataTableHead>Sprachen</DataTableHead>
             <DataTableHead>Anforderungen</DataTableHead>
-            <DataTableHead>Status</DataTableHead>
             <DataTableHead className="w-0">
               <span className="sr-only">Aktionen</span>
             </DataTableHead>
@@ -126,16 +123,11 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
                       {courseType.name}
                     </button>
                     <KindBadge kind={courseType.kind} />
-                    {courseType.track ? <TrackBadge track={courseType.track} /> : null}
+                    {courseType.curriculumModule ? <TrackBadge track={courseType.curriculumModule.track} /> : null}
                   </div>
-                  {courseType.description || courseType.curriculumModule ? (
+                  {courseType.curriculumModule ? (
                     <div className="truncate text-xs text-muted-foreground">
-                      {[
-                        courseType.curriculumModule ? formatModuleSlot(courseType.curriculumModule) : null,
-                        courseType.description,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {formatModuleSlot(courseType.curriculumModule)}
                     </div>
                   ) : null}
                 </DataTableCell>
@@ -146,16 +138,6 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
                 <DataTableCell className="font-mono text-xs uppercase">{courseType.languages.join(" ")}</DataTableCell>
                 <DataTableCell className="max-w-xs">
                   <Requirements courseType={courseType} />
-                </DataTableCell>
-                <DataTableCell>
-                  <div className="flex flex-col items-start gap-1">
-                    <ActiveBadge active={courseType.active} />
-                    <StatusDot
-                      tone={courseType.published ? "ok" : "muted"}
-                      label={courseType.published ? "veröffentlicht" : "nicht veröffentlicht"}
-                      className="text-xs text-muted-foreground"
-                    />
-                  </div>
                 </DataTableCell>
                 <DataTableCell className="py-1.5 text-right">
                   <DropdownMenu>
@@ -191,7 +173,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={deleteTarget ? `Kurstyp «${deleteTarget.code} ${deleteTarget.name}» löschen?` : "Kurstyp löschen?"}
-        description="Der Kurstyp wird dauerhaft gelöscht, samt seinen Anforderungen. Solange Kurse oder ein ÜK-Modul ihn verwenden, lehnt das System das Löschen ab; archivieren Sie ihn dann stattdessen."
+        description="Der Kurstyp wird dauerhaft gelöscht, samt seinen Anforderungen. Solange Kurse oder ein ÜK-Modul ihn verwenden, lehnt das System das Löschen ab."
         onConfirm={handleDelete}
       />
     </SelectionProvider>

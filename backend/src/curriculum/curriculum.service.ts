@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository, type FindOptionsWhere } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import { CourseType } from '../courses/course-type.entity.js';
+import { CourseKind, Track } from '../database/enums.js';
 import { Location } from '../locations/location.entity.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
 import { Cohort } from './cohort.entity.js';
@@ -31,7 +32,6 @@ export interface CurriculumModuleView {
   track: CurriculumModule['track'];
   semester: number;
   sequence: number;
-  active: boolean;
   courseType: CourseTypeRef;
   prerequisites: { id: string; code: string; name: string }[];
 }
@@ -98,7 +98,7 @@ export class CurriculumService {
     dto: CreateCurriculumModuleDto,
     actor: AuthUser,
   ): Promise<CurriculumModuleView> {
-    await this.assertCourseTypeForTrack(dto.courseTypeId, dto.track);
+    await this.assertUkCourseType(dto.courseTypeId);
     const prerequisiteIds = [...new Set(dto.prerequisiteModuleIds ?? [])];
     await this.assertModules(prerequisiteIds, dto.track);
     const module = this.modules.create({
@@ -106,7 +106,6 @@ export class CurriculumService {
       courseTypeId: dto.courseTypeId,
       semester: dto.semester,
       sequence: dto.sequence,
-      active: dto.active ?? true,
     });
     await this.ds.transaction(async (em) => {
       await em.save(module);
@@ -140,12 +139,7 @@ export class CurriculumService {
     const module = await this.loadModule(id);
     const before = await this.getModule(id);
     const track = dto.track ?? module.track;
-    if (dto.courseTypeId || dto.track) {
-      await this.assertCourseTypeForTrack(
-        dto.courseTypeId ?? module.courseTypeId,
-        track,
-      );
-    }
+    if (dto.courseTypeId) await this.assertUkCourseType(dto.courseTypeId);
     const prerequisiteIds =
       dto.prerequisiteModuleIds === undefined
         ? undefined
@@ -209,7 +203,7 @@ export class CurriculumService {
   }
 
   async createCohort(dto: CreateCohortDto, actor: AuthUser): Promise<Cohort> {
-    const cohort = this.cohorts.create(dto);
+    const cohort = this.cohorts.create({ ...cohortOf(dto) });
     await this.cohorts.save(cohort);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -229,7 +223,12 @@ export class CurriculumService {
   ): Promise<Cohort> {
     const cohort = await this.loadCohort(id);
     const before = snapshot(cohort);
-    this.cohorts.merge(cohort, dto);
+    this.cohorts.merge(cohort, {
+      ...cohortOf({
+        track: dto.track ?? cohort.track,
+        startYear: dto.startYear ?? cohort.startYear,
+      }),
+    });
     await this.cohorts.save(cohort);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -408,16 +407,11 @@ export class CurriculumService {
     return window;
   }
 
-  private async assertCourseTypeForTrack(
-    courseTypeId: string,
-    track: CurriculumModule['track'],
-  ): Promise<void> {
+  private async assertUkCourseType(courseTypeId: string): Promise<void> {
     const type = await this.courseTypes.findOneBy({ id: courseTypeId });
     if (!type) throw new BadRequestException('Unbekannter Kurstyp.');
-    if (type.track !== track) {
-      throw new BadRequestException(
-        'Der Kurstyp gehört nicht zu diesem Lehrgang.',
-      );
+    if (type.kind !== CourseKind.Uk) {
+      throw new BadRequestException('Der Kurstyp ist kein ÜK.');
     }
   }
 
@@ -446,7 +440,6 @@ function toModuleView(
     track: m.track,
     semester: m.semester,
     sequence: m.sequence,
-    active: m.active,
     courseType: courseTypeRef(m.courseType),
     prerequisites: links
       .filter((l) => l.moduleId === m.id)
@@ -491,4 +484,16 @@ function assertPeriod(startsOn: string, endsOn: string): void {
   if (startsOn > endsOn) {
     throw new BadRequestException('Das Enddatum liegt vor dem Startdatum.');
   }
+}
+
+/** A Jahrgang's columns: the label is always «startYear Lehrgang», e.g. «2024 EFZ». */
+function cohortOf(dto: {
+  track: Track;
+  startYear: number;
+}): Pick<Cohort, 'track' | 'startYear' | 'label'> {
+  return {
+    track: dto.track,
+    startYear: dto.startYear,
+    label: `${dto.startYear} ${dto.track.toUpperCase()}`,
+  };
 }

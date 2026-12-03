@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/shell/page-header";
 const QUICK_LINKS = [
   { title: "Standorte", description: "Ausbildungszentren mit Räumen und Geräten.", href: "/standorte" },
   { title: "Ausbilder", description: "Qualifikationen, Einsatzstandorte und Abwesenheiten.", href: "/ausbilder" },
-  { title: "Kurstypen", description: "Anforderungen an Qualifikationen und Geräte.", href: "/kurse/typen" },
+  { title: "Kurstypen", description: "Anforderungen an Qualifikationen und Geräte.", href: "/kataloge/kurstypen" },
 ] as const;
 
 export default function DashboardPage() {

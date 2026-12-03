@@ -6,12 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
-import {
-  applyArchive,
-  applySearch,
-  pageOf,
-  type Page,
-} from '../common/list-query.js';
+import { applySearch, pageOf, type Page } from '../common/list-query.js';
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
 import { DeviceType } from '../devices/device-type.entity.js';
 import { Qualification } from '../instructors/qualification.entity.js';
@@ -32,16 +27,11 @@ export interface CourseTypeView {
   code: string;
   name: string;
   kind: CourseType['kind'];
-  track: CourseType['track'];
   durationDays: number;
   maySpanWeeks: boolean;
-  weekdayRule: CourseType['weekdayRule'];
   languages: CourseType['languages'];
   minParticipants: number | null;
   maxParticipants: number;
-  description: string | null;
-  published: boolean;
-  active: boolean;
   requiredQualifications: Pick<Qualification, 'id' | 'name'>[];
   requiredDevices: {
     deviceType: Pick<DeviceType, 'id' | 'code' | 'name'>;
@@ -74,8 +64,9 @@ export class CourseTypesService {
 
   /**
    * Course types with requirements and curriculum slot, filtered and (with
-   * `page`) paged; the total goes into `X-Total-Count`. `q` matches code,
-   * name and description, word by word and ignoring accents.
+   * `page`) paged; the total goes into `X-Total-Count`. `q` matches code
+   * and name, word by word and ignoring accents. `track` is the Lehrgang of
+   * the type's Bildungsplan module.
    */
   async list(query: ListCourseTypesQuery = {}): Promise<Page<CourseTypeView>> {
     const qb = this.types
@@ -84,12 +75,17 @@ export class CourseTypesService {
       .leftJoinAndSelect('rq.qualification', 'qualification')
       .leftJoinAndSelect('t.requiredDevices', 'rd')
       .leftJoinAndSelect('rd.deviceType', 'deviceType');
-    applySearch(qb, ['t.code', 't.name', 't.description'], query.q);
-    applyArchive(qb, query.archive, 't.active');
+    applySearch(qb, ['t.code', 't.name'], query.q);
     if (query.kind) qb.andWhere('t.kind = :kind', { kind: query.kind });
-    if (query.track === 'none') qb.andWhere('t.track IS NULL');
-    else if (query.track) {
-      qb.andWhere('t.track = :track', { track: query.track });
+    if (query.track === 'none') {
+      qb.andWhere(
+        'NOT EXISTS (SELECT 1 FROM curriculum_module m WHERE m.course_type_id = t.id)',
+      );
+    } else if (query.track) {
+      qb.andWhere(
+        'EXISTS (SELECT 1 FROM curriculum_module m WHERE m.course_type_id = t.id AND m.track = :track)',
+        { track: query.track },
+      );
     }
     if (query.language) {
       qb.andWhere(':language = ANY(t.languages)', { language: query.language });
@@ -270,16 +266,11 @@ export class CourseTypesService {
       code: t.code,
       name: t.name,
       kind: t.kind,
-      track: t.track,
       durationDays: t.durationDays,
       maySpanWeeks: t.maySpanWeeks,
-      weekdayRule: t.weekdayRule,
       languages: t.languages,
       minParticipants: t.minParticipants,
       maxParticipants: t.maxParticipants,
-      description: t.description,
-      published: t.published,
-      active: t.active,
       requiredQualifications: (t.requiredQualifications ?? [])
         .map((q) => ({ id: q.qualification.id, name: q.qualification.name }))
         .sort((a, b) => a.name.localeCompare(b.name)),

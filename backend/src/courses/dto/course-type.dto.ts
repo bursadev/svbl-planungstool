@@ -15,12 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ListPageQuery } from '../../common/list-query.js';
-import {
-  CourseKind,
-  Language,
-  Track,
-  WeekdayRule,
-} from '../../database/enums.js';
+import { CourseKind, Language, Track } from '../../database/enums.js';
 
 export class CreateCourseTypeDto {
   @IsString()
@@ -34,11 +29,6 @@ export class CreateCourseTypeDto {
   @IsEnum(CourseKind)
   kind: CourseKind;
 
-  /** Null for anything that is not an ÜK. */
-  @IsOptional()
-  @IsEnum(Track)
-  track?: Track | null;
-
   @IsInt()
   @Min(1)
   durationDays: number;
@@ -46,10 +36,6 @@ export class CreateCourseTypeDto {
   @IsOptional()
   @IsBoolean()
   maySpanWeeks?: boolean;
-
-  @IsOptional()
-  @IsEnum(WeekdayRule)
-  weekdayRule?: WeekdayRule;
 
   @IsArray()
   @ArrayNotEmpty()
@@ -64,18 +50,6 @@ export class CreateCourseTypeDto {
   @IsInt()
   @Min(1)
   maxParticipants: number;
-
-  @IsOptional()
-  @IsString()
-  description?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  published?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
 }
 
 export class UpdateCourseTypeDto extends PartialType(CreateCourseTypeDto) {}
@@ -118,7 +92,7 @@ export class ImportUpdateCourseTypeDto extends PartialType(
 
 /** Filters of GET /course-types (and its CSV export); all optional. */
 export class ListCourseTypesQuery extends ListPageQuery {
-  /** Words matched against code, name and description. */
+  /** Words matched against code and name. */
   @IsOptional()
   @IsString()
   q?: string;
@@ -127,7 +101,7 @@ export class ListCourseTypesQuery extends ListPageQuery {
   @IsEnum(CourseKind)
   kind?: CourseKind;
 
-  /** `none` for course types without a Lehrgang (not an ÜK). */
+  /** Course types in the Bildungsplan of this Lehrgang; `none` for those not in it. */
   @IsOptional()
   @IsIn([...Object.values(Track), 'none'])
   track?: Track | 'none';

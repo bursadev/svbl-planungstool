@@ -9,11 +9,9 @@ import { DeviceType } from '../src/devices/device-type.entity.js';
 import { Qualification } from '../src/instructors/qualification.entity.js';
 import { asInstructor, asPlanner, createTestApp } from './create-app.js';
 
-const byText = (a: string, b: string) => a.localeCompare(b);
-
 type Row = { id: string; code: string };
 
-/** CSV template, export, import, bulk actions, archive filter, search and paging of /course-types. */
+/** CSV template, export, import, bulk delete, search and paging of /course-types. */
 describe('Course types CSV and bulk (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
@@ -54,7 +52,7 @@ describe('Course types CSV and bulk (e2e)', () => {
 
   const api = () => request(app.getHttpServer());
   const header =
-    'Code;Name;Art;Lehrgang;Dauer (Tage);Sprachen;Min. Teilnehmende;Max. Teilnehmende;Beschreibung;Qualifikationen';
+    'Code;Name;Art;Dauer (Tage);Sprachen;Min. Teilnehmende;Max. Teilnehmende;Qualifikationen';
   const csv = (...lines: string[]) => [header, ...lines].join('\r\n');
   const importCsv = (body: string, dryRun: boolean) =>
     api()
@@ -80,6 +78,15 @@ describe('Course types CSV and bulk (e2e)', () => {
       expect.arrayContaining(['Code', 'Sprachen', 'Qualifikationen']),
     );
     expect(lines[0]).not.toContain('Geräte');
+    for (const removed of [
+      'Lehrgang',
+      'Wochentagsregel',
+      'Beschreibung',
+      'Veröffentlicht',
+      'Aktiv',
+    ]) {
+      expect(lines[0]).not.toContain(removed);
+    }
     expect(lines[0]).not.toContain('Skills');
     expect(lines[0]).not.toContain('Zertifikatstypen');
   });
@@ -87,9 +94,9 @@ describe('Course types CSV and bulk (e2e)', () => {
   it('reports errors per line and column and writes nothing', async () => {
     const res = await importCsv(
       csv(
-        'E2E-KT-A;Alpha;ÜK;EFZ;2;Deutsch;;12;;E2E-KT Stapler',
-        'E2E-KT-B;Beta;Kurs;;null;Klingonisch;20;10;;Unbekannt',
-        'E2E-KT-C;Gamma;Erwachsene;;1;Deutsch;20;10;;',
+        'E2E-KT-A;Alpha;ÜK;2;Deutsch;;12;E2E-KT Stapler',
+        'E2E-KT-B;Beta;Kurs;null;Klingonisch;20;10;Unbekannt',
+        'E2E-KT-C;Gamma;Erwachsene;1;Deutsch;20;10;',
       ),
       false,
     ).expect(200);
@@ -124,8 +131,8 @@ describe('Course types CSV and bulk (e2e)', () => {
 
   it('imports with requirements, re-imports its export unchanged and keeps device requirements', async () => {
     const body = csv(
-      'E2E-KT-A;Älpli Grundkurs;ÜK;EFZ;2;Deutsch, Französisch;6;12;Lager;e2e-kt stapler, E2E-KT Kran',
-      'E2E-KT-B;Beta Stapler;Erwachsene;;1;Deutsch;;8;;',
+      'E2E-KT-A;Älpli Grundkurs;ÜK;2;Deutsch, Französisch;6;12;e2e-kt stapler, E2E-KT Kran',
+      'E2E-KT-B;Beta Stapler;Erwachsene;1;Deutsch;;8;',
     );
     const dry = await importCsv(body, true).expect(200);
     expect(dry.body).toMatchObject({
@@ -147,7 +154,6 @@ describe('Course types CSV and bulk (e2e)', () => {
       .expect(200);
     expect(view.body).toMatchObject({
       languages: ['de', 'fr'],
-      track: 'efz',
       requiredQualifications: [
         { id: kranId, name: 'E2E-KT Kran' },
         { id: staplerId, name: 'E2E-KT Stapler' },
@@ -203,7 +209,15 @@ describe('Course types CSV and bulk (e2e)', () => {
     });
   });
 
-  it('searches ignoring accents, filters by language and track and pages with X-Total-Count', async () => {
+  it('searches ignoring accents, filters by language and Bildungsplan track and pages with X-Total-Count', async () => {
+    const [a] = await rows();
+    await ds.getRepository(CurriculumModule).save({
+      track: 'efz',
+      courseTypeId: a.id,
+      semester: 1,
+      sequence: 9901,
+    });
+
     const search = await api()
       .get('/course-types?q=alpli%20e2e-kt')
       .set(asPlanner)
@@ -220,6 +234,11 @@ describe('Course types CSV and bulk (e2e)', () => {
       .set(asPlanner)
       .expect(200);
     expect(noTrack.body.map((t: Row) => t.code)).toEqual(['E2E-KT-B']);
+    const efz = await api()
+      .get('/course-types?q=E2E-KT-&track=efz')
+      .set(asPlanner)
+      .expect(200);
+    expect(efz.body.map((t: Row) => t.code)).toEqual(['E2E-KT-A']);
 
     const paged = await api()
       .get('/course-types?q=E2E-KT-&page=1&pageSize=1&sort=duration&dir=desc')
@@ -230,54 +249,14 @@ describe('Course types CSV and bulk (e2e)', () => {
     expect(paged.body[0].requiredDevices).toHaveLength(1);
   });
 
-  it('archives and restores in bulk and filters by archive scope', async () => {
-    const ids = (await rows()).map((r) => r.id);
-    await api()
-      .post('/course-types/bulk')
-      .set(asInstructor)
-      .send({ action: 'archive', ids })
-      .expect(403);
-    const archived = await api()
-      .post('/course-types/bulk')
-      .set(asPlanner)
-      .send({ action: 'archive', ids })
-      .expect(200);
-    expect(archived.body.failed).toEqual([]);
-    expect([...archived.body.succeeded].sort(byText)).toEqual(
-      [...ids].sort(byText),
-    );
-
-    const active = await api()
-      .get('/course-types?q=E2E-KT-&archive=active')
-      .set(asPlanner)
-      .expect(200);
-    expect(active.body).toHaveLength(0);
-    const onlyArchived = await api()
-      .get('/course-types?q=E2E-KT-&archive=archived')
-      .set(asPlanner)
-      .expect(200);
-    expect(onlyArchived.body).toHaveLength(2);
-
-    await api()
-      .post('/course-types/bulk')
-      .set(asPlanner)
-      .send({ action: 'restore', ids: [ids[0]] })
-      .expect(200);
-    const after = await api()
-      .get('/course-types?q=E2E-KT-&archive=active')
-      .set(asPlanner)
-      .expect(200);
-    expect(after.body.map((t: Row) => t.code)).toEqual(['E2E-KT-A']);
-  });
-
   it('deletes in bulk and reports referenced rows as failed', async () => {
+    // A is in the Bildungsplan (module saved in the search test).
     const [a, b] = await rows();
-    await ds.getRepository(CurriculumModule).save({
-      track: 'efz',
-      courseTypeId: a.id,
-      semester: 1,
-      sequence: 9901,
-    });
+    await api()
+      .post('/course-types/bulk')
+      .set(asPlanner)
+      .send({ action: 'archive', ids: [a.id] })
+      .expect(400);
     const res = await api()
       .post('/course-types/bulk')
       .set(asPlanner)

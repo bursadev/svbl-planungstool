@@ -30,7 +30,6 @@ import {
   Language,
   RoomPurpose,
   Track,
-  WeekdayRule,
 } from '../database/enums.js';
 import { Instructor } from '../instructors/instructor.entity.js';
 import { Location } from '../locations/location.entity.js';
@@ -307,7 +306,10 @@ const moduleNumber = (kursnummer: string): number[] =>
 interface Plan {
   locations: Partial<Location>[];
   rooms: (Partial<Room> & { _loc: string })[];
-  courseTypes: (Partial<CourseType> & { _odaorg: string })[];
+  courseTypes: (Partial<CourseType> & {
+    _odaorg: string;
+    _track: Track | null;
+  })[];
   modules: (Partial<CurriculumModule> & { _ct: string })[];
   cohorts: Partial<Cohort>[];
   schools: (Partial<VocationalSchool> & { _key: string; _loc: Language })[];
@@ -483,7 +485,10 @@ export async function buildPlan(): Promise<Plan> {
         Math.max(capacityByKurs.get(d.kursId) ?? 0, d.teilnehmer.max),
       );
   const ctCodes = new Set<string>();
-  const ctByKurs = new Map<string, Partial<CourseType> & { _odaorg: string }>();
+  const ctByKurs = new Map<
+    string,
+    Partial<CourseType> & { _odaorg: string; _track: Track | null }
+  >();
   for (const k of kursvorlagen) {
     if (!k.id) continue;
     const kurz = programmeOf.get(str(k.bildungsgangId)) ?? '';
@@ -499,12 +504,9 @@ export async function buildPlan(): Promise<Plan> {
       code,
       name: str(k.kurstitel) || code,
       kind,
-      track: kind === CourseKind.Uk ? trackOfText(kurz) : null,
+      _track: kind === CourseKind.Uk ? trackOfText(kurz) : null,
       durationDays: Math.max(1, Math.ceil(halbtage / 2)),
       maySpanWeeks: halbtage > 10,
-      weekdayRule: /samstag|samedi|sabato/i.test(str(k.kurstitel))
-        ? WeekdayRule.Saturday
-        : WeekdayRule.Weekdays,
       languages: [langOfCode(str(k.sprache))],
       minParticipants: null,
       maxParticipants: capacityByKurs.get(k.id) ?? 12,
@@ -540,7 +542,6 @@ export async function buildPlan(): Promise<Plan> {
         track,
         semester: sem,
         sequence: i + 1,
-        active: true,
       });
     });
   }
@@ -727,7 +728,6 @@ export async function buildPlan(): Promise<Plan> {
         track,
         startYear,
         label: `${startYear} ${track.toUpperCase()}`,
-        expectedEndYear: startYear + (track === Track.Efz ? 3 : 2),
       });
     }
     return key;
@@ -796,7 +796,7 @@ export async function buildPlan(): Promise<Plan> {
         _room: x.rooms[0] ?? null,
       })),
     });
-    const track = ct.track ?? null;
+    const track = ct._track;
     for (const p of d.participants ?? []) {
       if (!p.persId) {
         issue(plan, 'participant without person id');

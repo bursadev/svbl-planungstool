@@ -38,7 +38,6 @@ import {
   Language,
   RoomPurpose,
   Track,
-  WeekdayRule,
 } from './enums.js';
 
 /**
@@ -517,10 +516,8 @@ async function seed(em: EntityManager): Promise<void> {
       code: t.code,
       name: t.name,
       kind: t.kind,
-      track: t.track,
       durationDays: t.days,
       maySpanWeeks: !!t.sat,
-      weekdayRule: t.sat ? WeekdayRule.Saturday : WeekdayRule.Weekdays,
       languages: t.kind === CourseKind.Uk ? UK_LANGS : [Language.De],
       maxParticipants: t.max,
     });
@@ -577,7 +574,6 @@ async function seed(em: EntityManager): Promise<void> {
         track: c.track,
         startYear: c.startYear,
         label: c.label,
-        expectedEndYear: c.endYear,
       }),
     );
   }

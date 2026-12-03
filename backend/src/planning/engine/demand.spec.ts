@@ -112,7 +112,6 @@ describe('generateDemand', () => {
       courseTypeId: 'UK-0',
       semester: 1,
       sequence: 101,
-      active: true,
       prerequisiteModuleIds: [],
     });
     expect(generateDemand(snapshot, FS_2027).catchUps).toBe(38);

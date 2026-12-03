@@ -11,17 +11,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
 import { createCourseType, updateCourseType, type CourseType, type CreateCourseType } from "@/lib/api/course-types";
-import { LANGUAGE_LABELS, TRACK_LABELS, type Language } from "@/lib/format";
-import { COURSE_KIND_LABELS, WEEKDAY_RULE_LABELS } from "@/lib/labels";
+import { LANGUAGE_LABELS, type Language } from "@/lib/format";
+import { COURSE_KIND_LABELS } from "@/lib/labels";
 import { NumberInput } from "@/components/data/number-input";
 
 const integerMessage = "Ganze Zahl ab 1.";
 const LANGUAGES = Object.keys(LANGUAGE_LABELS) as Language[];
-/** Radix `Select` items need a non-empty value, so «keiner» stands for `track: null`. */
-const NO_TRACK = "none";
 
 /** Mirrors `CreateCourseTypeDto`; the min ≤ max rule is the backend's 400, checked here first. */
 const schema = z
@@ -29,16 +26,11 @@ const schema = z
     code: z.string().trim().min(1, "Pflichtfeld."),
     name: z.string().trim().min(1, "Pflichtfeld."),
     kind: z.enum(["uk", "adult", "exam"], { error: "Ungültiger Wert." }),
-    track: z.enum(["efz", "eba", NO_TRACK], { error: "Ungültiger Wert." }),
     durationDays: z.number({ error: integerMessage }).int(integerMessage).min(1, integerMessage),
     maySpanWeeks: z.boolean(),
-    weekdayRule: z.enum(["weekdays", "saturday"], { error: "Ungültiger Wert." }),
     languages: z.array(z.enum(["de", "fr", "it"])).min(1, "Mindestens eine Sprache."),
     minParticipants: z.number({ error: integerMessage }).int(integerMessage).min(1, integerMessage).nullable(),
     maxParticipants: z.number({ error: integerMessage }).int(integerMessage).min(1, integerMessage),
-    description: z.string().trim(),
-    published: z.boolean(),
-    active: z.boolean(),
   })
   .refine((values) => values.minParticipants === null || values.minParticipants <= values.maxParticipants, {
     path: ["minParticipants"],
@@ -52,16 +44,11 @@ function toFormValues(courseType?: CourseType): FormValues {
     code: courseType?.code ?? "",
     name: courseType?.name ?? "",
     kind: courseType?.kind ?? "uk",
-    track: courseType?.track ?? (courseType ? NO_TRACK : "efz"),
     durationDays: courseType?.durationDays ?? 1,
     maySpanWeeks: courseType?.maySpanWeeks ?? false,
-    weekdayRule: courseType?.weekdayRule ?? "weekdays",
     languages: courseType?.languages ?? ["de"],
     minParticipants: courseType?.minParticipants ?? null,
     maxParticipants: courseType?.maxParticipants ?? 12,
-    description: courseType?.description ?? "",
-    published: courseType?.published ?? false,
-    active: courseType?.active ?? true,
   };
 }
 
@@ -70,16 +57,11 @@ function toDto(values: FormValues): CreateCourseType {
     code: values.code,
     name: values.name,
     kind: values.kind,
-    track: values.track === NO_TRACK ? null : values.track,
     durationDays: values.durationDays,
     maySpanWeeks: values.maySpanWeeks,
-    weekdayRule: values.weekdayRule,
     languages: values.languages,
     minParticipants: values.minParticipants,
     maxParticipants: values.maxParticipants,
-    description: values.description === "" ? null : values.description,
-    published: values.published,
-    active: values.active,
   };
 }
 
@@ -184,31 +166,6 @@ export function CourseTypeDialog({ open, onOpenChange, courseType }: CourseTypeD
         />
         <FormField
           control={form.control}
-          name="track"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Lehrgang</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {Object.entries(TRACK_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                  <SelectItem value={NO_TRACK}>keiner</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
           name="durationDays"
           render={({ field: { value, onChange, ...field } }) => (
             <FormItem>
@@ -216,33 +173,6 @@ export function CourseTypeDialog({ open, onOpenChange, courseType }: CourseTypeD
               <FormControl>
                 <NumberInput {...field} value={value} onChange={onChange} min={1} />
               </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="weekdayRule"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Wochentagsregel</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {Object.entries(WEEKDAY_RULE_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
               <FormMessage />
             </FormItem>
           )}
@@ -311,37 +241,6 @@ export function CourseTypeDialog({ open, onOpenChange, courseType }: CourseTypeD
             </FormItem>
           )}
         />
-      </div>
-
-      <FormField
-        control={form.control}
-        name="description"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Beschreibung</FormLabel>
-            <FormControl>
-              <Textarea {...field} rows={3} className="min-h-0" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <div className="grid grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="published"
-          render={({ field }) => (
-            <SwitchRow label="Veröffentlicht" checked={field.value} onCheckedChange={field.onChange} />
-          )}
-        />
-        {courseType ? (
-          <FormField
-            control={form.control}
-            name="active"
-            render={({ field }) => <SwitchRow label="Aktiv" checked={field.value} onCheckedChange={field.onChange} />}
-          />
-        ) : null}
       </div>
     </FormDialog>
   );

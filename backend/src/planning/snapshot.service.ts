@@ -208,10 +208,8 @@ export class SnapshotService {
       code: t.code,
       name: t.name,
       kind: t.kind,
-      track: t.track,
       durationDays: t.durationDays,
       maySpanWeeks: t.maySpanWeeks,
-      weekdayRule: t.weekdayRule,
       languages: t.languages,
       minParticipants: t.minParticipants,
       maxParticipants: t.maxParticipants,
@@ -335,7 +333,6 @@ export class SnapshotService {
           courseTypeId: m.courseTypeId,
           semester: m.semester,
           sequence: m.sequence,
-          active: m.active,
           prerequisiteModuleIds: (prerequisitesOf.get(m.id) ?? []).map(
             (p) => p.prerequisiteModuleId,
           ),

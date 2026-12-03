@@ -1,4 +1,4 @@
-import { Track, WeekdayRule } from '../../database/enums.js';
+import { Track } from '../../database/enums.js';
 import type { IsoDate, SnapshotCohort } from './types.js';
 
 /**
@@ -124,7 +124,6 @@ export interface DayPatternRequest {
   /** Monday of the week the course starts in. */
   weekMonday: IsoDate;
   durationDays: number;
-  weekdayRule: WeekdayRule;
   maySpanWeeks: boolean;
   /** ISO weekdays the group is at school. */
   blockedWeekdays: ReadonlySet<number>;
@@ -137,31 +136,18 @@ export interface DayPatternRequest {
  * Every list of course dates that starts in the given week, earliest first.
  * Weekday courses run on consecutive Monday–Friday days: a holiday or a
  * school day breaks the block («zusammenhängend», handoff), only a weekend
- * may be skipped, and only when the course type may span weeks. Saturday
- * courses run on consecutive Saturdays.
+ * may be skipped, and only when the course type may span weeks.
  */
 export function dayPatterns(req: DayPatternRequest): IsoDate[][] {
   const {
     weekMonday,
     durationDays,
-    weekdayRule,
     maySpanWeeks,
     blockedWeekdays,
     holidays,
     notBefore,
   } = req;
   if (durationDays < 1) return [];
-
-  if (weekdayRule === WeekdayRule.Saturday) {
-    const saturday = addDays(weekMonday, 5);
-    if (notBefore && saturday < notBefore) return [];
-    const dates: IsoDate[] = [];
-    for (let i = 0; i < durationDays; i++) dates.push(addDays(saturday, 7 * i));
-    const usable = dates.every(
-      (date) => !holidays.has(date) && !blockedWeekdays.has(isoWeekday(date)),
-    );
-    return usable ? [dates] : [];
-  }
 
   const usable = (date: IsoDate): boolean => {
     const weekday = isoWeekday(date);

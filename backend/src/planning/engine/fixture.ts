@@ -11,7 +11,6 @@ import {
   Language,
   RoomPurpose,
   Track,
-  WeekdayRule,
 } from '../../database/enums.js';
 import { publicHolidays } from './calendar.js';
 import {
@@ -49,10 +48,8 @@ export function buildSnapshot(
     code: partial.id,
     name: partial.id,
     kind: CourseKind.Uk,
-    track: Track.Efz,
     durationDays: 1,
     maySpanWeeks: false,
-    weekdayRule: WeekdayRule.Weekdays,
     languages: [Language.De, Language.Fr, Language.It],
     minParticipants: null,
     maxParticipants: 12,
@@ -182,10 +179,8 @@ export function buildSnapshot(
       courseType({
         id: 'AD-1',
         kind: CourseKind.Adult,
-        track: null,
         durationDays: 2,
         maySpanWeeks: true,
-        weekdayRule: WeekdayRule.Saturday,
       }),
     ]),
     modules: byId([
@@ -195,7 +190,6 @@ export function buildSnapshot(
         courseTypeId: 'UK-1',
         semester: 4,
         sequence: 401,
-        active: true,
         prerequisiteModuleIds: [],
       },
       {
@@ -204,7 +198,6 @@ export function buildSnapshot(
         courseTypeId: 'UK-2',
         semester: 4,
         sequence: 402,
-        active: true,
         prerequisiteModuleIds: ['M1'],
       },
       {
@@ -213,7 +206,6 @@ export function buildSnapshot(
         courseTypeId: 'UK-V',
         semester: 5,
         sequence: 501,
-        active: true,
         prerequisiteModuleIds: [],
       },
     ]),

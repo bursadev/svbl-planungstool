@@ -12,7 +12,6 @@ export type CurriculumModule = {
   /** 1–6 */
   semester: number;
   sequence: number;
-  active: boolean;
   courseType: CourseTypeRef;
   /** Modules of the same track that must be attended first; `code` is the course type's code. */
   prerequisites: { id: string; code: string; name: string }[];
@@ -23,7 +22,6 @@ export type CreateCurriculumModule = {
   courseTypeId: string;
   semester: number;
   sequence: number;
-  active?: boolean;
   prerequisiteModuleIds?: string[];
 };
 
@@ -35,8 +33,8 @@ export type Cohort = {
   id: string;
   track: Track;
   startYear: number;
+  /** Always «startYear Lehrgang», e.g. «2024 EFZ»; set by the backend. */
   label: string;
-  expectedEndYear: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -45,8 +43,6 @@ export type CreateCohort = {
   track: Track;
   /** 2000–2100 */
   startYear: number;
-  label: string;
-  expectedEndYear?: number | null;
 };
 
 export type UpdateCohort = Partial<CreateCohort>;

@@ -7,14 +7,14 @@ import { COURSE_KIND_LABELS, LANGUAGES, LANGUAGE_LABELS } from "@/lib/labels";
 const KIND_OPTIONS = Object.entries(COURSE_KIND_LABELS).map(([value, label]) => ({ value, label }));
 const TRACK_OPTIONS = [
   ...Object.entries(TRACK_LABELS).map(([value, label]) => ({ value, label })),
-  { value: "keiner", label: "Ohne Lehrgang" },
+  { value: "keiner", label: "Nicht im Bildungsplan" },
 ];
 const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({
   value,
   label: LANGUAGE_LABELS[value],
 }));
 
-/** The `/kurse/typen` selects, all in the URL: `?art=`, `?lehrgang=` and `?sprache=`. */
+/** The Kurstypen selects, all in the URL: `?art=`, `?lehrgang=` (Bildungsplan) and `?sprache=`. */
 export function CourseTypeFilters() {
   return (
     <>

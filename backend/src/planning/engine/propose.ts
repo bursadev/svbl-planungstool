@@ -70,7 +70,6 @@ function difficulty(group: DemandGroup, snapshot: PlanningSnapshot): number[] {
     ? dayPatterns({
         weekMonday: '2027-03-01',
         durationDays: type.durationDays,
-        weekdayRule: type.weekdayRule,
         maySpanWeeks: type.maySpanWeeks,
         blockedWeekdays: new Set(group.blockedWeekdays),
         holidays: new Set(),

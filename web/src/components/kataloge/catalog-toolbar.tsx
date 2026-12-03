@@ -20,8 +20,8 @@ type CatalogToolbarProps = {
 
 /**
  * Toolbar of one Kataloge tab: search, archive filter and reset on the left, CSV menu and the
- * create button on the right (CSV and archive filter only where the catalogue has them). All tabs
- * share `?q=` and `?archiv=`, so a search filters every tab and the tab counts show the hits.
+ * create button on the right (CSV and archive filter only where the catalogue has them). Each tab
+ * is its own route, so `?q=` and `?archiv=` belong to that tab.
  */
 export function CatalogToolbar({
   basePath,

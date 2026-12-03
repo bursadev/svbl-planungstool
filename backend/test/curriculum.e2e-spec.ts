@@ -13,6 +13,7 @@ describe('Curriculum (e2e)', () => {
   let efz1: string;
   let efz2: string;
   let eba1: string;
+  let adult: string;
   let locationId: string;
   const api = () => request(app.getHttpServer());
 
@@ -21,19 +22,19 @@ describe('Curriculum (e2e)', () => {
     ds = app.get(DataSource);
     await cleanup();
     const types = ds.getRepository(CourseType);
-    const mk = (code: string, track: 'efz' | 'eba') =>
+    const mk = (code: string, kind: 'uk' | 'adult' = 'uk') =>
       types.save({
         code,
         name: code,
-        kind: 'uk',
-        track,
+        kind,
         durationDays: 2,
         languages: ['de'],
         maxParticipants: 12,
       });
-    efz1 = (await mk('E2EB-1', 'efz')).id;
-    efz2 = (await mk('E2EB-2', 'efz')).id;
-    eba1 = (await mk('E2EB-3', 'eba')).id;
+    efz1 = (await mk('E2EB-1')).id;
+    efz2 = (await mk('E2EB-2')).id;
+    eba1 = (await mk('E2EB-3')).id;
+    adult = (await mk('E2EB-4', 'adult')).id;
     locationId = (
       await ds.getRepository(Location).save({
         code: 'E2EB-LOC',
@@ -50,12 +51,12 @@ describe('Curriculum (e2e)', () => {
 
   async function cleanup(): Promise<void> {
     await ds.query(
-      `DELETE FROM "time_window" WHERE cohort_id IN (SELECT id FROM "cohort" WHERE label LIKE 'E2EB%')`,
+      `DELETE FROM "time_window" WHERE cohort_id IN (SELECT id FROM "cohort" WHERE start_year = 2090)`,
     );
     await ds.query(
       `DELETE FROM "curriculum_module" WHERE course_type_id IN (SELECT id FROM "course_type" WHERE code LIKE 'E2EB-%')`,
     );
-    await ds.query(`DELETE FROM "cohort" WHERE label LIKE 'E2EB%'`);
+    await ds.query(`DELETE FROM "cohort" WHERE start_year = 2090`);
     await ds.query(`DELETE FROM "course_type" WHERE code LIKE 'E2EB-%'`);
     await ds.query(`DELETE FROM "location" WHERE code = 'E2EB-LOC'`);
   }
@@ -76,19 +77,18 @@ describe('Curriculum (e2e)', () => {
       track: 'efz',
       semester: 1,
       sequence: 101,
-      active: true,
       courseType: { code: 'E2EB-1' },
       prerequisites: [],
     });
 
-    const wrongTrack = await api()
+    expect(m1.body).not.toHaveProperty('active');
+
+    const notUk = await api()
       .post('/curriculum-modules')
       .set(asPlanner)
-      .send({ track: 'efz', courseTypeId: eba1, semester: 1, sequence: 102 })
+      .send({ track: 'efz', courseTypeId: adult, semester: 1, sequence: 102 })
       .expect(400);
-    expect(wrongTrack.body.message).toBe(
-      'Der Kurstyp gehört nicht zu diesem Lehrgang.',
-    );
+    expect(notUk.body.message).toBe('Der Kurstyp ist kein ÜK.');
 
     const m2 = await api()
       .post('/curriculum-modules')
@@ -145,22 +145,25 @@ describe('Curriculum (e2e)', () => {
     const cohortEfz = await api()
       .post('/cohorts')
       .set(asPlanner)
-      .send({
-        track: 'efz',
-        startYear: 2090,
-        label: 'E2EB 2090 EFZ',
-        expectedEndYear: 2093,
-      })
+      .send({ track: 'efz', startYear: 2090 })
       .expect(201);
+    // The label is derived; a sent label or end year is rejected.
+    expect(cohortEfz.body).toMatchObject({ label: '2090 EFZ' });
+    expect(cohortEfz.body).not.toHaveProperty('expectedEndYear');
+    await api()
+      .post('/cohorts')
+      .set(asPlanner)
+      .send({ track: 'eba', startYear: 2090, label: 'x' })
+      .expect(400);
     const cohortEba = await api()
       .post('/cohorts')
       .set(asPlanner)
-      .send({ track: 'eba', startYear: 2090, label: 'E2EB 2090 EBA' })
+      .send({ track: 'eba', startYear: 2090 })
       .expect(201);
     await api()
       .post('/cohorts')
       .set(asPlanner)
-      .send({ track: 'efz', startYear: 2090, label: 'E2EB dup' })
+      .send({ track: 'efz', startYear: 2090 })
       .expect(409);
 
     const window = await api()
@@ -175,7 +178,7 @@ describe('Curriculum (e2e)', () => {
       .expect(201);
     expect(window.body).toMatchObject({
       curriculumModule: { id: m1.body.id, courseType: { code: 'E2EB-1' } },
-      cohort: { label: 'E2EB 2090 EFZ' },
+      cohort: { label: '2090 EFZ' },
       startsOn: '2099-09-01',
       endsOn: '2099-11-30',
       location: null,

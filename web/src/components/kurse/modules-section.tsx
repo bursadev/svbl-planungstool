@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { ActiveBadge, DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
+import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
 import { ConfirmDialog } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { TRACK_LABELS, type Track } from "@/lib/format";
 import { ModuleDialog } from "./module-dialog";
 import { SectionHeader } from "@/components/data/section-header";
 
-const COLUMNS = 7;
+const COLUMNS = 6;
 
 type ModulesSectionProps = {
   track: Track;
@@ -79,7 +79,6 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
             <DataTableHead>Kurstyp</DataTableHead>
             <DataTableHead className="text-right">Tage</DataTableHead>
             <DataTableHead>Voraussetzungen</DataTableHead>
-            <DataTableHead>Status</DataTableHead>
             <DataTableHead className="w-0">
               <span className="sr-only">Aktionen</span>
             </DataTableHead>
@@ -112,9 +111,6 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
                   ) : (
                     <span className="text-muted-foreground">–</span>
                   )}
-                </DataTableCell>
-                <DataTableCell>
-                  <ActiveBadge active={module.active} />
                 </DataTableCell>
                 <DataTableCell className="py-1.5 text-right">
                   <div className="flex justify-end gap-1">

@@ -1,10 +1,8 @@
 import { PartialType } from '@nestjs/mapped-types';
 import {
   IsArray,
-  IsBoolean,
   IsEnum,
   IsInt,
-  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -31,10 +29,6 @@ export class CreateCurriculumModuleDto {
   sequence: number;
 
   @IsOptional()
-  @IsBoolean()
-  active?: boolean;
-
-  @IsOptional()
   @IsArray()
   @IsUUID('all', { each: true })
   prerequisiteModuleIds?: string[];
@@ -52,16 +46,6 @@ export class CreateCohortDto {
   @Min(2000)
   @Max(2100)
   startYear: number;
-
-  @IsString()
-  @IsNotEmpty()
-  label: string;
-
-  @IsOptional()
-  @IsInt()
-  @Min(2000)
-  @Max(2100)
-  expectedEndYear?: number | null;
 }
 
 export class UpdateCohortDto extends PartialType(CreateCohortDto) {}

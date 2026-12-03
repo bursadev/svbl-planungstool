@@ -5,10 +5,6 @@ import {
   CourseKind,
   LANGUAGE_ENUM,
   Language,
-  TRACK_ENUM,
-  Track,
-  WEEKDAY_RULE_ENUM,
-  WeekdayRule,
 } from '../database/enums.js';
 import { CourseTypeDevice } from './course-type-device.entity.js';
 import { CourseTypeQualification } from './course-type-qualification.entity.js';
@@ -27,23 +23,11 @@ export class CourseType extends BaseEntity {
   @Column({ type: 'enum', enum: CourseKind, enumName: COURSE_KIND_ENUM })
   kind: CourseKind;
 
-  /** Null for course types that are not an ÜK (adult and exam courses). */
-  @Column({ type: 'enum', enum: Track, enumName: TRACK_ENUM, nullable: true })
-  track: Track | null;
-
   @Column('smallint')
   durationDays: number;
 
   @Column({ type: 'boolean', default: false })
   maySpanWeeks: boolean;
-
-  @Column({
-    type: 'enum',
-    enum: WeekdayRule,
-    enumName: WEEKDAY_RULE_ENUM,
-    default: WeekdayRule.Weekdays,
-  })
-  weekdayRule: WeekdayRule;
 
   @Column({
     type: 'enum',
@@ -58,15 +42,6 @@ export class CourseType extends BaseEntity {
 
   @Column('smallint')
   maxParticipants: number;
-
-  @Column({ type: 'text', nullable: true })
-  description: string | null;
-
-  @Column({ type: 'boolean', default: false })
-  published: boolean;
-
-  @Column({ type: 'boolean', default: true })
-  active: boolean;
 
   @OneToMany(() => CourseTypeQualification, (x) => x.courseType)
   requiredQualifications: Relation<CourseTypeQualification>[];

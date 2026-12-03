@@ -15,7 +15,7 @@ import { CohortDialog } from "./cohort-dialog";
 import { TrackBadge } from "./course-badges";
 import { SectionHeader } from "@/components/data/section-header";
 
-const COLUMNS = 5;
+const COLUMNS = 4;
 
 type CohortsSectionProps = {
   /** All Jahrgänge, newest first; the Lehrgang column tells them apart. */
@@ -77,7 +77,6 @@ export function CohortsSection({ cohorts, track }: CohortsSectionProps) {
             <DataTableHead>Jahrgang</DataTableHead>
             <DataTableHead>Lehrgang</DataTableHead>
             <DataTableHead className="text-right">Startjahr</DataTableHead>
-            <DataTableHead className="text-right">Voraussichtliches Ende</DataTableHead>
             <DataTableHead className="w-0">
               <span className="sr-only">Aktionen</span>
             </DataTableHead>
@@ -94,9 +93,6 @@ export function CohortsSection({ cohorts, track }: CohortsSectionProps) {
                   <TrackBadge track={cohort.track} />
                 </DataTableCell>
                 <DataTableCell className="text-right font-mono tabular-nums">{cohort.startYear}</DataTableCell>
-                <DataTableCell className="text-right font-mono tabular-nums">
-                  {cohort.expectedEndYear ?? <span className="text-muted-foreground">–</span>}
-                </DataTableCell>
                 <DataTableCell className="py-1.5 text-right">
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="xs" onClick={() => openEdit(cohort)}>

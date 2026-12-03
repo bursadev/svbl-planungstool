@@ -3,10 +3,9 @@ import { LANGUAGE_LABELS } from "@/lib/format";
 
 /** Formatting helpers of the Kurse screens; enum labels live in `@/lib/labels`. */
 
-/** «2 Tage · Sa–Sa · wochenübergreifend»; the two qualifiers only when they apply. */
-export function formatDuration(type: Pick<CourseType, "durationDays" | "weekdayRule" | "maySpanWeeks">): string {
+/** «2 Tage · wochenübergreifend»; the qualifier only when it applies. */
+export function formatDuration(type: Pick<CourseType, "durationDays" | "maySpanWeeks">): string {
   const parts = [`${type.durationDays} ${type.durationDays === 1 ? "Tag" : "Tage"}`];
-  if (type.weekdayRule === "saturday") parts.push("Sa–Sa");
   if (type.maySpanWeeks) parts.push("wochenübergreifend");
   return parts.join(" · ");
 }

@@ -69,3 +69,12 @@ The Excel «Staplerstunden 2026» types its devices as GG, SM, DG, HAB 3a, HAB 3
   - What «IK» stands for. It was imported as «Industriekran»; its only Gerät is RUP «Mars Uto 4t».
   - Whether the 6 Thun Geräte are still in use: they only have hours in January.
 - **Not imported:** the 4 RUP Geräte marked «aufgelöst»; ZOF GG 1 (Linde E16C-02, «Retour»); and 2 rows whose Standort cell holds the serial number H2X386Y10850 (Linde GG 7, service due 2025-11, no hours).
+
+## 8. Do we need Zeitfenster per module and Jahrgang?
+
+A Zeitfenster says when a Jahrgang must attend an ÜK module (from/to, optionally per Standort). The Bildungsplan screen can record them, but none exist yet (0 rows).
+
+- **Today, without Zeitfenster:** the planning run puts each module in its Bildungsplan semester and plans it anywhere in the run period; the readiness check warns that windows are missing.
+- **With Zeitfenster:** demand is planned only inside the window. That matters if the OdA fixes dates per Jahrgang (for example «üK 2.0 in the 2nd semester, between October and December»).
+- **To decide:** does the OdA define such windows? If so, who maintains them, and are they the same for every Standort? If not, the Zeitfenster can be dropped and the semester is enough.
+- **Kept for now** (decision 2026-12-03), in Kataloge › Bildungsplan.

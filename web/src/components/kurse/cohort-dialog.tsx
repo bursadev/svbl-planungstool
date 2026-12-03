@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { FormDialog, applyApiErrors } from "@/components/form";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApiError } from "@/lib/api";
 import { createCohort, updateCohort, type Cohort, type CreateCohort } from "@/lib/api/curriculum";
@@ -18,39 +17,23 @@ import { NumberInput } from "@/components/data/number-input";
 const yearMessage = "Jahr zwischen 2000 und 2100.";
 const year = () => z.number({ error: yearMessage }).int(yearMessage).min(2000, yearMessage).max(2100, yearMessage);
 
-/** Mirrors `CreateCohortDto`. */
+/** Mirrors `CreateCohortDto`; the backend derives the label «2026 EFZ». */
 const schema = z.object({
   track: z.enum(["efz", "eba"], { error: "Ungültiger Wert." }),
   startYear: year(),
-  label: z.string().trim().min(1, "Pflichtfeld."),
-  expectedEndYear: year().nullable(),
 });
 
 type FormValues = z.infer<typeof schema>;
 
-/** «2026 EFZ»: the label the dialog proposes until the user types their own. */
-function proposeLabel(startYear: number, track: Track): string {
-  return Number.isFinite(startYear) ? `${startYear} ${TRACK_LABELS[track]}` : "";
-}
-
 function toFormValues(defaultTrack: Track, cohort?: Cohort): FormValues {
-  const startYear = cohort?.startYear ?? new Date().getFullYear();
-  const track = cohort?.track ?? defaultTrack;
   return {
-    track,
-    startYear,
-    label: cohort?.label ?? proposeLabel(startYear, track),
-    expectedEndYear: cohort?.expectedEndYear ?? null,
+    track: cohort?.track ?? defaultTrack,
+    startYear: cohort?.startYear ?? new Date().getFullYear(),
   };
 }
 
 function toDto(values: FormValues): CreateCohort {
-  return {
-    track: values.track,
-    startYear: values.startYear,
-    label: values.label,
-    expectedEndYear: values.expectedEndYear,
-  };
+  return { track: values.track, startYear: values.startYear };
 }
 
 type CohortDialogProps = {
@@ -68,21 +51,10 @@ export function CohortDialog({ open, onOpenChange, defaultTrack, cohort }: Cohor
     resolver: zodResolver(schema),
     defaultValues: toFormValues(defaultTrack, cohort),
   });
-  // Once the user edits the Bezeichnung, year and track changes stop rewriting it.
-  const labelTouched = useRef(false);
-  const [startYear, track] = useWatch({ control: form.control, name: ["startYear", "track"] });
 
   useEffect(() => {
-    if (open) {
-      labelTouched.current = false;
-      form.reset(toFormValues(defaultTrack, cohort));
-    }
+    if (open) form.reset(toFormValues(defaultTrack, cohort));
   }, [open, defaultTrack, cohort, form]);
-
-  useEffect(() => {
-    if (!open || cohort || labelTouched.current) return;
-    form.setValue("label", proposeLabel(startYear, track));
-  }, [open, cohort, startYear, track, form]);
 
   async function onSubmit(values: FormValues) {
     try {
@@ -148,49 +120,6 @@ export function CohortDialog({ open, onOpenChange, defaultTrack, cohort }: Cohor
           )}
         />
       </div>
-
-      <FormField
-        control={form.control}
-        name="label"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Bezeichnung</FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                autoComplete="off"
-                onChange={(event) => {
-                  labelTouched.current = true;
-                  field.onChange(event);
-                }}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="expectedEndYear"
-        render={({ field: { value, onChange, ...field } }) => (
-          <FormItem>
-            <FormLabel>Voraussichtliches Ende</FormLabel>
-            <FormControl>
-              <NumberInput
-                {...field}
-                value={value}
-                onChange={onChange}
-                min={2000}
-                max={2100}
-                nullable
-                placeholder="optional"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
     </FormDialog>
   );
 }

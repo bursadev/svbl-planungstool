@@ -5,7 +5,6 @@ import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language, Track } from "../format";
 
 export type CourseKind = "uk" | "adult" | "exam";
-export type WeekdayRule = "weekdays" | "saturday";
 
 export type RequiredQualification = { id: string; name: string };
 export type RequiredDevice = {
@@ -27,17 +26,11 @@ export type CourseType = {
   code: string;
   name: string;
   kind: CourseKind;
-  /** Only ÜK types belong to a Lehrgang. */
-  track: Track | null;
   durationDays: number;
   maySpanWeeks: boolean;
-  weekdayRule: WeekdayRule;
   languages: Language[];
   minParticipants: number | null;
   maxParticipants: number;
-  description: string | null;
-  published: boolean;
-  active: boolean;
   requiredQualifications: RequiredQualification[];
   requiredDevices: RequiredDevice[];
   curriculumModule: CourseTypeModuleRef | null;
@@ -49,16 +42,11 @@ export type CreateCourseType = {
   code: string;
   name: string;
   kind: CourseKind;
-  track?: Track | null;
   durationDays: number;
   maySpanWeeks?: boolean;
-  weekdayRule?: WeekdayRule;
   languages: Language[];
   minParticipants?: number | null;
   maxParticipants: number;
-  description?: string | null;
-  published?: boolean;
-  active?: boolean;
 };
 
 export type UpdateCourseType = Partial<CreateCourseType>;
@@ -69,11 +57,11 @@ export type ReplaceRequirements = {
   devices: { deviceTypeId: string; quantity: number }[];
 };
 
-/** Filters of `GET /course-types` and its CSV export; `q` matches code, name and description. */
+/** Filters of `GET /course-types` and its CSV export; `q` matches code and name. */
 export type CourseTypeFilters = ListPageParams & {
   q?: string;
   kind?: CourseKind;
-  /** `none`: types without a Lehrgang. */
+  /** Types in this Lehrgang's Bildungsplan; `none`: types in no Bildungsplan. */
   track?: Track | "none";
   /** Types offered in this language. */
   language?: Language;
@@ -87,7 +75,7 @@ export function courseTypeQuery(filters: CourseTypeFilters = {}): Record<string,
 }
 
 /**
- * All Kurstypen sorted by code, archived ones included. Server Components pass `serverApiFetch`
+ * All Kurstypen sorted by code. Server Components pass `serverApiFetch`
  * from `@/lib/api/server`.
  */
 export function listCourseTypes(fetcher: ApiFetcher = apiFetch): Promise<CourseType[]> {

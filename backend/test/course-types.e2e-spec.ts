@@ -19,7 +19,6 @@ describe('Course types (e2e)', () => {
     code: 'E2EK-1',
     name: 'E2EK Grundkurs',
     kind: 'uk',
-    track: 'efz',
     durationDays: 2,
     languages: ['de', 'fr'],
     maxParticipants: 12,
@@ -67,13 +66,20 @@ describe('Course types (e2e)', () => {
     expect(created.body).toMatchObject({
       ...base,
       maySpanWeeks: false,
-      weekdayRule: 'weekdays',
-      published: false,
-      active: true,
       requiredQualifications: [],
       requiredDevices: [],
       curriculumModule: null,
     });
+
+    for (const removed of [
+      'track',
+      'weekdayRule',
+      'description',
+      'published',
+      'active',
+    ]) {
+      expect(created.body).not.toHaveProperty(removed);
+    }
 
     const withReqs = await api()
       .put(`/course-types/${id}/requirements`)
@@ -141,7 +147,7 @@ describe('Course types (e2e)', () => {
     await api()
       .patch(`/course-types/${id}`)
       .set(asPlanner)
-      .send({ minParticipants: 6, published: true })
+      .send({ minParticipants: 6 })
       .expect(200);
     await api().delete(`/course-types/${id}`).set(asPlanner).expect(204);
     await api().get(`/course-types/${id}`).set(asPlanner).expect(404);

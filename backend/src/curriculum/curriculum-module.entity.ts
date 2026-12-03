@@ -33,7 +33,4 @@ export class CurriculumModule extends BaseEntity {
 
   @Column('smallint')
   sequence: number;
-
-  @Column({ type: 'boolean', default: true })
-  active: boolean;
 }

@@ -74,12 +74,6 @@ export enum CourseKind {
 }
 export const COURSE_KIND_ENUM = 'course_kind';
 
-export enum WeekdayRule {
-  Weekdays = 'weekdays',
-  Saturday = 'saturday',
-}
-export const WEEKDAY_RULE_ENUM = 'weekday_rule';
-
 export enum CourseStatus {
   Demand = 'demand',
   Planned = 'planned',

@@ -29,7 +29,7 @@ export function OverviewKpis({ overview }: { overview: PlanningOverview }) {
       value: overview.modulesWithoutTimeWindow,
       unit: "im laufenden Semester",
       warn: overview.modulesWithoutTimeWindow > 0,
-      link: { href: "/kurse/bildungsplan", label: "Zum Bildungsplan" },
+      link: { href: "/kataloge/bildungsplan", label: "Zum Bildungsplan" },
     },
   ];
   return (

@@ -1,4 +1,4 @@
-import { Track, WeekdayRule } from '../../database/enums.js';
+import { Track } from '../../database/enums.js';
 import {
   addDays,
   cohortSemester,
@@ -84,7 +84,6 @@ describe('calendar', () => {
     const base = {
       weekMonday: '2027-03-22',
       durationDays: 2,
-      weekdayRule: WeekdayRule.Weekdays,
       maySpanWeeks: false,
       holidays: new Set(['2027-03-26']),
     } as const;
@@ -104,7 +103,6 @@ describe('calendar', () => {
     const req = {
       weekMonday: '2027-03-01',
       durationDays: 4,
-      weekdayRule: WeekdayRule.Weekdays,
       blockedWeekdays: new Set<number>(),
       holidays: new Set<string>(),
     } as const;
@@ -124,25 +122,11 @@ describe('calendar', () => {
       dayPatterns({
         weekMonday: '2027-03-01',
         durationDays: 1,
-        weekdayRule: WeekdayRule.Weekdays,
         maySpanWeeks: false,
         blockedWeekdays: new Set(),
         holidays: new Set(),
         notBefore: '2027-03-04',
       }),
     ).toEqual([['2027-03-04'], ['2027-03-05']]);
-  });
-
-  it('dayPatterns uses consecutive Saturdays for the Saturday rule', () => {
-    expect(
-      dayPatterns({
-        weekMonday: '2027-03-01',
-        durationDays: 2,
-        weekdayRule: WeekdayRule.Saturday,
-        maySpanWeeks: true,
-        blockedWeekdays: new Set(),
-        holidays: new Set(),
-      }),
-    ).toEqual([['2027-03-06', '2027-03-13']]);
   });
 });

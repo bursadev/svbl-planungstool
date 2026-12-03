@@ -6,7 +6,6 @@ import {
   Language,
   RoomPurpose,
   Track,
-  WeekdayRule,
 } from '../database/enums.js';
 
 /**
@@ -44,11 +43,6 @@ export const COURSE_KIND_LABELS: Record<CourseKind, string> = {
   [CourseKind.Uk]: 'ÜK',
   [CourseKind.Adult]: 'Erwachsene',
   [CourseKind.Exam]: 'Prüfung',
-};
-
-export const WEEKDAY_RULE_LABELS: Record<WeekdayRule, string> = {
-  [WeekdayRule.Weekdays]: 'Wochentage',
-  [WeekdayRule.Saturday]: 'Samstag',
 };
 
 export const APPRENTICE_STATUS_LABELS: Record<ApprenticeStatus, string> = {

@@ -171,7 +171,6 @@ export function feasibleSlots(
     const patterns = dayPatterns({
       weekMonday,
       durationDays,
-      weekdayRule: type.weekdayRule,
       maySpanWeeks: type.maySpanWeeks,
       blockedWeekdays: req.blockedWeekdays,
       holidays: snapshot.holidays,

@@ -14,7 +14,4 @@ export class Cohort extends BaseEntity {
 
   @Column('text')
   label: string;
-
-  @Column({ type: 'smallint', nullable: true })
-  expectedEndYear: number | null;
 }

@@ -320,7 +320,7 @@ export class PlanningRunsService {
         `SELECT COUNT(*)::int AS n FROM curriculum_module cm
          JOIN course_type ct ON ct.id = cm.course_type_id
          JOIN cohort co ON co.track = cm.track AND cm.semester = 2 * ($1 - co.start_year) + $2
-         WHERE cm.active AND ct.code !~ $3
+         WHERE ct.code !~ $3
            AND EXISTS (SELECT 1 FROM apprentice a WHERE a.cohort_id = co.id AND a.status = 'active')
            AND NOT EXISTS (SELECT 1 FROM time_window w WHERE w.curriculum_module_id = cm.id AND w.cohort_id = co.id)`,
         [

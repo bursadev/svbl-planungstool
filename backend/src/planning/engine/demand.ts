@@ -57,9 +57,7 @@ export function openModules(
   const modules = [...snapshot.modules.values()]
     .filter(
       (m) =>
-        m.active &&
-        m.track === apprentice.track &&
-        !isVariantModule(codeOf(snapshot, m)),
+        m.track === apprentice.track && !isVariantModule(codeOf(snapshot, m)),
     )
     .filter((m) => !covered.has(m.courseTypeId))
     .sort((a, b) => a.semester - b.semester || a.sequence - b.sequence);
@@ -131,7 +129,6 @@ export function generateDemand(
     if (catchUp.length) catchUps++;
     for (const m of snapshot.modules.values()) {
       if (
-        m.active &&
         m.track === apprentice.track &&
         m.semester === semester &&
         isVariantModule(codeOf(snapshot, m))
@@ -298,7 +295,6 @@ export function fitsBlockedWeekdays(
     dayPatterns({
       weekMonday: '2027-03-01',
       durationDays: type.durationDays,
-      weekdayRule: type.weekdayRule,
       maySpanWeeks: type.maySpanWeeks,
       blockedWeekdays: blocked,
       holidays: new Set(),

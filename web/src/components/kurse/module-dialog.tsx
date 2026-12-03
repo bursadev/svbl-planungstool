@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { FormDialog, SwitchRow, applyApiErrors } from "@/components/form";
+import { FormDialog, applyApiErrors } from "@/components/form";
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,7 +33,6 @@ const schema = z.object({
   semester: z.number({ error: semesterMessage }).int(semesterMessage).min(1, semesterMessage).max(6, semesterMessage),
   sequence: z.number({ error: integerMessage }).int(integerMessage).min(1, integerMessage),
   prerequisiteModuleIds: z.array(z.string()),
-  active: z.boolean(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -44,7 +43,6 @@ function toFormValues(nextSequence: number, module?: CurriculumModule): FormValu
     semester: module?.semester ?? 1,
     sequence: module?.sequence ?? nextSequence,
     prerequisiteModuleIds: module?.prerequisites.map((prerequisite) => prerequisite.id) ?? [],
-    active: module?.active ?? true,
   };
 }
 
@@ -52,7 +50,7 @@ type ModuleDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   track: Track;
-  /** Every Kurstyp; the dialog offers the free ÜK types of this Lehrgang. */
+  /** Every Kurstyp; the dialog offers the ÜK types not yet in a Bildungsplan. */
   courseTypes: CourseType[];
   /** Modules of this Lehrgang, for the prerequisite picker and the next free Reihenfolge. */
   modules: CurriculumModule[];
@@ -75,9 +73,7 @@ export function ModuleDialog({ open, onOpenChange, track, courseTypes, modules, 
   // Each ÜK type fills at most one slot; the edited module keeps its own type in the list.
   const courseTypeOptions = courseTypes.filter(
     (courseType) =>
-      courseType.kind === "uk" &&
-      courseType.track === track &&
-      (courseType.curriculumModule === null || courseType.id === module?.courseType.id),
+      courseType.kind === "uk" && (courseType.curriculumModule === null || courseType.id === module?.courseType.id),
   );
   const prerequisiteOptions = modules
     .filter((candidate) => candidate.id !== module?.id)
@@ -147,8 +143,7 @@ export function ModuleDialog({ open, onOpenChange, track, courseTypes, modules, 
             </Select>
             {courseTypeOptions.length === 0 ? (
               <FormDescription>
-                Kein freier ÜK-Kurstyp für {TRACK_LABELS[track]}. Legen Sie zuerst einen Kurstyp mit Art «ÜK» und
-                diesem Lehrgang an.
+                Kein freier ÜK-Kurstyp. Legen Sie zuerst unter «Kurstypen» einen Kurstyp mit Art «ÜK» an.
               </FormDescription>
             ) : null}
             <FormMessage />
@@ -212,14 +207,6 @@ export function ModuleDialog({ open, onOpenChange, track, courseTypes, modules, 
           </FormItem>
         )}
       />
-
-      {module ? (
-        <FormField
-          control={form.control}
-          name="active"
-          render={({ field }) => <SwitchRow label="Aktiv" checked={field.value} onCheckedChange={field.onChange} />}
-        />
-      ) : null}
     </FormDialog>
   );
 }

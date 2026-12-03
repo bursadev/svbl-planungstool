@@ -57,11 +57,7 @@ export function periodScope(
     for (const module of [...snapshot.modules.values()].sort(
       (a, b) => a.sequence - b.sequence,
     )) {
-      if (
-        module.active &&
-        module.track === cohort.track &&
-        module.semester === semester
-      ) {
+      if (module.track === cohort.track && module.semester === semester) {
         modules.push({ module, cohort });
       }
     }
@@ -185,7 +181,7 @@ export function checkReadiness(
   );
 
   const anomalies = [...snapshot.modules.values()].filter(
-    (m) => m.active && m.semester > TRACK_SEMESTERS[m.track],
+    (m) => m.semester > TRACK_SEMESTERS[m.track],
   );
   items.push(
     anomalies.length

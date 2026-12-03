@@ -1,5 +1,5 @@
 import type { ApprenticeStatus } from "./api/apprentices";
-import type { CourseKind, WeekdayRule } from "./api/course-types";
+import type { CourseKind } from "./api/course-types";
 import type { AvailabilityKind, AvailabilityStatus, EmploymentType, InstructorStatus } from "./api/instructors";
 import type { RoomPurpose } from "./api/locations";
 import type { Language } from "./format";
@@ -52,11 +52,6 @@ export const COURSE_KIND_LABELS: Record<CourseKind, string> = {
   uk: "ÜK",
   adult: "Erwachsene",
   exam: "Prüfung",
-};
-
-export const WEEKDAY_RULE_LABELS: Record<WeekdayRule, string> = {
-  weekdays: "Wochentage",
-  saturday: "Samstag",
 };
 
 /** ISO weekdays, Monday first. */

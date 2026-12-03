@@ -183,8 +183,8 @@ describe('Schema', () => {
 
     it('limits curriculum modules to semesters 1 to 6', async () => {
       const [type] = await qr.query(
-        `INSERT INTO "course_type" (code, name, kind, track, duration_days, languages, max_participants)
-         VALUES ('UK-T', 'Test', 'uk', 'efz', 2, '{de}', 12) RETURNING id`,
+        `INSERT INTO "course_type" (code, name, kind, duration_days, languages, max_participants)
+         VALUES ('UK-T', 'Test', 'uk', 2, '{de}', 12) RETURNING id`,
       );
       await expect(
         qr.query(

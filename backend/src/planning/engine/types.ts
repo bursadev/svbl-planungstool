@@ -11,7 +11,6 @@ import type {
   Language,
   RoomPurpose,
   Track,
-  WeekdayRule,
 } from '../../database/enums.js';
 
 /**
@@ -46,10 +45,8 @@ export interface SnapshotCourseType {
   code: string;
   name: string;
   kind: CourseKind;
-  track: Track | null;
   durationDays: number;
   maySpanWeeks: boolean;
-  weekdayRule: WeekdayRule;
   languages: Language[];
   minParticipants: number | null;
   maxParticipants: number;
@@ -63,7 +60,6 @@ export interface SnapshotModule {
   courseTypeId: string;
   semester: number;
   sequence: number;
-  active: boolean;
   prerequisiteModuleIds: string[];
 }
 

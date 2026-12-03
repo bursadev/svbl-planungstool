@@ -110,7 +110,6 @@ describe('checkReadiness', () => {
       courseTypeId: 'UK-1',
       semester: 6,
       sequence: 601,
-      active: true,
       prerequisiteModuleIds: [],
     });
     snapshot.schools.get('S2')!.nearestLocationId = 'BER';

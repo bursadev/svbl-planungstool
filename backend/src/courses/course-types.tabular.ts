@@ -1,10 +1,5 @@
 import type { EntityManager } from 'typeorm';
-import {
-  COURSE_KIND_LABELS,
-  LANGUAGE_LABELS,
-  TRACK_LABELS,
-  WEEKDAY_RULE_LABELS,
-} from '../common/labels.js';
+import { COURSE_KIND_LABELS, LANGUAGE_LABELS } from '../common/labels.js';
 import type { RowValues, TabularSpec } from '../common/tabular-spec.js';
 import {
   bool,
@@ -36,7 +31,7 @@ async function lookupBy<T extends { id: string }>(
 }
 
 /**
- * CSV columns, import and bulk actions of `/course-types`; the key is the
+ * CSV columns, import and bulk delete of `/course-types`; the key is the
  * code. Qualifications (by name) are imported into the requirement link
  * table; the device requirements are only exported.
  */
@@ -59,18 +54,11 @@ export const COURSE_TYPES_TABULAR: TabularSpec<CourseType> = {
       required: true,
       examples: ['ÜK', 'Erwachsene'],
     }),
-    enumOf('Lehrgang', 'track', TRACK_LABELS, {
-      nullable: true,
-      examples: ['EFZ', ''],
-    }),
     int('Dauer (Tage)', 'durationDays', {
       required: true,
       examples: ['3', '2'],
     }),
     bool('Wochenübergreifend', 'maySpanWeeks', { examples: ['nein', 'ja'] }),
-    enumOf('Wochentagsregel', 'weekdayRule', WEEKDAY_RULE_LABELS, {
-      examples: ['Wochentage', 'Samstag'],
-    }),
     enumList('Sprachen', 'languages', LANGUAGE_LABELS, {
       required: true,
       examples: ['Deutsch, Französisch', 'Deutsch'],
@@ -83,12 +71,6 @@ export const COURSE_TYPES_TABULAR: TabularSpec<CourseType> = {
       required: true,
       examples: ['16', '6'],
     }),
-    text('Beschreibung', 'description', {
-      nullable: true,
-      examples: ['Einführung in Lager und Warenfluss', ''],
-    }),
-    bool('Veröffentlicht', 'published', { examples: ['ja', 'nein'] }),
-    bool('Aktiv', 'active', { examples: ['ja', 'ja'] }),
     refList('Qualifikationen', 'qualificationIds', 'qualification', {
       nullable: true,
       get: (t: CourseTypeView) => t.requiredQualifications?.map((q) => q.name),
@@ -100,11 +82,6 @@ export const COURSE_TYPES_TABULAR: TabularSpec<CourseType> = {
         .join(', '),
     ),
   ],
-  archive: {
-    archived: { active: false },
-    restored: { active: true },
-    isArchived: (t) => !t.active,
-  },
   import: {
     createDto: ImportCourseTypeDto,
     updateDto: ImportUpdateCourseTypeDto,
