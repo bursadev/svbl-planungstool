@@ -8,7 +8,6 @@ import {
   LinkRow,
   SortableHead,
 } from "@/components/data";
-import { InitialsAvatar } from "@/components/data/initials-avatar";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { InstructorRow } from "@/lib/api/instructors";
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/labels";
@@ -49,20 +48,15 @@ export function InstructorsTable({ instructors }: { instructors: InstructorRow[]
             return (
               <LinkRow key={instructor.id} href={href}>
                 <DataTableCell className="max-w-xs">
-                  <div className="flex items-center gap-2.5">
-                    <InitialsAvatar name={name} />
-                    <div className="min-w-0">
-                      <Link
-                        href={href}
-                        className="block truncate font-medium outline-none hover:underline focus-visible:underline"
-                      >
-                        {name}
-                      </Link>
-                      {instructor.email ? (
-                        <div className="truncate text-xs text-muted-foreground">{instructor.email}</div>
-                      ) : null}
-                    </div>
-                  </div>
+                  <Link
+                    href={href}
+                    className="block truncate font-medium outline-none hover:underline focus-visible:underline"
+                  >
+                    {name}
+                  </Link>
+                  {instructor.email ? (
+                    <div className="truncate text-xs text-muted-foreground">{instructor.email}</div>
+                  ) : null}
                 </DataTableCell>
                 <DataTableCell>{EMPLOYMENT_TYPE_LABELS[instructor.employmentType]}</DataTableCell>
                 <DataTableCell className="max-w-48 truncate">
