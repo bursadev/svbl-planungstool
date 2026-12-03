@@ -111,3 +111,35 @@
     line-height: 1.45;
   }
 }
+
+/* Slim scrollbar for scroll areas inside cards: thin, no track, darker on hover. */
+@utility scrollbar-sleek {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--foreground) 18%, transparent) transparent;
+  &:hover {
+    scrollbar-color: color-mix(in oklch, var(--foreground) 32%, transparent) transparent;
+  }
+}
+
+/*
+ * A list page with a `DataTable fill`: the page is one screen high and every element between <main> and the
+ * table card becomes a flex column that may shrink, so the card takes the rest of the screen and only its rows
+ * scroll. Unlayered on purpose, to win over the utilities of those wrappers. On a very low screen the card
+ * keeps its minimum height and <main> scrolls instead.
+ */
+main:has([data-fill-table]) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow-y: auto;
+}
+main:has([data-fill-table]) :has([data-fill-table]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+}
+[data-fill-table] {
+  flex: 0 1 auto;
+}
+

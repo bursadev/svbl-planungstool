@@ -3,13 +3,32 @@ import { Table, TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./empty-state";
 
+type DataTableProps = ComponentProps<typeof Table> & {
+  /**
+   * The list of a Stammdaten page: the card takes the rest of the screen, its head stays put and only the
+   * rows scroll (with a slim scrollbar). The page around it is held to one screen by the `data-fill-table`
+   * rule in `globals.css`. Leave it off for tables inside detail pages, which scroll with the page.
+   */
+  fill?: boolean;
+};
+
 /**
  * Card-framed table in the handoff density: 11px uppercase head, `py-2.5` rows, 13px cells.
  * Compose with `TableHeader`, `TableBody` and `TableRow` from `@/components/ui/table`.
  */
-export function DataTable({ className, ...props }: ComponentProps<typeof Table>) {
+export function DataTable({ className, fill, ...props }: DataTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <div
+      data-fill-table={fill || undefined}
+      className={cn(
+        "overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10",
+        fill && [
+          "flex min-h-56 flex-col",
+          "[&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:overflow-auto [&>[data-slot=table-container]]:scrollbar-sleek",
+          "[&_thead_tr]:border-b-0 [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-card [&_thead_th]:shadow-[inset_0_-1px_0_var(--color-border)]",
+        ],
+      )}
+    >
       <Table className={cn("text-[13px]", className)} {...props} />
     </div>
   );

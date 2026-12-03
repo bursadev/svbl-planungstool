@@ -21,7 +21,7 @@ const COLUMNS = 7;
 /** The `/ausbilder` list (archived = inactive); every row links to the Ausbilder's detail page. No bulk actions. */
 export function InstructorsTable({ instructors }: { instructors: InstructorRow[] }) {
   return (
-    <DataTable>
+    <DataTable fill>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <SortableHead sortKey="name" defaultSort="name">

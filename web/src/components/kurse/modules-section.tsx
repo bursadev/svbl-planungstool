@@ -80,7 +80,7 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
         }
       />
 
-      <DataTable>
+      <DataTable fill>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <DataTableHead className="text-right">Semester</DataTableHead>

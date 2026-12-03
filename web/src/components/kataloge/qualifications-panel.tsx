@@ -67,7 +67,7 @@ export function QualificationsPanel({ qualifications, filtered }: Qualifications
         </Button>
       </CatalogToolbar>
 
-      <DataTable>
+      <DataTable fill>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <DataTableHead>Name</DataTableHead>

@@ -81,7 +81,7 @@ export function DeviceTypesPanel({ types, qualifications, filtered }: DeviceType
         </Button>
       </CatalogToolbar>
 
-      <DataTable>
+      <DataTable fill>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <DataTableHead>Code</DataTableHead>

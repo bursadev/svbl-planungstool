@@ -32,7 +32,7 @@ function hrefFor(query: string, id: string): string {
 /** Tab «Durchführungen»: one row per course in the range, in the handoff's columns. */
 export function CoursesTable({ courses, query }: CoursesTableProps) {
   return (
-    <DataTable>
+    <DataTable fill>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <SortableHead sortKey="courseType" defaultSort="startsOn">

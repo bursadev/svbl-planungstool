@@ -31,7 +31,7 @@ export function ApprenticesTable({ apprentices, sortable = false, inClass = fals
       <DataTableHead>{label}</DataTableHead>
     );
   return (
-    <DataTable>
+    <DataTable fill={!inClass}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           {head("name", "Name")}

@@ -20,7 +20,7 @@ const COLUMNS = 6;
  */
 export function SchoolsTable({ schools }: { schools: VocationalSchool[] }) {
   return (
-    <DataTable>
+    <DataTable fill>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <SortableHead sortKey="name" defaultSort="name">

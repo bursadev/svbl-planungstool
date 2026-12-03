@@ -19,7 +19,7 @@ const COLUMNS = 5;
 /** The `/standorte` list; every row links to the detail page. */
 export function LocationsTable({ locations }: { locations: Location[] }) {
   return (
-    <DataTable>
+    <DataTable fill>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <SortableHead sortKey="name" defaultSort="name">

@@ -69,7 +69,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
 
   return (
     <>
-      <DataTable>
+      <DataTable fill>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <SortableHead sortKey="code" defaultSort="code">
