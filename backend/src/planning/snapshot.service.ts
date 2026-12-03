@@ -77,7 +77,9 @@ export class SnapshotService {
     const lastYear = Number(range.to.slice(0, 4));
     const coursesFrom = `${firstYear}-01-01`;
     const coursesTo = `${lastYear}-12-31`;
+    // Every school year the range touches (a sliding window over 12 months touches two).
     const schoolYear = schoolYearStart(range.from);
+    const lastSchoolYear = schoolYearStart(range.to);
     const r = <T extends object>(entity: new () => T) =>
       this.ds.getRepository(entity);
 
@@ -129,7 +131,7 @@ export class SnapshotService {
       withApprentices ? r(SchoolClass).find() : [],
       withApprentices
         ? r(SchoolClassDay).find({
-            where: { schoolYearStart: LessThanOrEqual(schoolYear) },
+            where: { schoolYearStart: LessThanOrEqual(lastSchoolYear) },
           })
         : [],
       withApprentices
@@ -188,14 +190,14 @@ export class SnapshotService {
     const enrolledOf = groupBy(enrollmentRows, (x) => x.course_id);
     const coveredOf = groupBy(coveredRows, (x) => x.apprentice_id);
 
-    // School days: the requested school year, else the latest earlier year the class has.
+    // School days of a school year: that year's, else the latest earlier year the class has.
     const daysOfClass = groupBy(classDays, (x) => x.schoolClassId);
-    const blockedOf = (classId: string): number[] => {
+    const blockedOf = (classId: string, wanted = schoolYear): number[] => {
       const days = daysOfClass.get(classId) ?? [];
-      const years = days.map((d) => d.schoolYearStart);
-      const year = years.includes(schoolYear)
-        ? schoolYear
-        : Math.max(...years, -1);
+      const year = Math.max(
+        ...days.map((d) => d.schoolYearStart).filter((y) => y <= wanted),
+        -1,
+      );
       return [
         ...new Set(
           days.filter((d) => d.schoolYearStart === year).map((d) => d.weekday),
@@ -276,6 +278,12 @@ export class SnapshotService {
       schoolId: k.vocationalSchoolId,
       code: k.code,
       blockedWeekdays: blockedOf(k.id),
+      blockedWeekdaysByYear: Object.fromEntries(
+        Array.from({ length: lastSchoolYear - schoolYear + 1 }, (_, i) => [
+          schoolYear + i,
+          blockedOf(k.id, schoolYear + i),
+        ]),
+      ),
     }));
 
     // Track and language are not stored per apprentice: the cohort has one

@@ -2,7 +2,10 @@ import { Track } from '../../database/enums.js';
 import {
   addDays,
   cohortLabel,
+  blockedWeekdaysIn,
   cohortSemester,
+  cohortSemestersIn,
+  semesterRange,
   formatSchoolYear,
   datesBetween,
   dayPatterns,
@@ -50,6 +53,54 @@ describe('calendar', () => {
     expect(formatSchoolYear(2026)).toBe('2026/27');
     expect(formatSchoolYear(2099)).toBe('2099/00');
     expect(cohortLabel(Track.Eba, 2027)).toBe('2027/28 EBA');
+  });
+
+  it('switches semesters on 1 February and 1 August', () => {
+    const c2026 = { startYear: 2026, track: Track.Efz };
+    expect(cohortSemester(c2026, '2027-01-31')).toBe(1);
+    expect(cohortSemester(c2026, '2027-02-01')).toBe(2);
+    expect(cohortSemester(c2026, '2027-07-31')).toBe(2);
+    expect(cohortSemester(c2026, '2027-08-01')).toBe(3);
+    expect(semesterRange(c2026, 1)).toEqual({
+      startsOn: '2026-08-01',
+      endsOn: '2027-01-31',
+    });
+    expect(semesterRange(c2026, 6)).toEqual({
+      startsOn: '2029-02-01',
+      endsOn: '2029-07-31',
+    });
+  });
+
+  it('cohortSemestersIn cuts the semesters to the period and stops at the last one', () => {
+    expect(
+      cohortSemestersIn(
+        { startYear: 2026, track: Track.Efz },
+        { startsOn: '2026-08-01', endsOn: '2027-07-31' },
+      ).map((s) => s.semester),
+    ).toEqual([1, 2]);
+    // EBA 2025 finishes in July 2027: a window into 2028 only sees semester 4.
+    expect(
+      cohortSemestersIn(
+        { startYear: 2025, track: Track.Eba },
+        { startsOn: '2027-03-01', endsOn: '2028-02-29' },
+      ),
+    ).toEqual([{ semester: 4, startsOn: '2027-03-01', endsOn: '2027-07-31' }]);
+    expect(
+      cohortSemestersIn(
+        { startYear: 2028, track: Track.Efz },
+        { startsOn: '2026-08-01', endsOn: '2027-07-31' },
+      ),
+    ).toEqual([]);
+  });
+
+  it('blockedWeekdaysIn picks the school year and falls back to the first', () => {
+    const cls = {
+      blockedWeekdays: [1],
+      blockedWeekdaysByYear: { 2026: [1], 2027: [3, 4] },
+    };
+    expect(blockedWeekdaysIn(cls, 2027)).toEqual([3, 4]);
+    expect(blockedWeekdaysIn(cls, 2030)).toEqual([1]);
+    expect(blockedWeekdaysIn({ blockedWeekdays: [2] }, 2027)).toEqual([2]);
   });
 
   it('cohortSemester counts from the August of the start year', () => {

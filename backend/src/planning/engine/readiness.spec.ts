@@ -36,12 +36,28 @@ describe('periodScope', () => {
   it('lists the cohorts in training and the modules of their semester', () => {
     const scope = periodScope(buildSnapshot(), FS_2027);
     expect(scope.cohorts).toEqual([
-      expect.objectContaining({ semester: 4, members: 38 }),
+      expect.objectContaining({
+        semesters: [{ semester: 4, ...FS_2027 }],
+        members: 38,
+      }),
     ]);
     expect(scope.modules.map((m) => m.module.id)).toEqual(['M1', 'M2']);
     expect(
       periodScope(buildSnapshot(), HS_2027).modules.map((m) => m.module.id),
     ).toEqual(['MV']);
+  });
+
+  it('covers every semester a twelve-month window touches', () => {
+    const scope = periodScope(buildSnapshot(), {
+      startsOn: '2026-12-01',
+      endsOn: '2027-11-30',
+    });
+    expect(scope.cohorts[0].semesters).toEqual([
+      { semester: 3, startsOn: '2026-12-01', endsOn: '2027-01-31' },
+      { semester: 4, ...FS_2027 },
+      { semester: 5, startsOn: '2027-08-01', endsOn: '2027-11-30' },
+    ]);
+    expect(scope.modules.map((m) => m.module.id)).toEqual(['M1', 'M2', 'MV']);
   });
 });
 

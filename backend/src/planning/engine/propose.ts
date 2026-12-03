@@ -1,5 +1,10 @@
 import { CourseStatus, Language } from '../../database/enums.js';
-import { dayPatterns, mondayOf } from './calendar.js';
+import {
+  blockedWeekdaysIn,
+  dayPatterns,
+  mondayOf,
+  schoolYearStart,
+} from './calendar.js';
 import type { EngineContext } from './check.js';
 import type { DemandGroup } from './demand.js';
 import { feasibleSlots, type SlotRequest } from './slots.js';
@@ -43,15 +48,17 @@ export interface ProposalResult {
   unassigned: Unassigned[];
 }
 
+/** The apprentice's school days in the school year of `date`. */
 function blockedOf(
   apprenticeId: string,
+  date: IsoDate,
   snapshot: PlanningSnapshot,
 ): ReadonlySet<number> {
   const apprentice = snapshot.apprentices.get(apprenticeId);
   const cls = apprentice?.schoolClassId
     ? snapshot.classes.get(apprentice.schoolClassId)
     : undefined;
-  return new Set(cls?.blockedWeekdays ?? []);
+  return new Set(cls ? blockedWeekdaysIn(cls, schoolYearStart(date)) : []);
 }
 
 function weekdayOf(date: IsoDate): number {
@@ -361,7 +368,11 @@ export function packApprentices(
     };
   }
   const canAttend = (apprenticeId: string, target: Target): boolean => {
-    const blocked = blockedOf(apprenticeId, snapshot);
+    const blocked = blockedOf(
+      apprenticeId,
+      target.dates[0] ?? group.window.startsOn,
+      snapshot,
+    );
     return target.dates.every(
       (d) =>
         !blocked.has(weekdayOf(d)) &&

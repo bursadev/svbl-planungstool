@@ -1,4 +1,4 @@
-import { format, parseISO } from "date-fns";
+import { addYears, format, parseISO, subDays } from "date-fns";
 import { de } from "date-fns/locale";
 import { formatSchoolYear, schoolYearOf } from "@/lib/format";
 import type { StatusTone } from "@/components/data";
@@ -55,25 +55,30 @@ export function formatPeriod(startsOn: string, endsOn: string): string {
   return `${month(startsOn)} – ${month(endsOn)}`;
 }
 
-/** The school year a period belongs to: «2026/27» for anything from August 2026 to July 2027. */
-export function schoolYearLabel(startsOn: string): string {
-  return schoolYearOf(startsOn);
+/** The school years a period touches: «2026/27», or «2026/27–2027/28» for a sliding window across August. */
+export function schoolYearLabel(startsOn: string, endsOn: string): string {
+  const first = schoolYearOf(startsOn);
+  const last = schoolYearOf(endsOn);
+  return first === last ? first : `${first}–${last}`;
 }
 
-/** Semester periods of a school year: Herbstsemester 1.8.–31.1., Frühlingssemester 1.2.–31.7. */
-export function semesterPeriods(schoolYearStart: number): { label: string; periodStartsOn: string; periodEndsOn: string }[] {
-  return [
-    {
-      label: `Herbstsemester ${formatSchoolYear(schoolYearStart)}`,
-      periodStartsOn: `${schoolYearStart}-08-01`,
-      periodEndsOn: `${schoolYearStart + 1}-01-31`,
-    },
-    {
-      label: `Frühlingssemester ${formatSchoolYear(schoolYearStart)}`,
-      periodStartsOn: `${schoolYearStart + 1}-02-01`,
-      periodEndsOn: `${schoolYearStart + 1}-07-31`,
-    },
-  ];
+type RunPeriod = { label: string; periodStartsOn: string; periodEndsOn: string };
+
+/** Whole school years from `first`, 1.8.–31.7.: «Schuljahr 2026/27». */
+export function schoolYearPeriods(first: number, count: number): RunPeriod[] {
+  return Array.from({ length: count }, (_, i) => first + i).map((year) => ({
+    label: `Schuljahr ${formatSchoolYear(year)}`,
+    periodStartsOn: `${year}-08-01`,
+    periodEndsOn: `${year + 1}-07-31`,
+  }));
+}
+
+/** A sliding window of 12 months from `startsOn` (to the day before the same date a year later); null for an invalid date. */
+export function rollingPeriod(startsOn: string): RunPeriod | null {
+  const start = parseISO(startsOn);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(start.getTime())) return null;
+  const periodEndsOn = format(subDays(addYears(start, 1), 1), "yyyy-MM-dd");
+  return { label: `12 Monate ab ${format(start, "d.M.yyyy")}`, periodStartsOn: startsOn, periodEndsOn };
 }
 
 /** «Schule Di+Do», «kein Schultag bekannt» */

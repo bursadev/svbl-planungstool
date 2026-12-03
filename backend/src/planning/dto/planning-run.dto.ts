@@ -1,7 +1,7 @@
 import { IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { IsDateOnly } from '../../common/validators.js';
 
-/** POST /planning-runs: the period (normally a semester); the label defaults to «Herbstsemester 2026/27». */
+/** POST /planning-runs: the period (normally a semester); the label defaults to «Schuljahr 2026/27», a semester's name or the dates. */
 export class CreatePlanningRunDto {
   @IsOptional()
   @IsString()

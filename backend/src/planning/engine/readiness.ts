@@ -1,5 +1,5 @@
 import { Track } from '../../database/enums.js';
-import { cohortSemester } from './calendar.js';
+import { cohortSemestersIn, type SemesterSlice } from './calendar.js';
 import type {
   IsoDate,
   PlanningSnapshot,
@@ -24,7 +24,8 @@ export interface Period {
 
 export interface CohortInPeriod {
   cohort: SnapshotCohort;
-  semester: number;
+  /** The cohort's semesters that overlap the period, each cut to it; never empty. */
+  semesters: SemesterSlice[];
   /** Active apprentices of the cohort. */
   members: number;
 }
@@ -32,9 +33,14 @@ export interface CohortInPeriod {
 export interface ModuleInPeriod {
   module: SnapshotModule;
   cohort: SnapshotCohort;
+  /** The part of the module's semester that lies in the period. */
+  slice: SemesterSlice;
 }
 
-/** The cohorts with active apprentices that are in training during the period, and the modules of their semester. */
+/**
+ * The cohorts with active apprentices that are in training during the period, and the modules of
+ * every semester the period touches: a run over a school year plans both semesters.
+ */
 export function periodScope(
   snapshot: PlanningSnapshot,
   period: Period,
@@ -47,18 +53,23 @@ export function periodScope(
   for (const cohort of [...snapshot.cohorts.values()].sort((a, b) =>
     a.label.localeCompare(b.label),
   )) {
-    const semester = cohortSemester(cohort, period.startsOn);
+    const semesters = cohortSemestersIn(cohort, period);
     const n = members.get(cohort.id) ?? 0;
-    if (semester !== null && n > 0)
-      cohorts.push({ cohort, semester, members: n });
+    if (semesters.length && n > 0)
+      cohorts.push({ cohort, semesters, members: n });
   }
   const modules: ModuleInPeriod[] = [];
-  for (const { cohort, semester } of cohorts) {
-    for (const module of [...snapshot.modules.values()].sort(
-      (a, b) => a.sequence - b.sequence,
-    )) {
-      if (module.track === cohort.track && module.semester === semester) {
-        modules.push({ module, cohort });
+  for (const { cohort, semesters } of cohorts) {
+    for (const slice of semesters) {
+      for (const module of [...snapshot.modules.values()].sort(
+        (a, b) => a.sequence - b.sequence,
+      )) {
+        if (
+          module.track === cohort.track &&
+          module.semester === slice.semester
+        ) {
+          modules.push({ module, cohort, slice });
+        }
       }
     }
   }
@@ -98,7 +109,7 @@ export function checkReadiness(
           rule: 'time_windows',
           status: 'warning',
           count: withoutWindow.length,
-          message: `${withoutWindow.length} Module ohne Zeitfenster – der Lauf verwendet die Periode als Fenster`,
+          message: `${withoutWindow.length} Module ohne Zeitfenster – der Lauf plant sie im Semester innerhalb der Periode`,
           details: withoutWindow.map(
             ({ module, cohort }) => `${codeOf(module)} · ${cohort.label}`,
           ),

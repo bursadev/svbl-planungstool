@@ -165,8 +165,10 @@ export interface SnapshotClass {
   id: string;
   schoolId: string;
   code: string;
-  /** ISO weekdays (Monday = 1) the class is at school in the snapshot's school year. */
+  /** ISO weekdays (Monday = 1) the class is at school in the first school year of the snapshot. */
   blockedWeekdays: number[];
+  /** The same per school year of the snapshot (start year → weekdays); missing years fall back to `blockedWeekdays`. */
+  blockedWeekdaysByYear?: Record<number, number[]>;
 }
 
 export interface SnapshotApprentice {

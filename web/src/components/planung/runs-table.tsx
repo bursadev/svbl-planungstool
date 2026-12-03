@@ -43,7 +43,7 @@ export function RunsTable({ runs }: { runs: PlanningRun[] }) {
                     {formatPeriod(run.periodStartsOn, run.periodEndsOn)} · erstellt {formatDate(run.createdAt)}
                   </div>
                 </DataTableCell>
-                <DataTableCell className="font-mono text-xs tabular-nums">{schoolYearLabel(run.periodStartsOn)}</DataTableCell>
+                <DataTableCell className="font-mono text-xs tabular-nums">{schoolYearLabel(run.periodStartsOn, run.periodEndsOn)}</DataTableCell>
                 <DataTableCell>
                   <div className="flex items-center gap-1.5" aria-label={`Stufe ${reached + 1} von 4`}>
                     {STAGES.map((stage, index) => (

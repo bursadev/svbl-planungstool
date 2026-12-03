@@ -20,8 +20,9 @@ export default async function PlanungPage() {
       <div className="flex flex-col gap-4">
         <OverviewKpis overview={overview} />
         <p className="text-[13px] text-muted-foreground">
-          Ein Planungslauf plant ein Semester: Bedarf aus den Jahrgängen, Kurse in die Zeitfenster, Ausbilder auf
-          die Kurse. Gleitendes Fenster – jedes Semester wird ein neuer Lauf eröffnet.
+          Ein Planungslauf plant ein Jahr: Bedarf aus den Jahrgängen, Kurse in die Zeitfenster, Ausbilder auf die
+          Kurse. Gleitendes Fenster – ein Lauf deckt ein Schuljahr oder 12 Monate ab einem Datum; jedes Modul wird in
+          seinem Semester geplant.
         </p>
         <RunsTable runs={runs} />
       </div>

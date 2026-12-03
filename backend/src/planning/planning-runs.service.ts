@@ -32,6 +32,7 @@ import { Demand } from './demand.entity.js';
 import type { CreatePlanningRunDto } from './dto/planning-run.dto.js';
 import {
   addDays,
+  formatDate,
   formatSchoolYear,
   isoWeek,
   schoolYearStart,
@@ -175,10 +176,24 @@ export interface PlanningOverview {
 
 const MAX_PERIOD_DAYS = 366;
 
-/** «Herbstsemester 2026/27», «Frühlingssemester 2026/27»: the semester and its school year. */
-function defaultLabel(startsOn: IsoDate): string {
-  const spring = Number(startsOn.slice(5, 7)) < 8;
-  return `${spring ? 'Frühlingssemester' : 'Herbstsemester'} ${formatSchoolYear(schoolYearStart(startsOn))}`;
+/**
+ * The name of a run without one: «Schuljahr 2026/27» for 1.8.–31.7., «Herbstsemester 2026/27» or
+ * «Frühlingssemester 2026/27» for a semester, else the dates of the sliding window,
+ * «Planung 1.12.2026 – 30.11.2027».
+ */
+function defaultLabel(startsOn: IsoDate, endsOn: IsoDate): string {
+  const year = schoolYearStart(startsOn);
+  const schoolYear = formatSchoolYear(year);
+  if (startsOn === `${year}-08-01` && endsOn === `${year + 1}-07-31`) {
+    return `Schuljahr ${schoolYear}`;
+  }
+  if (startsOn === `${year}-08-01` && endsOn === `${year + 1}-01-31`) {
+    return `Herbstsemester ${schoolYear}`;
+  }
+  if (startsOn === `${year + 1}-02-01` && endsOn === `${year + 1}-07-31`) {
+    return `Frühlingssemester ${schoolYear}`;
+  }
+  return `Planung ${formatDate(startsOn)} – ${formatDate(endsOn)}`;
 }
 
 interface CountRow {
@@ -249,7 +264,8 @@ export class PlanningRunsService {
       endsOn: dto.periodEndsOn,
     });
     const run = this.runs.create({
-      label: dto.label?.trim() || defaultLabel(dto.periodStartsOn),
+      label:
+        dto.label?.trim() || defaultLabel(dto.periodStartsOn, dto.periodEndsOn),
       periodStartsOn: dto.periodStartsOn,
       periodEndsOn: dto.periodEndsOn,
       createdByUserId: actor.dbUserId,
@@ -301,7 +317,9 @@ export class PlanningRunsService {
     today: IsoDate = new Date().toISOString().slice(0, 10),
   ): Promise<PlanningOverview> {
     const schoolYear = schoolYearStart(today);
-    const semesterOffset = Number(today.slice(5, 7)) < 8 ? 2 : 1;
+    // Spring semester 1 February to 31 July (as `cohortSemester`).
+    const month = Number(today.slice(5, 7));
+    const semesterOffset = month >= 2 && month <= 7 ? 2 : 1;
     const [[active], [withoutUk], [unstaffed], [windows]] = await Promise.all([
       this.ds.query(
         `SELECT COUNT(*)::int AS n FROM apprentice WHERE status = 'active'`,

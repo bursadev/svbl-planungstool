@@ -1,5 +1,10 @@
 import { ApprenticeStatus, CourseStatus } from '../../database/enums.js';
-import { dayPatterns } from './calendar.js';
+import {
+  blockedWeekdaysIn,
+  dayPatterns,
+  schoolYearStart,
+  type SemesterSlice,
+} from './calendar.js';
 import { isVariantModule, periodScope, type Period } from './readiness.js';
 import type {
   IsoDate,
@@ -14,7 +19,7 @@ export interface DemandGroup {
   cohortId: string;
   moduleId: string;
   courseTypeId: string;
-  /** The time window of (module, cohort); null when the run period stands in (readiness warns). */
+  /** The time window of (module, cohort); null when the module's semester (within the run) stands in (readiness warns). */
   timeWindowId: string | null;
   window: { startsOn: IsoDate; endsOn: IsoDate };
   locationId: string;
@@ -47,12 +52,16 @@ function codeOf(snapshot: PlanningSnapshot, module: SnapshotModule): string {
   );
 }
 
-/** Modules of the apprentice's track still to attend: those of the semester, and the catch-ups of earlier semesters. */
+/**
+ * Modules of the apprentice's track still to attend: those of the semesters in the run, and the
+ * catch-ups of semesters before the first of them.
+ */
 export function openModules(
   apprentice: SnapshotApprentice,
-  semester: number,
+  semesters: number[],
   snapshot: PlanningSnapshot,
 ): { current: SnapshotModule[]; catchUp: SnapshotModule[] } {
+  const first = Math.min(...semesters);
   const covered = new Set(apprentice.coveredCourseTypeIds);
   const modules = [...snapshot.modules.values()]
     .filter(
@@ -62,8 +71,8 @@ export function openModules(
     .filter((m) => !covered.has(m.courseTypeId))
     .sort((a, b) => a.semester - b.semester || a.sequence - b.sequence);
   return {
-    current: modules.filter((m) => m.semester === semester),
-    catchUp: modules.filter((m) => m.semester < semester),
+    current: modules.filter((m) => semesters.includes(m.semester)),
+    catchUp: modules.filter((m) => m.semester < first),
   };
 }
 
@@ -104,15 +113,17 @@ export function compareGroups(
 /**
  * Groups the apprentices of the period's cohorts by (module, cohort,
  * location of the school, language, school days), attaches the time window
- * (or the period) and nets the free seats of existing courses; then sizes
- * the courses. Groups come back sorted by cohort, module, location.
+ * (or the module's semester within the period) and nets the free seats of
+ * existing courses; then sizes the courses. A period over a school year plans
+ * the modules of both semesters, each in its own semester and with the school
+ * days of its school year. Groups come back sorted by cohort, module, location.
  */
 export function generateDemand(
   snapshot: PlanningSnapshot,
   period: Period,
 ): DemandResult {
   const { cohorts } = periodScope(snapshot, period);
-  const semesterOf = new Map(cohorts.map((c) => [c.cohort.id, c.semester]));
+  const slicesOf = new Map(cohorts.map((c) => [c.cohort.id, c.semesters]));
   const groups = new Map<string, DemandGroup>();
   const skipped = new Set<string>();
   let catchUps = 0;
@@ -120,17 +131,24 @@ export function generateDemand(
 
   const apprentices = [...snapshot.apprentices.values()]
     .filter(
-      (a) => a.status === ApprenticeStatus.Active && semesterOf.has(a.cohortId),
+      (a) => a.status === ApprenticeStatus.Active && slicesOf.has(a.cohortId),
     )
     .sort((a, b) => a.id.localeCompare(b.id));
   for (const apprentice of apprentices) {
-    const semester = semesterOf.get(apprentice.cohortId)!;
-    const { current, catchUp } = openModules(apprentice, semester, snapshot);
+    const slices = slicesOf.get(apprentice.cohortId)!;
+    const sliceOf = new Map<number, SemesterSlice>(
+      slices.map((s) => [s.semester, s]),
+    );
+    const { current, catchUp } = openModules(
+      apprentice,
+      [...sliceOf.keys()],
+      snapshot,
+    );
     if (catchUp.length) catchUps++;
     for (const m of snapshot.modules.values()) {
       if (
         m.track === apprentice.track &&
-        m.semester === semester &&
+        sliceOf.has(m.semester) &&
         isVariantModule(codeOf(snapshot, m))
       ) {
         skipped.add(codeOf(snapshot, m));
@@ -142,8 +160,14 @@ export function generateDemand(
       ? snapshot.classes.get(apprentice.schoolClassId)
       : undefined;
     if (!cls) withoutClass++;
-    const blocked = [...(cls?.blockedWeekdays ?? [])].sort((a, b) => a - b);
     for (const module of current) {
+      const slice = sliceOf.get(module.semester)!;
+      // The school days of the school year the module's semester falls in.
+      const blocked = cls
+        ? [...blockedWeekdaysIn(cls, schoolYearStart(slice.startsOn))].sort(
+            (a, b) => a - b,
+          )
+        : [];
       const key = [
         module.id,
         apprentice.cohortId,
@@ -159,7 +183,7 @@ export function generateDemand(
           moduleId: module.id,
           courseTypeId: module.courseTypeId,
           timeWindowId: null,
-          window: { startsOn: period.startsOn, endsOn: period.endsOn },
+          window: { startsOn: slice.startsOn, endsOn: slice.endsOn },
           locationId: school.nearestLocationId,
           language: apprentice.language,
           blockedWeekdays: blocked,
@@ -181,7 +205,7 @@ export function generateDemand(
   const sorted = [...groups.values()].sort((a, b) =>
     compareGroups(snapshot, a, b),
   );
-  for (const group of sorted) attachWindow(group, snapshot, period);
+  for (const group of sorted) attachWindow(group, snapshot);
   netExistingSeats(sorted, snapshot);
   for (const group of sorted) sizeGroup(group, snapshot);
   return {
@@ -192,11 +216,8 @@ export function generateDemand(
   };
 }
 
-function attachWindow(
-  group: DemandGroup,
-  snapshot: PlanningSnapshot,
-  period: Period,
-): void {
+/** A recorded time window replaces the group's default window, the module's semester within the period. */
+function attachWindow(group: DemandGroup, snapshot: PlanningSnapshot): void {
   const windows = snapshot.timeWindows
     .filter(
       (w) =>
@@ -214,8 +235,7 @@ function attachWindow(
     group.window = { startsOn: window.startsOn, endsOn: window.endsOn };
   } else {
     group.timeWindowId = null;
-    group.window = { startsOn: period.startsOn, endsOn: period.endsOn };
-    group.notes.push('Zeitfenster: Periode (kein Fenster erfasst)');
+    group.notes.push('Zeitfenster: Semester im Lauf (kein Fenster erfasst)');
   }
 }
 

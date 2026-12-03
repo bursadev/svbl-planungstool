@@ -23,15 +23,15 @@ describe('openModules', () => {
   it('splits the modules into the semester and the catch-ups, leaving out covered and variant modules', () => {
     const snapshot = buildSnapshot();
     const a01 = snapshot.apprentices.get('a01')!;
-    expect(openModules(a01, 4, snapshot).current.map((m) => m.id)).toEqual([
+    expect(openModules(a01, [4], snapshot).current.map((m) => m.id)).toEqual([
       'M2',
     ]);
     expect(
-      openModules(snapshot.apprentices.get('a02')!, 4, snapshot).current.map(
+      openModules(snapshot.apprentices.get('a02')!, [4], snapshot).current.map(
         (m) => m.id,
       ),
     ).toEqual(['M1', 'M2']);
-    expect(openModules(a01, 5, snapshot)).toEqual({
+    expect(openModules(a01, [5], snapshot)).toEqual({
       current: [],
       catchUp: [expect.objectContaining({ id: 'M2' })],
     });
@@ -39,6 +39,35 @@ describe('openModules', () => {
 });
 
 describe('generateDemand', () => {
+  it('plans every semester of a run over a school year, each module in its own semester', () => {
+    const year = { startsOn: '2026-08-01', endsOn: '2027-07-31' };
+    const { groups } = generateDemand(buildSnapshot(), year);
+    const m2 = groups.filter((g) => g.moduleId === 'M2');
+    expect(m2.length).toBeGreaterThan(0);
+    // No time window for M2: the spring semester of the run, not the whole year.
+    for (const group of m2) expect(group.window).toEqual(FS_2027);
+    // The same modules as a run over the spring semester alone.
+    expect(new Set(groups.map((g) => g.moduleId))).toEqual(
+      new Set(
+        generateDemand(buildSnapshot(), FS_2027).groups.map((g) => g.moduleId),
+      ),
+    );
+  });
+
+  it('cuts the semester to a sliding window that starts inside it', () => {
+    const window = { startsOn: '2027-03-15', endsOn: '2028-03-14' };
+    const m2 = generateDemand(buildSnapshot(), window).groups.filter(
+      (g) => g.moduleId === 'M2',
+    );
+    expect(m2.length).toBeGreaterThan(0);
+    for (const group of m2) {
+      expect(group.window).toEqual({
+        startsOn: '2027-03-15',
+        endsOn: '2027-07-31',
+      });
+    }
+  });
+
   it('groups the apprentices by module, location, language and school days', () => {
     const { groups, catchUps, skippedVariantModules, apprenticesWithoutClass } =
       generateDemand(buildSnapshot(), FS_2027);
@@ -94,7 +123,9 @@ describe('generateDemand', () => {
     )!;
     expect(m2.timeWindowId).toBeNull();
     expect(m2.window).toEqual(FS_2027);
-    expect(m2.notes).toContain('Zeitfenster: Periode (kein Fenster erfasst)');
+    expect(m2.notes).toContain(
+      'Zeitfenster: Semester im Lauf (kein Fenster erfasst)',
+    );
     expect(m2.sizes).toEqual([20]);
     expect(m2.classIds).toEqual(['K1']);
   });

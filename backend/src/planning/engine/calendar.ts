@@ -1,5 +1,5 @@
 import { Track } from '../../database/enums.js';
-import type { IsoDate, SnapshotCohort } from './types.js';
+import type { IsoDate, SnapshotClass, SnapshotCohort } from './types.js';
 
 /**
  * Date arithmetic of the engine. Everything runs on UTC timestamps of ISO
@@ -80,20 +80,75 @@ export function cohortLabel(track: Track, startYear: number): string {
   return `${formatSchoolYear(startYear)} ${track.toUpperCase()}`;
 }
 
+/** Semesters of a Lehrgang: EFZ 6 (three years), EBA 4 (two years). */
+export function lastSemester(track: Track): number {
+  return track === Track.Eba ? 4 : 6;
+}
+
+/** Spring semester: 1 February to 31 July; the autumn semester runs 1 August to 31 January. */
+function isSpring(date: IsoDate): boolean {
+  const month = Number(date.slice(5, 7));
+  return month >= 2 && month <= 7;
+}
+
 /**
- * Semester of a cohort in the period that starts on `periodStartsOn`:
- * `2 · (schoolYearStart − startYear) + (spring ? 2 : 1)`; null when the
- * cohort has not started yet or has finished (EFZ 6 semesters, EBA 4).
+ * Semester of a cohort on `date`: `2 · (schoolYearStart − startYear) + (spring ? 2 : 1)`;
+ * null when the cohort has not started yet or has finished (EFZ 6 semesters, EBA 4).
  */
 export function cohortSemester(
   cohort: Pick<SnapshotCohort, 'startYear' | 'track'>,
-  periodStartsOn: IsoDate,
+  date: IsoDate,
 ): number | null {
-  const spring = Number(periodStartsOn.slice(5, 7)) < 8;
   const semester =
-    2 * (schoolYearStart(periodStartsOn) - cohort.startYear) + (spring ? 2 : 1);
-  const last = cohort.track === Track.Eba ? 4 : 6;
-  return semester >= 1 && semester <= last ? semester : null;
+    2 * (schoolYearStart(date) - cohort.startYear) + (isSpring(date) ? 2 : 1);
+  return semester >= 1 && semester <= lastSemester(cohort.track)
+    ? semester
+    : null;
+}
+
+/** Dates of semester `n` of a cohort: odd ones 1.8.–31.1., even ones 1.2.–31.7. */
+export function semesterRange(
+  cohort: Pick<SnapshotCohort, 'startYear'>,
+  semester: number,
+): { startsOn: IsoDate; endsOn: IsoDate } {
+  const year = cohort.startYear + Math.floor((semester - 1) / 2);
+  return semester % 2 === 1
+    ? { startsOn: `${year}-08-01`, endsOn: `${year + 1}-01-31` }
+    : { startsOn: `${year + 1}-02-01`, endsOn: `${year + 1}-07-31` };
+}
+
+/** One semester of a cohort as far as it lies inside a planning period. */
+export interface SemesterSlice {
+  semester: number;
+  startsOn: IsoDate;
+  endsOn: IsoDate;
+}
+
+/**
+ * The semesters of a cohort that overlap the period, earliest first, each cut to the period.
+ * A run over a school year gives two slices, a sliding window over 12 months two or three.
+ */
+export function cohortSemestersIn(
+  cohort: Pick<SnapshotCohort, 'startYear' | 'track'>,
+  period: { startsOn: IsoDate; endsOn: IsoDate },
+): SemesterSlice[] {
+  const slices: SemesterSlice[] = [];
+  for (let semester = 1; semester <= lastSemester(cohort.track); semester++) {
+    const range = semesterRange(cohort, semester);
+    const startsOn =
+      range.startsOn > period.startsOn ? range.startsOn : period.startsOn;
+    const endsOn = range.endsOn < period.endsOn ? range.endsOn : period.endsOn;
+    if (startsOn <= endsOn) slices.push({ semester, startsOn, endsOn });
+  }
+  return slices;
+}
+
+/** The weekdays a class is at school in the given school year (the latest earlier year when that one is missing). */
+export function blockedWeekdaysIn(
+  cls: Pick<SnapshotClass, 'blockedWeekdays' | 'blockedWeekdaysByYear'>,
+  schoolYear: number,
+): number[] {
+  return cls.blockedWeekdaysByYear?.[schoolYear] ?? cls.blockedWeekdays;
 }
 
 /** Easter Sunday (Gregorian, Meeus/Jones/Butcher). */
