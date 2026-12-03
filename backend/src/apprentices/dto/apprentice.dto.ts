@@ -14,7 +14,7 @@ import { ListPageQuery } from '../../common/list-query.js';
 import { Track } from '../../database/enums.js';
 
 /**
- * Filters of GET /apprentices (and its CSV export); all optional. The archive
+ * Filters of GET /apprentices; all optional. The archive
  * scope maps onto the status: active = `active`, archived = finished or dropped.
  */
 export class ListApprenticesQuery extends ListPageQuery {

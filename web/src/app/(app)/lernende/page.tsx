@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import {
   ArchiveFilter,
-  CsvMenu,
   Pagination,
   ResetFilters,
   SearchInput,
@@ -11,12 +10,12 @@ import {
 import { ApprenticesTable } from "@/components/lernende/apprentices-table";
 import { CreateApprenticeButton } from "@/components/lernende/create-apprentice-button";
 import { PageHeader } from "@/components/shell/page-header";
-import { APPRENTICES_PATH, apprenticeQuery, listApprenticesPage, type ApprenticeFilters } from "@/lib/api/apprentices";
+import { listApprenticesPage, type ApprenticeFilters } from "@/lib/api/apprentices";
 import { listCohorts } from "@/lib/api/curriculum";
 import { getMe } from "@/lib/api/me";
 import { serverApiFetch } from "@/lib/api/server";
 import { listVocationalSchools } from "@/lib/api/vocational-schools";
-import { first, hasFilters, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
+import { first, readListParams, uuidParam, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Lernende" };
 
@@ -70,13 +69,6 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
         title="Lernende"
         actions={
           <>
-            <CsvMenu
-              basePath={APPRENTICES_PATH}
-              plural="Lernende"
-              filters={apprenticeQuery(filters)}
-              filtered={hasFilters(params)}
-              importable={false}
-            />
             {canCreate ? (
               <CreateApprenticeButton
                 schools={schoolOptions}

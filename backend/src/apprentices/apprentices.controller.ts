@@ -30,7 +30,6 @@ import { uuidPipe } from '../common/uuid.pipe.js';
 import { ApprenticeImportService } from './apprentice-import.service.js';
 import { templateXlsx } from './apprentice-sheet.js';
 import { ApprenticesService } from './apprentices.service.js';
-import { APPRENTICES_TABULAR } from './apprentices.tabular.js';
 import {
   CreateApprenticeDto,
   ImportApprenticesDto,
@@ -255,18 +254,6 @@ export class ApprenticesController {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         disposition: `attachment; filename="${name}.xlsx"`,
       },
-    );
-  }
-
-  /** All Lernende matching the list filters (no paging) as CSV, without the AHV number. */
-  @Get('export.csv')
-  async exportCsv(@Query() query: ListApprenticesQuery) {
-    const { items } = await this.apprentices.query(
-      Object.assign(query, { page: undefined }),
-    );
-    return csvFile(
-      datedName(APPRENTICES_TABULAR.fileName),
-      exportCsv(APPRENTICES_TABULAR.columns, items),
     );
   }
 

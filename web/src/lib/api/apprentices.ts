@@ -71,7 +71,7 @@ export type ApprenticeHistoryEntry = {
 };
 
 /**
- * Filters of `GET /apprentices` and its CSV export. The archive scope maps onto the status: active
+ * Filters of `GET /apprentices`. The archive scope maps onto the status: active
  * = `active`, archived = finished or dropped.
  */
 export type ApprenticeFilters = ListPageParams & {

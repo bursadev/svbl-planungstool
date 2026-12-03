@@ -115,8 +115,8 @@ export class ApprenticesService {
   }
 
   /**
-   * The matching Lernende with their relations, unpaged unless `page` is set:
-   * the rows of the CSV export. `q` matches first and last name, e-mail and
+   * The matching Lernende with their relations, unpaged unless `page` is set.
+   * `q` matches first and last name, e-mail and
    * class, word by word and ignoring accents. Active = status `active`; archived = finished or dropped.
    */
   async query(query: ListApprenticesQuery = {}): Promise<Page<Apprentice>> {

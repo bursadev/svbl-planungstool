@@ -5,17 +5,16 @@ import { DataSource } from 'typeorm';
 import { Apprentice } from '../src/apprentices/apprentice.entity.js';
 import { SchoolClass } from '../src/apprentices/school-class.entity.js';
 import { VocationalSchool } from '../src/apprentices/vocational-school.entity.js';
-import { parseCsv } from '../src/common/csv.js';
 import { Cohort } from '../src/curriculum/cohort.entity.js';
 import { Location } from '../src/locations/location.entity.js';
 import { asInstructor, asPlanner, createTestApp } from './create-app.js';
 
 /**
- * Export, archive scope (by status), search, filters, sorting and paging of
- * /apprentices; export only, so no template, import or bulk. Rows are
- * prefixed E2E-BS-L.
+ * Archive scope (by status), search, filters, sorting and paging of
+ * /apprentices; no CSV export, template, import or bulk. Rows are prefixed
+ * E2E-BS-L.
  */
-describe('Apprentices CSV export and list (e2e)', () => {
+describe('Apprentices list (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
   let schoolId: string;
@@ -173,34 +172,8 @@ describe('Apprentices CSV export and list (e2e)', () => {
     expect(names(desc.body)).toEqual(['Mia']);
   });
 
-  it('exports the filtered rows without the AHV number and has no import', async () => {
-    const res = await api()
-      .get(
-        `/apprentices/export.csv?vocationalSchoolId=${schoolId}&archive=active`,
-      )
-      .set(asPlanner)
-      .expect(200);
-    expect(res.headers['content-disposition']).toMatch(
-      /lernende-\d{4}-\d{2}-\d{2}\.csv/,
-    );
-    expect(res.text).not.toContain('756.9999');
-    const [header, ...rows] = parseCsv(res.text);
-    expect(header).not.toContain('AHV-Nummer');
-    expect(header).toHaveLength(8);
-    expect(rows).toHaveLength(3);
-    const zoe = Object.fromEntries(
-      header.map((h, i) => [h, rows.find((r) => r.includes('Zoë'))![i]]),
-    );
-    expect(zoe).toMatchObject({
-      Nachname: 'E2E-BS-L Ackermann',
-      'E-Mail': 'zoe@example.ch',
-      Lehrgang: 'EFZ',
-      Jahrgang: 'E2E-BS-L 2084 EFZ',
-      Berufsschule: 'E2E-BS-L Schule',
-      Klasse: 'E2E-BS-LK1',
-      Status: 'aktiv',
-    });
-
+  it('has no CSV export, import or bulk', async () => {
+    await api().get('/apprentices/export.csv').set(asPlanner).expect(404);
     await api()
       .get('/apprentices/import-template.csv')
       .set(asPlanner)
