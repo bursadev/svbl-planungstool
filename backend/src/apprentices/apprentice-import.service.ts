@@ -1,13 +1,11 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { isEmail } from 'class-validator';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import { CellError, normalizeKey } from '../common/tabular.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
+import { ensureCohort } from '../curriculum/cohorts.js';
+import { cohortLabel } from '../planning/engine/calendar.js';
 import { AuditEntry } from '../system/audit-entry.entity.js';
 import { Apprentice } from './apprentice.entity.js';
 import {
@@ -107,8 +105,17 @@ export class ApprenticeImportService {
     });
     if (!cls) throw new NotFoundException('Klasse nicht gefunden.');
     const school = cls.vocationalSchool;
-    const cohort = await manager.findOneBy(Cohort, { id: dto.cohortId });
-    if (!cohort) throw new BadRequestException('Unbekannter Jahrgang.');
+    // The Jahrgang is only created when the import is written; the check compares by label.
+    const cohort =
+      (await manager.findOneBy(Cohort, {
+        track: dto.track,
+        startYear: dto.startYear,
+      })) ??
+      manager.create(Cohort, {
+        track: dto.track,
+        startYear: dto.startYear,
+        label: cohortLabel(dto.track, dto.startYear),
+      });
 
     const report: ApprenticeImportReport = {
       dryRun: options.dryRun,
@@ -400,6 +407,11 @@ export class ApprenticeImportService {
     const actorUserId = actor.dbUserId;
     const file = fileName.trim() || 'Datei';
     await this.ds.transaction(async (em) => {
+      const cohort = await ensureCohort(
+        em,
+        ctx.cohort.track,
+        ctx.cohort.startYear,
+      );
       const audits: Partial<AuditEntry>[] = [];
       const changed = new Set(
         report.rows.filter((r) => r.action !== 'unchanged').map((r) => r.line),
@@ -409,13 +421,13 @@ export class ApprenticeImportService {
         const cls = ctx.cls;
         const values = {
           ...this.columns(p.row, p.existing),
-          cohortId: ctx.cohort.id,
+          cohortId: cohort.id,
           vocationalSchoolId: ctx.school.id,
           schoolClassId: cls.id,
         };
         const view = auditView({
           ...values,
-          cohort: ctx.cohort,
+          cohort,
           vocationalSchool: ctx.school,
           schoolClass: cls,
         });

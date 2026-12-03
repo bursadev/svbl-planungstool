@@ -99,10 +99,7 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
           <ResetFilters />
           {canCreate ? (
             <div className="ms-auto">
-              <CreateApprenticeButton
-                schools={schoolOptions}
-                cohorts={cohortOptions.map((option) => ({ id: option.value, label: option.label }))}
-              />
+              <CreateApprenticeButton schools={schoolOptions} />
             </div>
           ) : null}
         </div>

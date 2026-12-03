@@ -16,6 +16,7 @@ import {
 import { Location } from '../locations/location.entity.js';
 import { LANGUAGE_LABELS } from '../common/labels.js';
 import { AuditEntry } from '../system/audit-entry.entity.js';
+import { Track } from '../database/enums.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
 import { Apprentice } from './apprentice.entity.js';
 import type {
@@ -37,7 +38,12 @@ export interface SchoolClassView {
    * The Jahrgang of the class: the one most of its learners belong to (all of
    * them, in the OdAOrg data). Null for a class without learners.
    */
-  cohort: { id: string; label: string; startYear: number } | null;
+  cohort: {
+    id: string;
+    label: string;
+    startYear: number;
+    track: Track;
+  } | null;
   days: Pick<SchoolClassDay, 'id' | 'schoolYearStart' | 'weekday'>[];
   /** Active learners. */
   apprenticeCount: number;
@@ -88,7 +94,15 @@ const WEEKDAY_SHORT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 interface Counts {
   schools: Map<string, { active: number; total: number }>;
   classes: Map<string, { active: number; total: number }>;
-  cohortOfClass: Map<string, { id: string; label: string; startYear: number }>;
+  cohortOfClass: Map<
+    string,
+    {
+      id: string;
+      label: string;
+      startYear: number;
+      track: Track;
+    }
+  >;
 }
 
 @Injectable()
@@ -456,6 +470,7 @@ export class SchoolsService {
       .addSelect('c.id', 'cohortId')
       .addSelect('c.label', 'cohortLabel')
       .addSelect('c.startYear', 'cohortStartYear')
+      .addSelect('c.track', 'cohortTrack')
       .addSelect('COUNT(*)', 'total')
       .addSelect("COUNT(*) FILTER (WHERE a.status = 'active')", 'active')
       .groupBy('a.vocationalSchoolId')
@@ -468,6 +483,7 @@ export class SchoolsService {
       cohortId: string;
       cohortLabel: string;
       cohortStartYear: number;
+      cohortTrack: Track;
       total: string;
       active: string;
     }>();
@@ -501,6 +517,7 @@ export class SchoolsService {
           id: r.cohortId,
           label: r.cohortLabel,
           startYear: Number(r.cohortStartYear),
+          track: r.cohortTrack,
         });
       }
     }

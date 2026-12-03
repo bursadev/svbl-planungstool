@@ -3,12 +3,15 @@ import {
   IsDateString,
   IsEmail,
   IsEnum,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { ListPageQuery } from '../../common/list-query.js';
 import { Track } from '../../database/enums.js';
@@ -47,7 +50,7 @@ export const AHV_NUMBER = /^756\.\d{4}\.\d{4}\.\d{2}$/;
 
 /**
  * A Lernende/r entered by hand (most come from the school export). Name,
- * Jahrgang and school are required; the class must belong to the school.
+ * Lehrgang, Lehrbeginn and school are required; the class must belong to the school.
  */
 export class CreateApprenticeDto {
   @IsString()
@@ -58,8 +61,14 @@ export class CreateApprenticeDto {
   @IsNotEmpty()
   lastName: string;
 
-  @IsUUID()
-  cohortId: string;
+  /** Lehrgang and Lehrbeginn (start year of the school year) name the Jahrgang; it is created if new. */
+  @IsEnum(Track)
+  track: Track;
+
+  @IsInt()
+  @Min(2000)
+  @Max(2100)
+  startYear: number;
 
   @IsUUID()
   vocationalSchoolId: string;
@@ -109,7 +118,7 @@ export class UpdateApprenticeDto {
 
 /**
  * `POST /school-classes/:id/apprentices/import`: the school's file for one
- * class (.xlsx or .csv, base64) and the Jahrgang all its rows belong to.
+ * class (.xlsx or .csv, base64) and the Lehrgang and Lehrbeginn of all its rows.
  */
 export class ImportApprenticesDto {
   @IsBase64()
@@ -120,6 +129,12 @@ export class ImportApprenticesDto {
   @MaxLength(200)
   fileName: string;
 
-  @IsUUID()
-  cohortId: string;
+  /** Lehrgang and Lehrbeginn of every row; the Jahrgang is created if new. */
+  @IsEnum(Track)
+  track: Track;
+
+  @IsInt()
+  @Min(2000)
+  @Max(2100)
+  startYear: number;
 }

@@ -72,7 +72,6 @@ export type CourseAssignment = {
 /** `GET /courses/:id`: the row plus days, assignments with their checks and the planning context. */
 export type CourseDetail = CourseRow & {
   cohort: { id: string; label: string } | null;
-  timeWindow: { id: string; startsOn: string; endsOn: string } | null;
   days: {
     id: string;
     heldOn: string;

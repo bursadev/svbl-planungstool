@@ -32,7 +32,9 @@ export type Apprentice = ApprenticeRow & {
 export type CreateApprentice = {
   firstName: string;
   lastName: string;
-  cohortId: string;
+  /** Lehrgang and Lehrbeginn; the Jahrgang is created if new. */
+  track: Track;
+  startYear: number;
   vocationalSchoolId: string;
   schoolClassId?: string | null;
   ahvNumber?: string | null;

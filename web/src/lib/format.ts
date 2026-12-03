@@ -82,3 +82,28 @@ export function schoolYearRange(back: number, ahead: number, extra: number[] = [
   for (let year = current - back; year <= current + ahead; year++) years.add(year);
   return [...years].sort((a, b) => b - a);
 }
+
+/** A Jahrgang as a select value: `efz:2026` (Lehrgang and Lehrbeginn). */
+export type CohortKey = `${Track}:${number}`;
+
+export function cohortKey(cohort: { track: Track; startYear: number }): CohortKey {
+  return `${cohort.track}:${cohort.startYear}`;
+}
+
+export function parseCohortKey(key: string): { track: Track; startYear: number } | null {
+  const match = /^(efz|eba):(\d{4})$/.exec(key);
+  return match ? { track: match[1] as Track, startYear: Number(match[2]) } : null;
+}
+
+/**
+ * Jahrgänge to pick for new Lernende, «2026/27 EFZ», newest first and EFZ before EBA: the Lehrbeginn
+ * from three school years back to next year. The Jahrgang is created on saving if it does not exist.
+ */
+export function cohortChoices(): { value: CohortKey; label: string }[] {
+  return schoolYearRange(3, 1).flatMap((year) =>
+    (["efz", "eba"] as const).map((track) => ({
+      value: cohortKey({ track, startYear: year }),
+      label: `${formatSchoolYear(year)} ${TRACK_LABELS[track]}`,
+    })),
+  );
+}

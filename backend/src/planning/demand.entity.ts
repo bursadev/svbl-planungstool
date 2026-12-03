@@ -11,7 +11,6 @@ import {
 import { CourseType } from '../courses/course-type.entity.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
-import { TimeWindow } from '../curriculum/time-window.entity.js';
 import { BaseEntity } from '../database/base.entity.js';
 import {
   DEMAND_SOURCE_ENUM,
@@ -64,12 +63,12 @@ export class Demand extends BaseEntity {
   @JoinColumn({ name: 'course_type_id' })
   courseType: Relation<CourseType>;
 
-  @Column({ type: 'uuid', nullable: true })
-  timeWindowId: string | null;
+  /** When the courses must take place: the module's semester, cut to the run's period. */
+  @Column('date')
+  windowStartsOn: string;
 
-  @ManyToOne(() => TimeWindow, { nullable: true, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'time_window_id' })
-  timeWindow: Relation<TimeWindow> | null;
+  @Column('date')
+  windowEndsOn: string;
 
   @Column('uuid')
   locationId: string;

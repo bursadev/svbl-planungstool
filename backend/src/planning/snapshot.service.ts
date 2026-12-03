@@ -11,7 +11,6 @@ import { Course } from '../courses/course.entity.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
 import { CurriculumModulePrerequisite } from '../curriculum/curriculum-module-prerequisite.entity.js';
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
-import { TimeWindow } from '../curriculum/time-window.entity.js';
 import { ApprenticeStatus } from '../database/enums.js';
 import { DeviceTypeQualification } from '../devices/device-type-qualification.entity.js';
 import { DeviceType } from '../devices/device-type.entity.js';
@@ -92,7 +91,6 @@ export class SnapshotService {
       modules,
       prerequisites,
       cohorts,
-      timeWindows,
       qualifications,
       instructors,
       instructorQualifications,
@@ -114,7 +112,6 @@ export class SnapshotService {
       r(CurriculumModule).find(),
       r(CurriculumModulePrerequisite).find(),
       r(Cohort).find(),
-      r(TimeWindow).find(),
       r(Qualification).find(),
       r(Instructor).find({ relations: { extraLocations: true } }),
       r(InstructorQualification).find(),
@@ -354,14 +351,6 @@ export class SnapshotService {
           label: c.label,
         })),
       ),
-      timeWindows: timeWindows.map((w) => ({
-        id: w.id,
-        curriculumModuleId: w.curriculumModuleId,
-        cohortId: w.cohortId,
-        locationId: w.locationId,
-        startsOn: w.startsOn,
-        endsOn: w.endsOn,
-      })),
       qualifications: byId(
         qualifications.map((q) => ({ id: q.id, name: q.name })),
       ),

@@ -28,53 +28,16 @@ export type CreateCurriculumModule = {
 /** `prerequisiteModuleIds` replaces the whole set when present. */
 export type UpdateCurriculumModule = Partial<CreateCurriculumModule>;
 
-/** `GET /cohorts`: Jahrgänge, newest first. */
+/** `GET /cohorts`: Jahrgänge, newest first; created with the Lernende (Lehrgang + Lehrbeginn). */
 export type Cohort = {
   id: string;
   track: Track;
   startYear: number;
-  /** Always «startYear Lehrgang», e.g. «2024 EFZ»; set by the backend. */
+  /** Always «first school year Lehrgang», e.g. «2026/27 EFZ»; set by the backend. */
   label: string;
   createdAt: string;
   updatedAt: string;
 };
-
-export type CreateCohort = {
-  track: Track;
-  /** 2000–2100 */
-  startYear: number;
-};
-
-export type UpdateCohort = Partial<CreateCohort>;
-
-/** `GET /time-windows`: when a cohort attends a module, ordered by `startsOn`. */
-export type TimeWindow = {
-  id: string;
-  curriculumModule: {
-    id: string;
-    semester: number;
-    sequence: number;
-    courseType: CourseTypeRef;
-  };
-  cohort: { id: string; label: string; track: Track; startYear: number };
-  /** ISO date `YYYY-MM-DD`. */
-  startsOn: string;
-  endsOn: string;
-  /** `null` means the window applies at every Standort. */
-  location: { id: string; code: string; name: string } | null;
-  note: string | null;
-};
-
-export type CreateTimeWindow = {
-  curriculumModuleId: string;
-  cohortId: string;
-  startsOn: string;
-  endsOn: string;
-  locationId?: string | null;
-  note?: string | null;
-};
-
-export type UpdateTimeWindow = Partial<CreateTimeWindow>;
 
 // --- Modules --------------------------------------------------------------------------------
 
@@ -105,41 +68,4 @@ export function deleteCurriculumModule(id: string, fetcher: ApiFetcher = apiFetc
 
 export function listCohorts(fetcher: ApiFetcher = apiFetch): Promise<Cohort[]> {
   return fetcher<Cohort[]>("/cohorts");
-}
-
-export function createCohort(dto: CreateCohort, fetcher: ApiFetcher = apiFetch): Promise<Cohort> {
-  return fetcher<Cohort>("/cohorts", { method: "POST", body: dto });
-}
-
-export function updateCohort(id: string, dto: UpdateCohort, fetcher: ApiFetcher = apiFetch): Promise<Cohort> {
-  return fetcher<Cohort>(`/cohorts/${encodeURIComponent(id)}`, { method: "PATCH", body: dto });
-}
-
-export function deleteCohort(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
-  return fetcher<void>(`/cohorts/${encodeURIComponent(id)}`, { method: "DELETE" });
-}
-
-// --- Time windows ---------------------------------------------------------------------------
-
-/** Base path of the time windows: CSV export (`?cohortId=`), template, import and bulk delete. */
-export const TIME_WINDOWS_PATH = "/time-windows";
-
-export function listTimeWindows(cohortId?: string, fetcher: ApiFetcher = apiFetch): Promise<TimeWindow[]> {
-  return fetcher<TimeWindow[]>(withQuery(TIME_WINDOWS_PATH, { cohortId }));
-}
-
-export function createTimeWindow(dto: CreateTimeWindow, fetcher: ApiFetcher = apiFetch): Promise<TimeWindow> {
-  return fetcher<TimeWindow>("/time-windows", { method: "POST", body: dto });
-}
-
-export function updateTimeWindow(
-  id: string,
-  dto: UpdateTimeWindow,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<TimeWindow> {
-  return fetcher<TimeWindow>(`/time-windows/${encodeURIComponent(id)}`, { method: "PATCH", body: dto });
-}
-
-export function deleteTimeWindow(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
-  return fetcher<void>(`/time-windows/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

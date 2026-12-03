@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cohortChoices, parseCohortKey } from "@/lib/format";
 import { ApiError } from "@/lib/api/request";
 import { downloadCsv } from "@/lib/api/tabular";
 import { importApprentices, type ApprenticeImportReport, type ApprenticeMatch } from "@/lib/api/vocational-schools";
@@ -29,10 +30,8 @@ const MATCH_LABELS: Record<ApprenticeMatch, string> = {
 type ApprenticeImportDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Jahrgänge to pick from, newest first. */
-  cohorts: { id: string; label: string }[];
-  /** Preselected Jahrgang: the class's, or none. */
-  defaultCohortId?: string;
+  /** Preselected Jahrgang: the class's (`efz:2026`), or none. */
+  defaultCohort?: string;
   /** Every row goes into this class; the template is named after it. */
   schoolClass: { id: string; code: string };
 };
@@ -56,13 +55,12 @@ async function toBase64(file: File): Promise<string> {
 export function ApprenticeImportDialog({
   open,
   onOpenChange,
-  cohorts,
-  defaultCohortId,
+  defaultCohort,
   schoolClass,
 }: ApprenticeImportDialogProps) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [cohortId, setCohortId] = useState(defaultCohortId ?? "");
+  const [cohort, setCohort] = useState(defaultCohort ?? "");
   const [file, setFile] = useState<{ name: string; data: string } | null>(null);
   const [report, setReport] = useState<ApprenticeImportReport | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,18 +68,17 @@ export function ApprenticeImportDialog({
   function reset() {
     setFile(null);
     setReport(null);
-    setCohortId(defaultCohortId ?? "");
+    setCohort(defaultCohort ?? "");
     if (input.current) input.current.value = "";
   }
 
-  async function check(next: { name: string; data: string } | null, nextCohortId: string) {
-    if (!next || !nextCohortId) return;
+  async function check(next: { name: string; data: string } | null, nextCohort: string) {
+    const jahrgang = parseCohortKey(nextCohort);
+    if (!next || !jahrgang) return;
     setBusy(true);
     setReport(null);
     try {
-      setReport(
-        await importApprentices(schoolClass.id, { file: next.data, fileName: next.name, cohortId: nextCohortId }, true),
-      );
+      setReport(await importApprentices(schoolClass.id, { file: next.data, fileName: next.name, ...jahrgang }, true));
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : "Die Datei konnte nicht geprüft werden.");
     } finally {
@@ -90,10 +87,15 @@ export function ApprenticeImportDialog({
   }
 
   async function write() {
-    if (!file || !cohortId) return;
+    const jahrgang = parseCohortKey(cohort);
+    if (!file || !jahrgang) return;
     setBusy(true);
     try {
-      const result = await importApprentices(schoolClass.id, { file: file.data, fileName: file.name, cohortId }, false);
+      const result = await importApprentices(
+        schoolClass.id,
+        { file: file.data, fileName: file.name, ...jahrgang },
+        false,
+      );
       if (!result.written) {
         setReport(result);
         return;
@@ -143,9 +145,9 @@ export function ApprenticeImportDialog({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="import-cohort">Jahrgang aller Lernenden in der Datei</Label>
           <Select
-            value={cohortId}
+            value={cohort}
             onValueChange={(next) => {
-              setCohortId(next);
+              setCohort(next);
               void check(file, next);
             }}
           >
@@ -153,9 +155,9 @@ export function ApprenticeImportDialog({
               <SelectValue placeholder="Jahrgang wählen" />
             </SelectTrigger>
             <SelectContent>
-              {cohorts.map((cohort) => (
-                <SelectItem key={cohort.id} value={cohort.id}>
-                  {cohort.label}
+              {cohortChoices().map((choice) => (
+                <SelectItem key={choice.value} value={choice.value} className="font-mono tabular-nums">
+                  {choice.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -174,7 +176,7 @@ export function ApprenticeImportDialog({
               if (!chosen) return;
               const next = { name: chosen.name, data: await toBase64(chosen) };
               setFile(next);
-              await check(next, cohortId);
+              await check(next, cohort);
             }}
           />
           <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
@@ -188,7 +190,7 @@ export function ApprenticeImportDialog({
           {file ? <span className="truncate text-[13px] text-muted-foreground">{file.name}</span> : null}
         </div>
 
-        {file && !cohortId ? (
+        {file && !cohort ? (
           <p className="text-[13px] text-muted-foreground">Jahrgang wählen, um die Datei zu prüfen.</p>
         ) : null}
         {busy && !report ? <p className="text-[13px] text-muted-foreground">Datei wird geprüft…</p> : null}

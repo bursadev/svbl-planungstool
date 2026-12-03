@@ -130,8 +130,8 @@ export function DemandStage({ run, demand, hasCourses, nextHref }: DemandStagePr
                   <DataTableCell className="max-w-xs">
                     <div className="truncate">{row.module.name}</div>
                     <div className="text-xs text-muted-foreground">
-                      {row.module.semester}. Semester · {formatPeriod(row.window.startsOn, row.window.endsOn)}
-                      {row.window.fromTimeWindow ? "" : " (Periode)"} · {row.module.durationDays}{" "}
+                      {row.module.semester}. Semester · {formatPeriod(row.window.startsOn, row.window.endsOn)} ·{" "}
+                      {row.module.durationDays}{" "}
                       {row.module.durationDays === 1 ? "Tag" : "Tage"} · {LANGUAGE_SHORT_LABELS[row.language]}
                     </div>
                   </DataTableCell>

@@ -4,12 +4,10 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
-  IsString,
   IsUUID,
   Max,
   Min,
 } from 'class-validator';
-import { IsDateOnly } from '../../common/validators.js';
 import { Track } from '../../database/enums.js';
 
 export class CreateCurriculumModuleDto {
@@ -37,48 +35,6 @@ export class CreateCurriculumModuleDto {
 export class UpdateCurriculumModuleDto extends PartialType(
   CreateCurriculumModuleDto,
 ) {}
-
-export class CreateCohortDto {
-  @IsEnum(Track)
-  track: Track;
-
-  @IsInt()
-  @Min(2000)
-  @Max(2100)
-  startYear: number;
-}
-
-export class UpdateCohortDto extends PartialType(CreateCohortDto) {}
-
-export class CreateTimeWindowDto {
-  @IsUUID()
-  curriculumModuleId: string;
-
-  @IsUUID()
-  cohortId: string;
-
-  @IsDateOnly()
-  startsOn: string;
-
-  @IsDateOnly()
-  endsOn: string;
-
-  @IsOptional()
-  @IsUUID()
-  locationId?: string | null;
-
-  @IsOptional()
-  @IsString()
-  note?: string | null;
-}
-
-export class UpdateTimeWindowDto extends PartialType(CreateTimeWindowDto) {}
-
-export class ListTimeWindowsQuery {
-  @IsOptional()
-  @IsUUID()
-  cohortId?: string;
-}
 
 export class ListModulesQuery {
   @IsOptional()

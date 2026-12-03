@@ -29,7 +29,7 @@ import {
  * - Course types UK-1 (1 day, max 12), UK-2 (4 days, max 20, qualifications
  *   «stapler» and SUVA, 2 forklifts that also need SUVA), UK-V (variant «üK 5.1.D EFZ»), AD-1 (adult,
  *   2 Saturdays). Modules UK-1 (semester 4), UK-2 (semester 4, needs UK-1),
- *   UK-V (semester 5). Cohort 2025 EFZ with a time window for UK-1 only.
+ *   UK-V (semester 5). Cohort 2025 EFZ.
  * - School S1 (→ RUP) with classes K1 (Monday) and K2 (Tuesday, Thursday),
  *   school S2 (→ MAR) with class F1 (Friday). 20 + 10 + 2 (no class) + 6 apprentices.
  * - Instructors I1 (RUP, employee, qualified), I2 (MAR, freelancer, fr/de, no
@@ -212,16 +212,6 @@ export function buildSnapshot(
     cohorts: byId([
       { id: 'C2025', track: Track.Efz, startYear: 2025, label: '2025 EFZ' },
     ]),
-    timeWindows: [
-      {
-        id: 'W1',
-        curriculumModuleId: 'M1',
-        cohortId: 'C2025',
-        locationId: null,
-        startsOn: '2027-02-01',
-        endsOn: '2027-04-30',
-      },
-    ],
     qualifications: byId([
       { id: 'stapler', name: 'Stapler' },
       { id: 'SUVA', name: 'SUVA Staplerinstruktor' },

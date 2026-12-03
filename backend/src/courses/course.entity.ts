@@ -10,7 +10,6 @@ import {
 } from 'typeorm';
 import { Enrollment } from '../apprentices/enrollment.entity.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
-import { TimeWindow } from '../curriculum/time-window.entity.js';
 import { BaseEntity } from '../database/base.entity.js';
 import {
   COURSE_STATUS_ENUM,
@@ -60,14 +59,6 @@ export class Course extends BaseEntity {
   @ManyToOne(() => Cohort, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'cohort_id' })
   cohort: Relation<Cohort> | null;
-
-  /** Set for ÜK courses: every ÜK course lies inside a time window. */
-  @Column({ type: 'uuid', nullable: true })
-  timeWindowId: string | null;
-
-  @ManyToOne(() => TimeWindow, { nullable: true, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'time_window_id' })
-  timeWindow: Relation<TimeWindow> | null;
 
   @Column({ type: 'uuid', nullable: true })
   demandId: string | null;

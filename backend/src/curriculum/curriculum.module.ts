@@ -9,10 +9,8 @@ import { CurriculumModule } from './curriculum-module.entity.js';
 import {
   CohortsController,
   CurriculumModulesController,
-  TimeWindowsController,
 } from './curriculum.controller.js';
 import { CurriculumService } from './curriculum.service.js';
-import { TimeWindow } from './time-window.entity.js';
 
 /** Named `CurriculumDomainModule` so it does not clash with the `CurriculumModule` entity. */
 @Module({
@@ -21,18 +19,13 @@ import { TimeWindow } from './time-window.entity.js';
       CurriculumModule,
       CurriculumModulePrerequisite,
       Cohort,
-      TimeWindow,
       // Read-only here: reference validation.
       CourseType,
       Location,
     ]),
     SystemModule,
   ],
-  controllers: [
-    CurriculumModulesController,
-    CohortsController,
-    TimeWindowsController,
-  ],
+  controllers: [CurriculumModulesController, CohortsController],
   providers: [CurriculumService],
   exports: [TypeOrmModule, CurriculumService],
 })

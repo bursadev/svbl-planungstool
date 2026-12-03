@@ -94,34 +94,6 @@ export function checkReadiness(
     snapshot.courseTypes.get(m.courseTypeId)?.code ?? m.courseTypeId;
   const items: ReadinessItem[] = [];
 
-  const plannable = modules.filter(
-    ({ module }) => !isVariantModule(codeOf(module)),
-  );
-  const withoutWindow = plannable.filter(
-    ({ module, cohort }) =>
-      !snapshot.timeWindows.some(
-        (w) => w.curriculumModuleId === module.id && w.cohortId === cohort.id,
-      ),
-  );
-  items.push(
-    withoutWindow.length
-      ? {
-          rule: 'time_windows',
-          status: 'warning',
-          count: withoutWindow.length,
-          message: `${withoutWindow.length} Module ohne Zeitfenster – der Lauf plant sie im Semester innerhalb der Periode`,
-          details: withoutWindow.map(
-            ({ module, cohort }) => `${codeOf(module)} · ${cohort.label}`,
-          ),
-        }
-      : {
-          rule: 'time_windows',
-          status: 'ok',
-          count: 0,
-          message: 'Alle Module der Periode haben ein Zeitfenster',
-        },
-  );
-
   const links = [...snapshot.modules.values()].reduce(
     (n, m) => n + m.prerequisiteModuleIds.length,
     0,

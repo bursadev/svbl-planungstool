@@ -201,7 +201,6 @@ describe('Courses (e2e)', () => {
       id: courseB,
       startsOn: '2027-04-06',
       cohort: null,
-      timeWindow: null,
       assignments: [],
       notes: null,
     });

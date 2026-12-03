@@ -145,7 +145,7 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={deleteTarget ? `Modul «${deleteTarget.courseType.code}» löschen?` : "Modul löschen?"}
-        description="Das ÜK-Modul wird aus dem Bildungsplan entfernt. Solange Zeitfenster oder andere Module es verwenden, lehnt das System das Löschen ab."
+        description="Das ÜK-Modul wird aus dem Bildungsplan entfernt. Solange Kurse oder andere Module es verwenden, lehnt das System das Löschen ab."
         onConfirm={handleDelete}
       />
     </section>

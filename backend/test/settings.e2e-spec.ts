@@ -2,7 +2,12 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { asInstructor, asPlanner, asRole, createTestApp } from './create-app.js';
+import {
+  asInstructor,
+  asPlanner,
+  asRole,
+  createTestApp,
+} from './create-app.js';
 
 const asAdmin = asRole('admin');
 const KEY = 'e2e.test-setting';

@@ -19,8 +19,7 @@ export interface DemandGroup {
   cohortId: string;
   moduleId: string;
   courseTypeId: string;
-  /** The time window of (module, cohort); null when the module's semester (within the run) stands in (readiness warns). */
-  timeWindowId: string | null;
+  /** The module's semester, cut to the run's period: the courses must take place inside it. */
   window: { startsOn: IsoDate; endsOn: IsoDate };
   locationId: string;
   language: SnapshotApprentice['language'];
@@ -112,9 +111,8 @@ export function compareGroups(
 
 /**
  * Groups the apprentices of the period's cohorts by (module, cohort,
- * location of the school, language, school days), attaches the time window
- * (or the module's semester within the period) and nets the free seats of
- * existing courses; then sizes the courses. A period over a school year plans
+ * location of the school, language, school days), plans each in the module's
+ * semester within the period and nets the free seats of existing courses; then sizes the courses. A period over a school year plans
  * the modules of both semesters, each in its own semester and with the school
  * days of its school year. Groups come back sorted by cohort, module, location.
  */
@@ -182,7 +180,6 @@ export function generateDemand(
           cohortId: apprentice.cohortId,
           moduleId: module.id,
           courseTypeId: module.courseTypeId,
-          timeWindowId: null,
           window: { startsOn: slice.startsOn, endsOn: slice.endsOn },
           locationId: school.nearestLocationId,
           language: apprentice.language,
@@ -205,7 +202,6 @@ export function generateDemand(
   const sorted = [...groups.values()].sort((a, b) =>
     compareGroups(snapshot, a, b),
   );
-  for (const group of sorted) attachWindow(group, snapshot);
   netExistingSeats(sorted, snapshot);
   for (const group of sorted) sizeGroup(group, snapshot);
   return {
@@ -214,29 +210,6 @@ export function generateDemand(
     skippedVariantModules: [...skipped].sort(),
     apprenticesWithoutClass: withoutClass,
   };
-}
-
-/** A recorded time window replaces the group's default window, the module's semester within the period. */
-function attachWindow(group: DemandGroup, snapshot: PlanningSnapshot): void {
-  const windows = snapshot.timeWindows
-    .filter(
-      (w) =>
-        w.curriculumModuleId === group.moduleId &&
-        w.cohortId === group.cohortId &&
-        (w.locationId === null || w.locationId === group.locationId),
-    )
-    // A location-specific window beats the general one.
-    .sort(
-      (a, b) => Number(b.locationId !== null) - Number(a.locationId !== null),
-    );
-  const window = windows[0];
-  if (window) {
-    group.timeWindowId = window.id;
-    group.window = { startsOn: window.startsOn, endsOn: window.endsOn };
-  } else {
-    group.timeWindowId = null;
-    group.notes.push('Zeitfenster: Semester im Lauf (kein Fenster erfasst)');
-  }
 }
 
 /** Free seats of existing courses (same type, location, language, first day inside the window) are handed to the groups in order, each seat once. */

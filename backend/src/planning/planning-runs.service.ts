@@ -63,7 +63,7 @@ import { Ledger } from './engine/ledger.js';
 import { proposeCourses } from './engine/propose.js';
 import { staffCourses } from './engine/staffing.js';
 import type { PlanningSnapshot } from './engine/types.js';
-import { checkReadiness, VARIANT_MODULE_RE } from './engine/readiness.js';
+import { checkReadiness } from './engine/readiness.js';
 import type {
   DemandSummary,
   IsoDate,
@@ -112,7 +112,8 @@ export interface DemandView {
   language: Language;
   schoolWeekday: number | null;
   blockedWeekdays: number[];
-  window: { startsOn: IsoDate; endsOn: IsoDate; fromTimeWindow: boolean };
+  /** The module's semester, cut to the run's period. */
+  window: { startsOn: IsoDate; endsOn: IsoDate };
   participantCount: number;
   memberCount: number;
   existingFreeSeats: number;
@@ -170,8 +171,6 @@ export interface PlanningOverview {
   apprenticesWithoutFutureUk: number;
   /** ÜK courses in the next eight weeks without an instructor. */
   unstaffedCourses: number;
-  /** (module, cohort) pairs of the running semester without a time window. */
-  modulesWithoutTimeWindow: number;
 }
 
 const MAX_PERIOD_DAYS = 366;
@@ -316,11 +315,7 @@ export class PlanningRunsService {
   async overview(
     today: IsoDate = new Date().toISOString().slice(0, 10),
   ): Promise<PlanningOverview> {
-    const schoolYear = schoolYearStart(today);
-    // Spring semester 1 February to 31 July (as `cohortSemester`).
-    const month = Number(today.slice(5, 7));
-    const semesterOffset = month >= 2 && month <= 7 ? 2 : 1;
-    const [[active], [withoutUk], [unstaffed], [windows]] = await Promise.all([
+    const [[active], [withoutUk], [unstaffed]] = await Promise.all([
       this.ds.query(
         `SELECT COUNT(*)::int AS n FROM apprentice WHERE status = 'active'`,
       ) as Promise<{ n: number }[]>,
@@ -339,25 +334,11 @@ export class PlanningRunsService {
            AND NOT EXISTS (SELECT 1 FROM assignment a WHERE a.course_id = c.id AND a.status IN ('proposed', 'confirmed'))`,
         [today, addDays(today, 56)],
       ) as Promise<{ n: number }[]>,
-      this.ds.query(
-        `SELECT COUNT(*)::int AS n FROM curriculum_module cm
-         JOIN course_type ct ON ct.id = cm.course_type_id
-         JOIN cohort co ON co.track = cm.track AND cm.semester = 2 * ($1 - co.start_year) + $2
-         WHERE ct.code !~ $3
-           AND EXISTS (SELECT 1 FROM apprentice a WHERE a.cohort_id = co.id AND a.status = 'active')
-           AND NOT EXISTS (SELECT 1 FROM time_window w WHERE w.curriculum_module_id = cm.id AND w.cohort_id = co.id)`,
-        [
-          schoolYear,
-          semesterOffset,
-          VARIANT_MODULE_RE.source.replace('\\b', '\\M'),
-        ],
-      ) as Promise<{ n: number }[]>,
     ]);
     return {
       activeApprentices: active.n,
       apprenticesWithoutFutureUk: withoutUk.n,
       unstaffedCourses: unstaffed.n,
-      modulesWithoutTimeWindow: windows.n,
     };
   }
 
@@ -398,7 +379,8 @@ export class PlanningRunsService {
           cohortId: group.cohortId,
           curriculumModuleId: group.moduleId,
           courseTypeId: group.courseTypeId,
-          timeWindowId: group.timeWindowId,
+          windowStartsOn: group.window.startsOn,
+          windowEndsOn: group.window.endsOn,
           locationId: group.locationId,
           language: group.language,
           schoolWeekday: group.blockedWeekdays[0] ?? null,
@@ -440,14 +422,13 @@ export class PlanningRunsService {
   }
 
   async listDemand(id: string): Promise<DemandView[]> {
-    const run = await this.load(id);
+    await this.load(id);
     const demands = await this.demands.find({
       where: { planningRunId: id },
       relations: {
         cohort: true,
         curriculumModule: { courseType: true },
         location: true,
-        timeWindow: true,
       },
     });
     const members: { demand_id: string; n: string }[] = demands.length
@@ -476,17 +457,7 @@ export class PlanningRunsService {
         language: d.language,
         schoolWeekday: d.schoolWeekday,
         blockedWeekdays: d.blockedWeekdays,
-        window: d.timeWindow
-          ? {
-              startsOn: d.timeWindow.startsOn,
-              endsOn: d.timeWindow.endsOn,
-              fromTimeWindow: true,
-            }
-          : {
-              startsOn: run.periodStartsOn,
-              endsOn: run.periodEndsOn,
-              fromTimeWindow: false,
-            },
+        window: { startsOn: d.windowStartsOn, endsOn: d.windowEndsOn },
         participantCount: d.participantCount,
         memberCount: memberCount.get(d.id) ?? 0,
         existingFreeSeats: d.existingFreeSeats,
@@ -517,7 +488,7 @@ export class PlanningRunsService {
     const run = await this.loadDraft(id);
     const demands = await this.demands.find({
       where: { planningRunId: id },
-      relations: { members: true, timeWindow: true },
+      relations: { members: true },
     });
     if (demands.length === 0)
       throw new ConflictException('Zuerst den Bedarf erzeugen.');
@@ -531,7 +502,7 @@ export class PlanningRunsService {
       from: period.startsOn,
       to: period.endsOn,
     });
-    const groups = groupsOf(demands, snapshot, period);
+    const groups = groupsOf(demands, snapshot);
     const ctx = {
       snapshot,
       ledger: Ledger.fromSnapshot(snapshot),
@@ -549,7 +520,6 @@ export class PlanningRunsService {
           locationId: c.locationId,
           language: c.language,
           cohortId: c.cohortId || null,
-          timeWindowId: c.timeWindowId,
           demandId: c.demandKey,
           planningRunId: id,
           capacity: c.seats,
@@ -1076,7 +1046,7 @@ export class PlanningRunsService {
     const [demands, courses, enrolled] = await Promise.all([
       this.demands.find({
         where: { planningRunId: run.id },
-        relations: { members: true, timeWindow: true },
+        relations: { members: true },
       }),
       this.courses.find({
         where: { planningRunId: run.id },
@@ -1087,7 +1057,7 @@ export class PlanningRunsService {
         [run.id],
       ) as Promise<{ course_id: string; apprentice_id: string }[]>,
     ]);
-    const groups = groupsOf(demands, snapshot, period);
+    const groups = groupsOf(demands, snapshot);
     const memberOf = new Map<string, string[]>();
     for (const e of enrolled)
       memberOf.set(e.course_id, [
@@ -1115,7 +1085,6 @@ export class PlanningRunsService {
           locationId: c.locationId,
           language: c.language,
           cohortId: c.cohortId ?? '',
-          timeWindowId: c.timeWindowId,
           seats: c.capacity,
           dates: days.map((d) => d.heldOn),
           roomId: days[0]?.roomId ?? null,
@@ -1253,7 +1222,6 @@ function candidateCountOf(note: string | null): number | null {
 function groupsOf(
   demands: Demand[],
   snapshot: PlanningSnapshot,
-  period: { startsOn: IsoDate; endsOn: IsoDate },
 ): DemandGroup[] {
   return demands
     .map((d): DemandGroup => {
@@ -1263,10 +1231,7 @@ function groupsOf(
         cohortId: d.cohortId ?? '',
         moduleId: d.curriculumModuleId ?? '',
         courseTypeId: d.courseTypeId,
-        timeWindowId: d.timeWindowId,
-        window: d.timeWindow
-          ? { startsOn: d.timeWindow.startsOn, endsOn: d.timeWindow.endsOn }
-          : period,
+        window: { startsOn: d.windowStartsOn, endsOn: d.windowEndsOn },
         locationId: d.locationId,
         language: d.language,
         blockedWeekdays: d.blockedWeekdays,

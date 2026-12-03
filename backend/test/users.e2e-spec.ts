@@ -2,7 +2,12 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { asInstructor, asPlanner, asRole, createTestApp } from './create-app.js';
+import {
+  asInstructor,
+  asPlanner,
+  asRole,
+  createTestApp,
+} from './create-app.js';
 
 const asAdmin = asRole('admin');
 /** A dedicated account the test may deactivate without affecting other specs. */
@@ -45,7 +50,8 @@ describe('Users (e2e)', () => {
 
     const list = await api().get('/users').set(asPlanner).expect(200);
     const target = list.body.find(
-      (user: { email: string }) => user.email === 'test_e2e_target@test.svbl.ch',
+      (user: { email: string }) =>
+        user.email === 'test_e2e_target@test.svbl.ch',
     );
     expect(target).toMatchObject({
       role: 'sales',
@@ -57,7 +63,8 @@ describe('Users (e2e)', () => {
   it('lets only admins change status and links', async () => {
     const list = await api().get('/users').set(asAdmin).expect(200);
     const target = list.body.find(
-      (user: { email: string }) => user.email === 'test_e2e_target@test.svbl.ch',
+      (user: { email: string }) =>
+        user.email === 'test_e2e_target@test.svbl.ch',
     );
 
     await api()

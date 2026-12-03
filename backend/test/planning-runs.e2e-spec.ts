@@ -192,14 +192,11 @@ describe('Planning runs (e2e)', () => {
         coursesStaffed: 0,
       },
     });
-    expect(created.body.readiness.items).toHaveLength(10);
+    expect(created.body.readiness.items).toHaveLength(9);
     const rule = (name: string) =>
       created.body.readiness.items.find(
         (i: { rule: string }) => i.rule === name,
       );
-    // The real curriculum has more EBA semester-3 modules; ours is among the ones without a window.
-    expect(rule('time_windows').status).toBe('warning');
-    expect(rule('time_windows').details).toContain('E2ER-UK · E2ER 2086 EBA');
     expect(rule('school_days')).toMatchObject({ status: 'warning', count: 1 });
     expect(rule('uk_locations')).toMatchObject({ status: 'ok' });
     ids.run = created.body.id;
@@ -230,7 +227,6 @@ describe('Planning runs (e2e)', () => {
       activeApprentices: expect.any(Number),
       apprenticesWithoutFutureUk: expect.any(Number),
       unstaffedCourses: expect.any(Number),
-      modulesWithoutTimeWindow: expect.any(Number),
     });
     expect(overview.body.apprenticesWithoutFutureUk).toBeGreaterThanOrEqual(3);
     // Stage 1: demand. The E2ER cohort is in semester 3, so the real EBA semester-3 modules appear too.
@@ -252,11 +248,7 @@ describe('Planning runs (e2e)', () => {
       language: 'de',
       schoolWeekday: 2,
       blockedWeekdays: [2],
-      window: {
-        startsOn: '2087-08-01',
-        endsOn: '2088-01-31',
-        fromTimeWindow: false,
-      },
+      window: { startsOn: '2087-08-01', endsOn: '2088-01-31' },
       participantCount: 3,
       memberCount: 3,
       existingFreeSeats: 0,

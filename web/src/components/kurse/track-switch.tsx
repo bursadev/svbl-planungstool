@@ -6,8 +6,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TRACK_LABELS, type Track } from "@/lib/format";
 
 /**
- * EFZ / EBA switch of the Bildungsplan, kept in `?lehrgang=`. Switching drops `?jahrgang=`,
- * because a Jahrgang belongs to one Lehrgang; the page then picks the newest of the new track.
+ * EFZ / EBA switch of the Bildungsplan, kept in `?lehrgang=`.
  */
 export function TrackSwitch({ track }: { track: Track }) {
   const router = useRouter();

@@ -33,7 +33,9 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
   let classA: SchoolClass;
   let classB: SchoolClass;
   let cohortId: string;
-  let otherCohortId: string;
+  const efz = { track: 'efz', startYear: 2081 } as const;
+  // Not created beforehand: writing the import creates it.
+  const eba = { track: 'eba', startYear: 2081 } as const;
   const api = () => request(app.getHttpServer());
 
   beforeAll(async () => {
@@ -59,14 +61,7 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
       .getRepository(SchoolClass)
       .save({ vocationalSchoolId: schoolId, code: 'E2EM 2a' });
     cohortId = (
-      await ds
-        .getRepository(Cohort)
-        .save({ track: 'efz', startYear: 2081, label: 'E2EM 2081 EFZ' })
-    ).id;
-    otherCohortId = (
-      await ds
-        .getRepository(Cohort)
-        .save({ track: 'eba', startYear: 2081, label: 'E2EM 2081 EBA' })
+      await ds.getRepository(Cohort).save({ ...efz, label: '2081/82 EFZ' })
     ).id;
   });
 
@@ -81,7 +76,7 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
       `DELETE FROM "school_class" WHERE vocational_school_id IN (SELECT id FROM "vocational_school" WHERE name LIKE 'E2EM%')`,
     );
     await ds.query(`DELETE FROM "vocational_school" WHERE name LIKE 'E2EM%'`);
-    await ds.query(`DELETE FROM "cohort" WHERE label LIKE 'E2EM%'`);
+    await ds.query(`DELETE FROM "cohort" WHERE start_year = 2081`);
     await ds.query(`DELETE FROM "location" WHERE code = 'E2EM-LOC'`);
   }
 
@@ -89,12 +84,12 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
     cls: SchoolClass,
     file: string,
     dryRun: boolean,
-    cohort = cohortId,
+    cohort: { track: 'efz' | 'eba'; startYear: number } = efz,
   ) =>
     api()
       .post(`/school-classes/${cls.id}/apprentices/import?dryRun=${dryRun}`)
       .set(asPlanner)
-      .send({ file, fileName: 'klasse.xlsx', cohortId: cohort });
+      .send({ file, fileName: 'klasse.xlsx', ...cohort });
 
   it('serves the Excel template for a class, without a class column', async () => {
     const res = await api()
@@ -128,7 +123,7 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
     await api()
       .post(`/school-classes/${classA.id}/apprentices/import`)
       .set(asInstructor)
-      .send({ file: first, fileName: 'a.xlsx', cohortId })
+      .send({ file: first, fileName: 'a.xlsx', ...efz })
       .expect(403);
 
     const check = await importFile(classA, first, true).expect(200);
@@ -193,12 +188,7 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
       ['E2EM Mail', 'Ben', null, null, 'BEN@e2em.test'],
       ['E2EM Geburt', 'Cleo', '17.05.2009', AHV_B, null],
     ]);
-    const update = await importFile(
-      classB,
-      second,
-      false,
-      otherCohortId,
-    ).expect(200);
+    const update = await importFile(classB, second, false, eba).expect(200);
     expect(update.body).toMatchObject({
       written: true,
       created: 0,
@@ -218,8 +208,10 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
     const ben = await ds
       .getRepository(Apprentice)
       .findOneByOrFail({ lastName: 'E2EM Mail' });
+    const created = await ds.getRepository(Cohort).findOneByOrFail(eba);
+    expect(created.label).toBe('2081/82 EBA');
     expect(ben).toMatchObject({
-      cohortId: otherCohortId,
+      cohortId: created.id,
       schoolClassId: classB.id,
     });
     expect(

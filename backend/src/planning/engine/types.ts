@@ -70,15 +70,6 @@ export interface SnapshotCohort {
   label: string;
 }
 
-export interface SnapshotTimeWindow {
-  id: string;
-  curriculumModuleId: string;
-  cohortId: string;
-  locationId: string | null;
-  startsOn: IsoDate;
-  endsOn: IsoDate;
-}
-
 export interface SnapshotQualification {
   id: string;
   name: string;
@@ -223,7 +214,6 @@ export interface PlanningSnapshot {
   courseTypes: Map<string, SnapshotCourseType>;
   modules: Map<string, SnapshotModule>;
   cohorts: Map<string, SnapshotCohort>;
-  timeWindows: SnapshotTimeWindow[];
   qualifications: Map<string, SnapshotQualification>;
   instructors: Map<string, SnapshotInstructor>;
   availabilities: SnapshotAvailability[];
@@ -239,7 +229,6 @@ export interface PlanningSnapshot {
 }
 
 export type ReadinessRule =
-  | 'time_windows'
   | 'prerequisites'
   | 'school_days'
   | 'variants'

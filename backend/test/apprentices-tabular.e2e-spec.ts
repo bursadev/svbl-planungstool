@@ -37,7 +37,7 @@ describe('Apprentices list (e2e)', () => {
     schoolId = school.id;
     const cohort = await ds
       .getRepository(Cohort)
-      .save({ track: 'efz', startYear: 2084, label: 'E2E-BS-L 2084 EFZ' });
+      .save({ track: 'efz', startYear: 2084, label: '2084/85 EFZ' });
     cohortId = cohort.id;
     const cls = await ds.getRepository(SchoolClass).save({
       vocationalSchoolId: school.id,
@@ -91,7 +91,7 @@ describe('Apprentices list (e2e)', () => {
     await ds.query(
       `DELETE FROM "vocational_school" WHERE name LIKE 'E2E-BS-L%'`,
     );
-    await ds.query(`DELETE FROM "cohort" WHERE label LIKE 'E2E-BS-L%'`);
+    await ds.query(`DELETE FROM "cohort" WHERE start_year IN (2084, 2085)`);
     await ds.query(`DELETE FROM "location" WHERE code LIKE 'E2E-BS-L%'`);
   }
 
@@ -303,17 +303,18 @@ describe('Apprentices list (e2e)', () => {
     const base = {
       firstName: 'Nina',
       lastName: 'E2E-BS-L Neu',
-      cohortId,
+      track: 'efz',
+      startYear: 2084,
       vocationalSchoolId: schoolId,
     };
     await api().post('/apprentices').set(asInstructor).send(base).expect(403);
     const missing = await api()
       .post('/apprentices')
       .set(asPlanner)
-      .send({ ...base, firstName: '', cohortId: undefined })
+      .send({ ...base, firstName: '', track: undefined, startYear: undefined })
       .expect(400);
     expect(missing.body.errors.map((e: { field: string }) => e.field)).toEqual(
-      expect.arrayContaining(['firstName', 'cohortId']),
+      expect.arrayContaining(['firstName', 'track', 'startYear']),
     );
 
     const created = await api()
@@ -332,6 +333,13 @@ describe('Apprentices list (e2e)', () => {
       email: 'nina@example.ch',
       schoolClass: { code: 'E2E-BS-LK1' },
     });
+    // A Lehrbeginn without a Jahrgang yet creates it.
+    const later = await api()
+      .post('/apprentices')
+      .set(asPlanner)
+      .send({ ...base, lastName: 'E2E-BS-L Später', startYear: 2085 })
+      .expect(201);
+    expect(later.body.cohort.label).toBe('2085/86 EFZ');
 
     const history = await api()
       .get(`/apprentices/${created.body.id}/history`)
@@ -343,7 +351,7 @@ describe('Apprentices list (e2e)', () => {
         summary: 'hat Lernende/n «Nina E2E-BS-L Neu» angelegt',
         changes: [
           { label: 'Name', before: null, after: 'Nina E2E-BS-L Neu' },
-          { label: 'Jahrgang', before: null, after: 'E2E-BS-L 2084 EFZ' },
+          { label: 'Jahrgang', before: null, after: '2084/85 EFZ' },
           { label: 'E-Mail', before: null, after: 'nina@example.ch' },
           { label: 'Berufsschule', before: null, after: 'E2E-BS-L Schule' },
           { label: 'Klasse', before: null, after: 'E2E-BS-LK1' },

@@ -19,7 +19,6 @@ export interface ProposedCourse {
   locationId: string;
   language: Language;
   cohortId: string;
-  timeWindowId: string | null;
   seats: number;
   dates: IsoDate[];
   roomId: string | null;
@@ -222,7 +221,6 @@ export function proposeCourses(
         locationId: group.locationId,
         language: group.language,
         cohortId: group.cohortId,
-        timeWindowId: group.timeWindowId,
         seats,
         dates: [],
         roomId: null,

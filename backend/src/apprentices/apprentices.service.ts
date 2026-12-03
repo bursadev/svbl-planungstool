@@ -18,6 +18,7 @@ import { formatDate } from '../common/tabular.js';
 import { Apprentice } from './apprentice.entity.js';
 import { AuditService } from '../system/audit.service.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
+import { ensureCohort } from '../curriculum/cohorts.js';
 import type {
   CreateApprenticeDto,
   ListApprenticesQuery,
@@ -178,8 +179,6 @@ export class ApprenticesService {
     dto: CreateApprenticeDto,
     actor: AuthUser,
   ): Promise<ApprenticeDetail> {
-    const cohort = await this.cohorts.findOneBy({ id: dto.cohortId });
-    if (!cohort) throw new BadRequestException('Unbekannter Jahrgang.');
     const school = await this.schools.findOneBy({ id: dto.vocationalSchoolId });
     if (!school) throw new BadRequestException('Unbekannte Berufsschule.');
     const cls = dto.schoolClassId
@@ -194,6 +193,11 @@ export class ApprenticesService {
       );
     }
 
+    const cohort = await ensureCohort(
+      this.cohorts.manager,
+      dto.track,
+      dto.startYear,
+    );
     const a = await this.apprentices.save(
       this.apprentices.create({
         firstName: dto.firstName.trim(),

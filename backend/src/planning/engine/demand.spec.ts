@@ -94,16 +94,12 @@ describe('generateDemand', () => {
     expect(apprenticesWithoutClass).toBe(2);
   });
 
-  it('attaches the time window or the period and nets the free seats of existing courses once', () => {
+  it('plans each module in its semester and nets the free seats of existing courses once', () => {
     const { groups } = generateDemand(buildSnapshot(), FS_2027);
     const m1 = groups.filter(
       (g) => g.moduleId === 'M1' && g.locationId === 'RUP',
     );
-    expect(m1.map((g) => g.timeWindowId)).toEqual(['W1', 'W1', 'W1']);
-    expect(m1[0].window).toEqual({
-      startsOn: '2027-02-01',
-      endsOn: '2027-04-30',
-    });
+    expect(m1[0].window).toEqual(FS_2027);
     // X1 (12 free seats) is handed to the first group in order; the others get nothing.
     expect(
       m1.map((g) => [g.existingFreeSeats, g.participantCount, g.sizes]),
@@ -121,11 +117,7 @@ describe('generateDemand', () => {
         g.locationId === 'RUP' &&
         g.blockedWeekdays.join() === '1',
     )!;
-    expect(m2.timeWindowId).toBeNull();
     expect(m2.window).toEqual(FS_2027);
-    expect(m2.notes).toContain(
-      'Zeitfenster: Semester im Lauf (kein Fenster erfasst)',
-    );
     expect(m2.sizes).toEqual([20]);
     expect(m2.classIds).toEqual(['K1']);
   });

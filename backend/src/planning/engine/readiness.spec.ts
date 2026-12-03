@@ -65,7 +65,6 @@ describe('checkReadiness', () => {
   it('reports the data gaps of the fixture for the spring semester', () => {
     const { items } = checkReadiness(buildSnapshot(), FS_2027);
     expect(items.map((i) => i.rule)).toEqual([
-      'time_windows',
       'prerequisites',
       'school_days',
       'variants',
@@ -76,11 +75,6 @@ describe('checkReadiness', () => {
       'uk_locations',
       'holidays',
     ]);
-    expect(item(items, 'time_windows')).toMatchObject({
-      status: 'warning',
-      count: 1,
-      details: ['UK-2 · 2025 EFZ'],
-    });
     expect(item(items, 'prerequisites')).toMatchObject({
       status: 'ok',
       count: 1,
@@ -144,11 +138,6 @@ describe('checkReadiness', () => {
       status: 'warning',
       count: 1,
       details: ['CPNV'],
-    });
-    // Only the variant module is in scope, so no plannable module lacks a window.
-    expect(item(items, 'time_windows')).toMatchObject({
-      status: 'ok',
-      count: 0,
     });
   });
 });

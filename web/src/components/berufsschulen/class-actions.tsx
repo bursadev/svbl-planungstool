@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
+import { cohortKey } from "@/lib/format";
 import { deleteSchoolClass, type SchoolClassDetail } from "@/lib/api/vocational-schools";
 import { ApprenticeDialog } from "@/components/lernende/apprentice-dialog";
 import { ApprenticeImportDialog } from "./apprentice-import-dialog";
@@ -17,14 +18,9 @@ import { SchoolDaysDialog } from "./school-days-dialog";
  * «Schultage», «Bearbeiten», «Lernende/n erfassen», «Lernende importieren» and «Löschen» in the class header. Deleting is offered only for a class
  * without learners; learners move to another class through their own edit dialog.
  */
-export function ClassActions({
-  schoolClass,
-  cohorts,
-}: {
-  schoolClass: SchoolClassDetail;
-  /** All Jahrgänge, newest first, for the import. */
-  cohorts: { id: string; label: string }[];
-}) {
+export function ClassActions({ schoolClass }: { schoolClass: SchoolClassDetail }) {
+  // The class's Jahrgang is preselected for import and new Lernende.
+  const defaultCohort = schoolClass.cohort ? cohortKey(schoolClass.cohort) : undefined;
   const router = useRouter();
   const [importing, setImporting] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -70,16 +66,14 @@ export function ClassActions({
       <ApprenticeImportDialog
         open={importing}
         onOpenChange={setImporting}
-        cohorts={cohorts}
-        defaultCohortId={schoolClass.cohort?.id}
+        defaultCohort={defaultCohort}
         schoolClass={{ id: schoolClass.id, code: schoolClass.code }}
       />
       <ApprenticeDialog
         open={adding}
         onOpenChange={setAdding}
         schools={[]}
-        cohorts={cohorts}
-        defaultCohortId={schoolClass.cohort?.id}
+        defaultCohort={defaultCohort}
         fixedClass={{
           schoolId: schoolClass.school.id,
           schoolName: schoolClass.school.name,

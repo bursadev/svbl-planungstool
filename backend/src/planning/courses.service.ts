@@ -118,7 +118,6 @@ export interface AutoStaffReport {
 
 export interface CourseDetail extends CourseRow {
   cohort: { id: string; label: string } | null;
-  timeWindow: { id: string; startsOn: IsoDate; endsOn: IsoDate } | null;
   days: {
     id: string;
     heldOn: IsoDate;
@@ -226,7 +225,6 @@ export class CoursesService {
         courseType: true,
         location: true,
         cohort: true,
-        timeWindow: true,
         days: { room: true },
         assignments: { instructor: { homeLocation: true } },
       },
@@ -243,13 +241,6 @@ export class CoursesService {
       ...row,
       cohort: course.cohort
         ? { id: course.cohort.id, label: course.cohort.label }
-        : null,
-      timeWindow: course.timeWindow
-        ? {
-            id: course.timeWindow.id,
-            startsOn: course.timeWindow.startsOn,
-            endsOn: course.timeWindow.endsOn,
-          }
         : null,
       days: days.map((d) => ({
         id: d.id,

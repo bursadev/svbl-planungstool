@@ -24,16 +24,9 @@ export function OverviewKpis({ overview }: { overview: PlanningOverview }) {
       warn: overview.unstaffedCourses > 0,
       link: { href: "/kurse?besetzung=offen&art=uk", label: "Zu den Kursen" },
     },
-    {
-      label: "Module ohne Zeitfenster",
-      value: overview.modulesWithoutTimeWindow,
-      unit: "im laufenden Semester",
-      warn: overview.modulesWithoutTimeWindow > 0,
-      link: { href: "/kataloge/bildungsplan", label: "Zum Bildungsplan" },
-    },
   ];
   return (
-    <section aria-label="Ausgangslage" className="grid gap-4 sm:grid-cols-3">
+    <section aria-label="Ausgangslage" className="grid gap-4 sm:grid-cols-2">
       {kpis.map((kpi) => (
         <Card key={kpi.label} size="sm">
           <CardContent className="flex flex-col gap-1">

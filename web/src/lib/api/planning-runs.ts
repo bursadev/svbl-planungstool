@@ -65,7 +65,6 @@ export type PlanningOverview = {
   activeApprentices: number;
   apprenticesWithoutFutureUk: number;
   unstaffedCourses: number;
-  modulesWithoutTimeWindow: number;
 };
 
 export type CreatePlanningRun = { label?: string; periodStartsOn: string; periodEndsOn: string };
@@ -78,7 +77,8 @@ export type DemandRow = {
   language: Language;
   schoolWeekday: number | null;
   blockedWeekdays: number[];
-  window: { startsOn: string; endsOn: string; fromTimeWindow: boolean };
+  /** The module's semester, cut to the run's period. */
+  window: { startsOn: string; endsOn: string };
   participantCount: number;
   memberCount: number;
   existingFreeSeats: number;

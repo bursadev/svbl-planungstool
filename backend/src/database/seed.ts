@@ -14,7 +14,6 @@ import { Course } from '../courses/course.entity.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
 import { CurriculumModulePrerequisite } from '../curriculum/curriculum-module-prerequisite.entity.js';
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
-import { TimeWindow } from '../curriculum/time-window.entity.js';
 import { DeviceTypeQualification } from '../devices/device-type-qualification.entity.js';
 import { DeviceType } from '../devices/device-type.entity.js';
 import { Device } from '../devices/device.entity.js';
@@ -577,44 +576,6 @@ async function seed(em: EntityManager): Promise<void> {
         label: cohortLabel(c.track, c.startYear),
       }),
     );
-  }
-
-  // Window months per module from the prototype's curriculum table.
-  const windowMonths: Record<string, [number, number]> = {
-    UK01: [9, 11],
-    UK02: [11, 1],
-    UK03: [2, 4],
-    UK04: [4, 6],
-    UK05: [9, 12],
-    UK06: [11, 1],
-    UK07: [2, 4],
-    UK08: [4, 6],
-    UK09: [9, 12],
-    UK10: [11, 1],
-    UK11: [2, 4],
-    UK12: [4, 6],
-    EBA1: [9, 11],
-    EBA2: [2, 4],
-    EBA3: [9, 12],
-    EBA4: [2, 4],
-  };
-  const lastDay = (y: number, m: number): string => iso(Date.UTC(y, m, 0));
-  for (const c of cohortData) {
-    for (const t of courseTypeData.filter(
-      (x) => x.sem && x.track === c.track,
-    )) {
-      const [m1, m2] = windowMonths[t.key];
-      const academicYear = c.startYear + Math.floor((t.sem! - 1) / 2);
-      const y1 = t.sem! % 2 === 1 ? academicYear : academicYear + 1;
-      const y2 = m2 >= m1 ? y1 : y1 + 1;
-      await insert(TimeWindow, {
-        curriculumModuleId: modules.get(t.key)!.id,
-        cohortId: cohorts.get(c.label)!.id,
-        startsOn: iso(Date.UTC(y1, m1 - 1, 1)),
-        endsOn: lastDay(y2, m2),
-        locationId: null,
-      });
-    }
   }
 
   // --- Instructors --------------------------------------------------------

@@ -13,7 +13,6 @@ import { Course } from '../courses/course.entity.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
 import { CurriculumModulePrerequisite } from '../curriculum/curriculum-module-prerequisite.entity.js';
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
-import { TimeWindow } from '../curriculum/time-window.entity.js';
 import { DeviceReservation } from '../devices/device-reservation.entity.js';
 import { DeviceTypeQualification } from '../devices/device-type-qualification.entity.js';
 import { DeviceType } from '../devices/device-type.entity.js';
@@ -63,7 +62,6 @@ export const ALL_ENTITIES = [
   CurriculumModule,
   CurriculumModulePrerequisite,
   Cohort,
-  TimeWindow,
   VocationalSchool,
   SchoolClass,
   SchoolClassDay,

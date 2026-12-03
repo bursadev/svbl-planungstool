@@ -181,7 +181,6 @@ function course(
     locationId: group.locationId,
     language: group.language,
     cohortId: group.cohortId,
-    timeWindowId: group.timeWindowId,
     seats,
     dates: [] as string[],
     roomId: null as string | null,

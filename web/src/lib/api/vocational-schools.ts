@@ -1,3 +1,4 @@
+import type { Track } from "../format";
 import { apiFetch } from "./client";
 import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
@@ -17,7 +18,7 @@ export type SchoolClass = {
   id: string;
   code: string;
   /** The Jahrgang of the class: the one its learners belong to; null without learners. */
-  cohort: { id: string; label: string; startYear: number } | null;
+  cohort: { id: string; label: string; startYear: number; track: Track } | null;
   /** Sorted by school year, then weekday. */
   days: SchoolClassDay[];
   /** Active apprentices in this class. */
@@ -225,7 +226,9 @@ export type ImportApprentices = {
   /** The file's bytes, base64. */
   file: string;
   fileName: string;
-  cohortId: string;
+  /** Lehrgang and Lehrbeginn of every row; the Jahrgang is created on writing if new. */
+  track: Track;
+  startYear: number;
 };
 
 /** Checks (`dryRun`) or imports a school's Excel or CSV file with the Lernende of one class. */

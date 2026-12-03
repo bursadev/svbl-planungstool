@@ -3,20 +3,10 @@
 import { useState } from "react";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  ApprenticeDialog,
-  type CohortOption,
-  type SchoolOption,
-} from "./apprentice-dialog";
+import { ApprenticeDialog, type SchoolOption } from "./apprentice-dialog";
 
 /** «Lernende/n erfassen» in the list header; opens the create dialog. */
-export function CreateApprenticeButton({
-  schools,
-  cohorts,
-}: {
-  schools: SchoolOption[];
-  cohorts: CohortOption[];
-}) {
+export function CreateApprenticeButton({ schools }: { schools: SchoolOption[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -24,12 +14,7 @@ export function CreateApprenticeButton({
         <PlusIcon data-icon="inline-start" />
         Lernende/n erfassen
       </Button>
-      <ApprenticeDialog
-        open={open}
-        onOpenChange={setOpen}
-        schools={schools}
-        cohorts={cohorts}
-      />
+      <ApprenticeDialog open={open} onOpenChange={setOpen} schools={schools} />
     </>
   );
 }

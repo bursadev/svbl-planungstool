@@ -17,6 +17,7 @@ import {
   type CreateApprentice,
   type UpdateApprentice,
 } from "@/lib/api/apprentices";
+import { cohortChoices, parseCohortKey } from "@/lib/format";
 
 /** What the pickers need of a Berufsschule; the page trims `VocationalSchool` to this. */
 export type SchoolOption = {
@@ -24,9 +25,6 @@ export type SchoolOption = {
   name: string;
   classes: { id: string; code: string }[];
 };
-
-/** A Jahrgang to pick when creating: «2025 EFZ». */
-export type CohortOption = { id: string; label: string };
 
 /**
  * Mirrors `CreateApprenticeDto` / `UpdateApprenticeDto`: name, Jahrgang and school required, AHV
@@ -36,7 +34,8 @@ export type CohortOption = { id: string; label: string };
 const schema = z.object({
   firstName: z.string().trim().min(1, "Pflichtfeld."),
   lastName: z.string().trim().min(1, "Pflichtfeld."),
-  cohortId: z.string().min(1, "Pflichtfeld."),
+  /** `efz:2026`, see `cohortKey`. */
+  cohort: z.string().min(1, "Pflichtfeld."),
   /** `YYYY-MM-DD` from the date input, or empty. */
   birthDate: z.string().refine((value) => value === "" || value < new Date().toISOString().slice(0, 10), {
     message: "Das Datum liegt in der Zukunft.",
@@ -69,7 +68,7 @@ function toFormValues(apprentice?: Apprentice, fixedClass?: FixedClass): FormVal
   return {
     firstName: apprentice?.firstName ?? "",
     lastName: apprentice?.lastName ?? "",
-    cohortId: apprentice?.cohort.id ?? "",
+    cohort: "",
     birthDate: apprentice?.birthDate ?? "",
     ahvNumber: apprentice?.ahvNumber ?? "",
     email: apprentice?.email ?? "",
@@ -79,10 +78,12 @@ function toFormValues(apprentice?: Apprentice, fixedClass?: FixedClass): FormVal
 }
 
 function toCreateDto(values: FormValues): CreateApprentice {
+  const { track, startYear } = parseCohortKey(values.cohort)!;
   return {
     firstName: values.firstName,
     lastName: values.lastName,
-    cohortId: values.cohortId,
+    track,
+    startYear,
     vocationalSchoolId: values.vocationalSchoolId,
     schoolClassId: values.schoolClassId || null,
     ahvNumber: values.ahvNumber || null,
@@ -109,12 +110,10 @@ type ApprenticeDialogProps = {
   /** Present for «Lernende/n bearbeiten», absent for «Lernende/n erfassen». */
   apprentice?: Apprentice;
   schools: SchoolOption[];
-  /** The Jahrgänge to pick from; only used when creating. */
-  cohorts?: CohortOption[];
   /** Creating on a class page: school and class are set and not shown. */
   fixedClass?: FixedClass;
-  /** Preselected Jahrgang when creating, e.g. the class's. */
-  defaultCohortId?: string;
+  /** Preselected Jahrgang when creating, e.g. the class's (`efz:2026`). */
+  defaultCohort?: string;
 };
 
 /**
@@ -126,14 +125,13 @@ export function ApprenticeDialog({
   onOpenChange,
   apprentice,
   schools,
-  cohorts = [],
   fixedClass,
-  defaultCohortId,
+  defaultCohort,
 }: ApprenticeDialogProps) {
   const router = useRouter();
   const initial = (): FormValues => {
     const values = toFormValues(apprentice, fixedClass);
-    return apprentice || !defaultCohortId ? values : { ...values, cohortId: defaultCohortId };
+    return apprentice || !defaultCohort ? values : { ...values, cohort: defaultCohort };
   };
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -144,7 +142,7 @@ export function ApprenticeDialog({
     if (open) form.reset(initial());
     // Only on opening: `initial` reads the props listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, apprentice, fixedClass, defaultCohortId, form]);
+  }, [open, apprentice, fixedClass, defaultCohort, form]);
 
   const schoolId = useWatch({
     control: form.control,
@@ -223,7 +221,7 @@ export function ApprenticeDialog({
           </div>
           <FormField
             control={form.control}
-            name="cohortId"
+            name="cohort"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Jahrgang</FormLabel>
@@ -234,9 +232,9 @@ export function ApprenticeDialog({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {cohorts.map((cohort) => (
-                      <SelectItem key={cohort.id} value={cohort.id}>
-                        {cohort.label}
+                    {cohortChoices().map((choice) => (
+                      <SelectItem key={choice.value} value={choice.value} className="font-mono tabular-nums">
+                        {choice.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
