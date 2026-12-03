@@ -4,7 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  EditRow,
+  RowActions,
+  RowActionsHead,
+} from "@/components/data";
 import { ConfirmDialog } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,9 +89,7 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
             <DataTableHead className="text-right">Tage</DataTableHead>
             <DataTableHead>Voraussetzungen</DataTableHead>
             <ReviewHead />
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
+            <RowActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -91,7 +97,7 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
             <DataTableEmpty colSpan={COLUMNS}>Noch keine ÜK-Module für {TRACK_LABELS[track]}.</DataTableEmpty>
           ) : (
             modules.map((module) => (
-              <TableRow key={module.id}>
+              <EditRow key={module.id} onOpen={() => openEdit(module)}>
                 <DataTableCell className="text-right font-mono tabular-nums">{module.semester}</DataTableCell>
                 <DataTableCell className="text-right font-mono tabular-nums">{module.sequence}</DataTableCell>
                 <DataTableCell>
@@ -115,24 +121,21 @@ export function ModulesSection({ track, modules, courseTypes }: ModulesSectionPr
                   )}
                 </DataTableCell>
                 <DataTableCell>
-                  <ReviewBadge type="curriculum_module" id={module.id} review={module.review} label={`${module.courseType.code} ${module.courseType.name}`} />
+                  <ReviewBadge
+                    type="curriculum_module"
+                    id={module.id}
+                    review={module.review}
+                    label={`${module.courseType.code} ${module.courseType.name}`}
+                  />
                 </DataTableCell>
-                <DataTableCell className="py-1.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="xs" onClick={() => openEdit(module)}>
-                      Bearbeiten
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => openDelete(module)}
-                    >
-                      Löschen
-                    </Button>
-                  </div>
-                </DataTableCell>
-              </TableRow>
+                <RowActions
+                  label={module.courseType.code}
+                  actions={[
+                    { label: "Bearbeiten", onSelect: () => openEdit(module) },
+                    { label: "Löschen", destructive: true, onSelect: () => openDelete(module) },
+                  ]}
+                />
+              </EditRow>
             ))
           )}
         </TableBody>

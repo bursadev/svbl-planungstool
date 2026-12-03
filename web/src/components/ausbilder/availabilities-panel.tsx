@@ -4,7 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { DataTable, DataTableCell, DataTableEmpty, DataTableHead, StatusDot } from "@/components/data";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  EditRow,
+  RowActions,
+  RowActionsHead,
+  StatusDot,
+} from "@/components/data";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
@@ -104,9 +113,7 @@ export function AvailabilitiesPanel({ instructorId, availabilities }: Availabili
             <DataTableHead>Art</DataTableHead>
             <DataTableHead>Status</DataTableHead>
             <DataTableHead>Notiz</DataTableHead>
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
+            <RowActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -116,7 +123,12 @@ export function AvailabilitiesPanel({ instructorId, availabilities }: Availabili
             availabilities.map((availability) => {
               const deciding = decidingId === availability.id;
               return (
-                <TableRow key={availability.id}>
+                <EditRow
+                  key={availability.id}
+                  onOpen={() => {
+                    if (!deciding) openEdit(availability);
+                  }}
+                >
                   <DataTableCell className="font-mono tabular-nums">{formatDate(availability.startsOn)}</DataTableCell>
                   <DataTableCell className="font-mono tabular-nums">{formatDate(availability.endsOn)}</DataTableCell>
                   <DataTableCell>{AVAILABILITY_KIND_LABELS[availability.kind]}</DataTableCell>
@@ -132,44 +144,29 @@ export function AvailabilitiesPanel({ instructorId, availabilities }: Availabili
                   >
                     {availability.note || "–"}
                   </DataTableCell>
-                  <DataTableCell className="py-1.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      {availability.status === "requested" ? (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            className="text-ok hover:text-ok"
-                            disabled={deciding}
-                            onClick={() => handleDecide(availability, "approve")}
-                          >
-                            Genehmigen
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            disabled={deciding}
-                            onClick={() => handleDecide(availability, "reject")}
-                          >
-                            Ablehnen
-                          </Button>
-                        </>
-                      ) : null}
-                      <Button variant="ghost" size="xs" disabled={deciding} onClick={() => openEdit(availability)}>
-                        Bearbeiten
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        className="text-destructive hover:text-destructive"
-                        disabled={deciding}
-                        onClick={() => openDelete(availability)}
-                      >
-                        Löschen
-                      </Button>
-                    </div>
-                  </DataTableCell>
-                </TableRow>
+                  <RowActions
+                    label={`${formatDate(availability.startsOn)} – ${formatDate(availability.endsOn)}`}
+                    actions={[
+                      availability.status === "requested" && {
+                        label: "Genehmigen",
+                        disabled: deciding,
+                        onSelect: () => handleDecide(availability, "approve"),
+                      },
+                      availability.status === "requested" && {
+                        label: "Ablehnen",
+                        disabled: deciding,
+                        onSelect: () => handleDecide(availability, "reject"),
+                      },
+                      { label: "Bearbeiten", disabled: deciding, onSelect: () => openEdit(availability) },
+                      {
+                        label: "Löschen",
+                        destructive: true,
+                        disabled: deciding,
+                        onSelect: () => openDelete(availability),
+                      },
+                    ]}
+                  />
+                </EditRow>
               );
             })
           )}

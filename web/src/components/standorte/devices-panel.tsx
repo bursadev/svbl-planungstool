@@ -4,7 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  EditRow,
+  RowActions,
+  RowActionsHead,
+} from "@/components/data";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
@@ -90,9 +98,7 @@ export function DevicesPanel({ locationId, devices, deviceTypes, locations }: De
             <DataTableHead>Interne Nr.</DataTableHead>
             <DataTableHead>Hersteller / Modell</DataTableHead>
             <DataTableHead>Akku</DataTableHead>
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
+            <RowActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -100,7 +106,13 @@ export function DevicesPanel({ locationId, devices, deviceTypes, locations }: De
             <DataTableEmpty colSpan={COLUMNS}>Noch keine Geräte erfasst.</DataTableEmpty>
           ) : (
             devices.map((device) => (
-              <TableRow key={device.id}>
+              <EditRow
+                key={device.id}
+                onOpen={() => {
+                  setEditTarget(device);
+                  setDialogOpen(true);
+                }}
+              >
                 <DataTableCell>
                   <span className="font-mono font-medium">{device.deviceType.code}</span>{" "}
                   <span className="text-muted-foreground">{device.deviceType.name}</span>
@@ -112,32 +124,27 @@ export function DevicesPanel({ locationId, devices, deviceTypes, locations }: De
                 <DataTableCell>
                   {device.lithiumIon ? "Li-Ionen" : <span className="text-muted-foreground">–</span>}
                 </DataTableCell>
-                <DataTableCell className="py-1.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => {
+                <RowActions
+                  label={device.internalNumber ?? device.deviceType.code}
+                  actions={[
+                    {
+                      label: "Bearbeiten",
+                      onSelect: () => {
                         setEditTarget(device);
                         setDialogOpen(true);
-                      }}
-                    >
-                      Bearbeiten
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => {
+                      },
+                    },
+                    {
+                      label: "Löschen",
+                      destructive: true,
+                      onSelect: () => {
                         setDeleteTarget(device);
                         setConfirmOpen(true);
-                      }}
-                    >
-                      Löschen
-                    </Button>
-                  </div>
-                </DataTableCell>
-              </TableRow>
+                      },
+                    },
+                  ]}
+                />
+              </EditRow>
             ))
           )}
         </TableBody>

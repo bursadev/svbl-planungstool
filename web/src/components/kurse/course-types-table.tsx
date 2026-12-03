@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MoreHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
-import { DataTable, DataTableCell, DataTableEmpty, DataTableHead, SortableHead } from "@/components/data";
-import { ConfirmDialog } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  DataTable,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  EditRow,
+  RowActions,
+  RowActionsHead,
+  SortableHead,
+} from "@/components/data";
+import { ConfirmDialog } from "@/components/form";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/lib/api";
 import { deleteCourseType, type CourseType } from "@/lib/api/course-types";
@@ -85,9 +85,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
             <DataTableHead>Sprachen</DataTableHead>
             <DataTableHead>Anforderungen</DataTableHead>
             <ReviewHead />
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
+            <RowActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -95,7 +93,7 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
             <DataTableEmpty colSpan={COLUMNS}>{emptyText}</DataTableEmpty>
           ) : (
             courseTypes.map((courseType) => (
-              <TableRow key={courseType.id}>
+              <EditRow key={courseType.id} onOpen={() => openEdit(courseType)}>
                 <DataTableCell className="font-mono text-xs whitespace-nowrap">{courseType.code}</DataTableCell>
                 <DataTableCell className="max-w-md">
                   <div className="flex items-center gap-1.5">
@@ -124,28 +122,22 @@ export function CourseTypesTable({ courseTypes, options, emptyText }: CourseType
                   <Requirements courseType={courseType} />
                 </DataTableCell>
                 <DataTableCell>
-                  <ReviewBadge type="course_type" id={courseType.id} review={courseType.review} label={`${courseType.code} ${courseType.name}`} />
+                  <ReviewBadge
+                    type="course_type"
+                    id={courseType.id}
+                    review={courseType.review}
+                    label={`${courseType.code} ${courseType.name}`}
+                  />
                 </DataTableCell>
-                <DataTableCell className="py-1.5 text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Aktionen für ${courseType.code}`}>
-                        <MoreHorizontalIcon />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => openEdit(courseType)}>Bearbeiten</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => openEdit(courseType, "requirements")}>
-                        Anforderungen
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem variant="destructive" onSelect={() => openDelete(courseType)}>
-                        Löschen
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </DataTableCell>
-              </TableRow>
+                <RowActions
+                  label={courseType.code}
+                  actions={[
+                    { label: "Bearbeiten", onSelect: () => openEdit(courseType) },
+                    { label: "Anforderungen", onSelect: () => openEdit(courseType, "requirements") },
+                    { label: "Löschen", destructive: true, onSelect: () => openDelete(courseType) },
+                  ]}
+                />
+              </EditRow>
             ))
           )}
         </TableBody>

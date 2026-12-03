@@ -4,7 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  EditRow,
+  RowActions,
+  RowActionsHead,
+} from "@/components/data";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
@@ -65,9 +73,7 @@ export function QualificationsPanel({ qualifications, filtered }: Qualifications
             <DataTableHead>Name</DataTableHead>
             <DataTableHead>Gültigkeit</DataTableHead>
             <ReviewHead />
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
+            <RowActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -77,7 +83,13 @@ export function QualificationsPanel({ qualifications, filtered }: Qualifications
             </DataTableEmpty>
           ) : (
             qualifications.map((qualification) => (
-              <TableRow key={qualification.id}>
+              <EditRow
+                key={qualification.id}
+                onOpen={() => {
+                  setEditTarget(qualification);
+                  setDialogOpen(true);
+                }}
+              >
                 <DataTableCell className="font-medium whitespace-normal">{qualification.name}</DataTableCell>
                 <DataTableCell>
                   {qualification.validityYears === null ? (
@@ -87,34 +99,34 @@ export function QualificationsPanel({ qualifications, filtered }: Qualifications
                   )}
                 </DataTableCell>
                 <DataTableCell>
-                  <ReviewBadge type="qualification" id={qualification.id} review={qualification.review} label={qualification.name} />
+                  <ReviewBadge
+                    type="qualification"
+                    id={qualification.id}
+                    review={qualification.review}
+                    label={qualification.name}
+                  />
                 </DataTableCell>
-                <DataTableCell className="py-1.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => {
+                <RowActions
+                  label={qualification.name}
+                  actions={[
+                    {
+                      label: "Bearbeiten",
+                      onSelect: () => {
                         setEditTarget(qualification);
                         setDialogOpen(true);
-                      }}
-                    >
-                      Bearbeiten
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => {
+                      },
+                    },
+                    {
+                      label: "Löschen",
+                      destructive: true,
+                      onSelect: () => {
                         setDeleteTarget(qualification);
                         setConfirmOpen(true);
-                      }}
-                    >
-                      Löschen
-                    </Button>
-                  </div>
-                </DataTableCell>
-              </TableRow>
+                      },
+                    },
+                  ]}
+                />
+              </EditRow>
             ))
           )}
         </TableBody>

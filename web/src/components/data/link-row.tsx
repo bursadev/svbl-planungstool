@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { ComponentProps, MouseEvent } from "react";
 import { TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { isRowClick } from "./row-actions";
 
 type LinkRowProps = ComponentProps<typeof TableRow> & { href: string };
 
@@ -16,8 +17,7 @@ export function LinkRow({ href, className, onClick, ...props }: LinkRowProps) {
 
   function handleClick(event: MouseEvent<HTMLTableRowElement>) {
     onClick?.(event);
-    if (event.defaultPrevented) return;
-    if ((event.target as HTMLElement).closest("a, button, input, select, textarea, [role=menuitem]")) return;
+    if (!isRowClick(event)) return;
     if (event.metaKey || event.ctrlKey) {
       window.open(href, "_blank", "noopener");
       return;

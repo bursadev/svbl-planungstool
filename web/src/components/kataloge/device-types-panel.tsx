@@ -4,7 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  EditRow,
+  RowActions,
+  RowActionsHead,
+} from "@/components/data";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,9 +89,7 @@ export function DeviceTypesPanel({ types, qualifications, filtered }: DeviceType
             <DataTableHead className="text-right">Geräte</DataTableHead>
             <DataTableHead>Qualifikation</DataTableHead>
             <ReviewHead />
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
+            <RowActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -94,7 +100,7 @@ export function DeviceTypesPanel({ types, qualifications, filtered }: DeviceType
           ) : (
             types.map((type) => {
               return (
-                <TableRow key={type.id}>
+                <EditRow key={type.id} onOpen={() => openEdit(type)}>
                   <DataTableCell className="font-mono">{type.code}</DataTableCell>
                   <DataTableCell className="font-medium">{type.name}</DataTableCell>
                   <DataTableCell className="text-right font-mono tabular-nums">
@@ -121,22 +127,14 @@ export function DeviceTypesPanel({ types, qualifications, filtered }: DeviceType
                       label={`${type.code} ${type.name}`}
                     />
                   </DataTableCell>
-                  <DataTableCell className="py-1.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="xs" onClick={() => openEdit(type)}>
-                        Bearbeiten
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => openDelete(type)}
-                      >
-                        Löschen
-                      </Button>
-                    </div>
-                  </DataTableCell>
-                </TableRow>
+                  <RowActions
+                    label={type.name}
+                    actions={[
+                      { label: "Bearbeiten", onSelect: () => openEdit(type) },
+                      { label: "Löschen", destructive: true, onSelect: () => openDelete(type) },
+                    ]}
+                  />
+                </EditRow>
               );
             })
           )}

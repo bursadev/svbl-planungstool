@@ -4,7 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { DataTable, DataTableCell, DataTableEmpty, DataTableHead, StatusDot } from "@/components/data";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  EditRow,
+  RowActions,
+  RowActionsHead,
+  StatusDot,
+} from "@/components/data";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
@@ -71,9 +80,7 @@ export function QualificationsPanel({ instructorId, qualifications, catalog }: Q
             <DataTableHead>Qualifikation</DataTableHead>
             <DataTableHead>Gültig bis</DataTableHead>
             <DataTableHead>Status</DataTableHead>
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
+            <RowActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -81,7 +88,13 @@ export function QualificationsPanel({ instructorId, qualifications, catalog }: Q
             <DataTableEmpty colSpan={COLUMNS}>Noch keine Qualifikationen erfasst.</DataTableEmpty>
           ) : (
             qualifications.map((qualification) => (
-              <TableRow key={qualification.id}>
+              <EditRow
+                key={qualification.id}
+                onOpen={() => {
+                  setEditTarget(qualification);
+                  setDialogOpen(true);
+                }}
+              >
                 <DataTableCell className="font-medium whitespace-normal">{qualification.name}</DataTableCell>
                 <DataTableCell className="font-mono tabular-nums">
                   {qualification.validUntil ? (
@@ -96,32 +109,27 @@ export function QualificationsPanel({ instructorId, qualifications, catalog }: Q
                     label={qualificationStatusLabel(qualification)}
                   />
                 </DataTableCell>
-                <DataTableCell className="py-1.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => {
+                <RowActions
+                  label={qualification.name}
+                  actions={[
+                    {
+                      label: "Bearbeiten",
+                      onSelect: () => {
                         setEditTarget(qualification);
                         setDialogOpen(true);
-                      }}
-                    >
-                      Bearbeiten
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => {
+                      },
+                    },
+                    {
+                      label: "Entfernen",
+                      destructive: true,
+                      onSelect: () => {
                         setRemoveTarget(qualification);
                         setConfirmOpen(true);
-                      }}
-                    >
-                      Entfernen
-                    </Button>
-                  </div>
-                </DataTableCell>
-              </TableRow>
+                      },
+                    },
+                  ]}
+                />
+              </EditRow>
             ))
           )}
         </TableBody>

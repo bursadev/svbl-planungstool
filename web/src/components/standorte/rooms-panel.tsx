@@ -4,7 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { ActiveBadge, DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data";
+import {
+  ActiveBadge,
+  DataTable,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  EditRow,
+  RowActions,
+  RowActionsHead,
+} from "@/components/data";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
@@ -69,9 +78,7 @@ export function RoomsPanel({ locationId, rooms }: { locationId: string; rooms: R
             <DataTableHead>Geeignet für</DataTableHead>
             <DataTableHead className="text-right">Plätze</DataTableHead>
             <DataTableHead>Status</DataTableHead>
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
+            <RowActionsHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -79,7 +86,7 @@ export function RoomsPanel({ locationId, rooms }: { locationId: string; rooms: R
             <DataTableEmpty colSpan={COLUMNS}>Noch keine Räume erfasst.</DataTableEmpty>
           ) : (
             rooms.map((room) => (
-              <TableRow key={room.id}>
+              <EditRow key={room.id} onOpen={() => openEdit(room)}>
                 <DataTableCell className="font-medium">{room.name}</DataTableCell>
                 <DataTableCell>{room.purposes.map((purpose) => ROOM_PURPOSE_LABELS[purpose]).join(", ")}</DataTableCell>
                 <DataTableCell className="text-right font-mono tabular-nums">
@@ -88,22 +95,14 @@ export function RoomsPanel({ locationId, rooms }: { locationId: string; rooms: R
                 <DataTableCell>
                   <ActiveBadge active={room.active} />
                 </DataTableCell>
-                <DataTableCell className="py-1.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="xs" onClick={() => openEdit(room)}>
-                      Bearbeiten
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => openDelete(room)}
-                    >
-                      Löschen
-                    </Button>
-                  </div>
-                </DataTableCell>
-              </TableRow>
+                <RowActions
+                  label={room.name}
+                  actions={[
+                    { label: "Bearbeiten", onSelect: () => openEdit(room) },
+                    { label: "Löschen", destructive: true, onSelect: () => openDelete(room) },
+                  ]}
+                />
+              </EditRow>
             ))
           )}
         </TableBody>
