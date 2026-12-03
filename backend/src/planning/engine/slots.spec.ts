@@ -86,7 +86,7 @@ describe('feasibleSlots', () => {
   it('respects room capacity, location capacity and the group weeks', () => {
     const ctx = ctxOf();
     expect(feasibleSlots(request({ seats: 30 }), ctx).rejected[0].reason).toBe(
-      'kein passender Raum am Standort (Theorieraum für 30 Plätze)',
+      'kein passender Raum am Standort (Theorie, 30 Plätze)',
     );
     const mar = feasibleSlots(
       request({

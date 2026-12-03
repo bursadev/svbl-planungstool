@@ -4,13 +4,15 @@ import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language } from "../format";
 
-export type RoomKind = "theory" | "practice_hall" | "outdoor";
+/** What a room can be used for; a room has one or both. */
+export type RoomPurpose = "theory" | "practice";
 
 export type Room = {
   id: string;
   locationId: string;
   name: string;
-  kind: RoomKind;
+  /** «Geeignet für», at least one. */
+  purposes: RoomPurpose[];
   capacity: number | null;
   active: boolean;
 };
@@ -40,7 +42,8 @@ export type UpdateLocation = Partial<CreateLocation>;
 
 export type CreateRoom = {
   name: string;
-  kind: RoomKind;
+  /** «Geeignet für», at least one. */
+  purposes: RoomPurpose[];
   capacity?: number | null;
   active?: boolean;
 };

@@ -9,17 +9,17 @@ import { z } from "zod";
 import { FormDialog, SwitchRow, applyApiErrors } from "@/components/form";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CheckboxList } from "@/components/data/checkbox-list";
 import { ApiError } from "@/lib/api";
 import { createRoom, updateRoom, type CreateRoom, type Room } from "@/lib/api/locations";
-import { ROOM_KIND_LABELS } from "@/lib/labels";
+import { ROOM_PURPOSES, ROOM_PURPOSE_LABELS } from "@/lib/labels";
 
 const capacityMessage = "Ganze Zahl ab 1.";
 
-/** Mirrors `CreateRoomDto`: name required, capacity optional integer ≥ 1. */
+/** Mirrors `CreateRoomDto`: name and at least one purpose required, capacity optional integer ≥ 1. */
 const schema = z.object({
   name: z.string().trim().min(1, "Pflichtfeld."),
-  kind: z.enum(["theory", "practice_hall", "outdoor"], { error: "Ungültiger Wert." }),
+  purposes: z.array(z.enum(["theory", "practice"])).min(1, "Mindestens eine Eignung wählen."),
   capacity: z.number({ error: capacityMessage }).int(capacityMessage).min(1, capacityMessage).nullable(),
   active: z.boolean(),
 });
@@ -29,14 +29,14 @@ type FormValues = z.infer<typeof schema>;
 function toFormValues(room?: Room): FormValues {
   return {
     name: room?.name ?? "",
-    kind: room?.kind ?? "theory",
+    purposes: room?.purposes ?? ["theory"],
     capacity: room?.capacity ?? null,
     active: room?.active ?? true,
   };
 }
 
 function toDto(values: FormValues): CreateRoom {
-  return { name: values.name, kind: values.kind, capacity: values.capacity, active: values.active };
+  return { name: values.name, purposes: values.purposes, capacity: values.capacity, active: values.active };
 }
 
 type RoomDialogProps = {
@@ -100,24 +100,18 @@ export function RoomDialog({ open, onOpenChange, locationId, room }: RoomDialogP
       <div className="grid grid-cols-2 gap-3">
         <FormField
           control={form.control}
-          name="kind"
+          name="purposes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Art</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {Object.entries(ROOM_KIND_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FormLabel>Geeignet für</FormLabel>
+              <FormControl>
+                <CheckboxList
+                  layout="inline"
+                  options={ROOM_PURPOSES.map((value) => ({ value, label: ROOM_PURPOSE_LABELS[value] }))}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -139,9 +133,7 @@ export function RoomDialog({ open, onOpenChange, locationId, room }: RoomDialogP
                   ref={field.ref}
                   onBlur={field.onBlur}
                   value={field.value === null || Number.isNaN(field.value) ? "" : field.value}
-                  onChange={(event) =>
-                    field.onChange(event.target.value === "" ? null : event.target.valueAsNumber)
-                  }
+                  onChange={(event) => field.onChange(event.target.value === "" ? null : event.target.valueAsNumber)}
                   className="font-mono tabular-nums"
                 />
               </FormControl>

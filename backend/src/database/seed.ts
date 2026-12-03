@@ -40,7 +40,7 @@ import {
   EnrollmentChannel,
   EnrollmentStatus,
   Language,
-  RoomKind,
+  RoomPurpose,
   Track,
   WeekdayRule,
 } from './enums.js';
@@ -68,9 +68,9 @@ async function seed(em: EntityManager): Promise<void> {
   ): Promise<T> => em.save(em.create(cls, data as T));
 
   // --- Locations and rooms -------------------------------------------------
-  const R = (name: string, kind: RoomKind, capacity: number) => ({
+  const R = (name: string, purpose: RoomPurpose, capacity: number) => ({
     name,
-    kind,
+    purposes: [purpose],
     capacity,
   });
   const locationData = [
@@ -80,11 +80,11 @@ async function seed(em: EntityManager): Promise<void> {
       region: Language.De,
       uk: true,
       rooms: [
-        R('Raum 1.01', RoomKind.Theory, 16),
-        R('Raum 1.04', RoomKind.Theory, 12),
-        R('Halle A', RoomKind.PracticeHall, 8),
-        R('Halle B', RoomKind.PracticeHall, 8),
-        R('Aussenplatz', RoomKind.Outdoor, 6),
+        R('Raum 1.01', RoomPurpose.Theory, 16),
+        R('Raum 1.04', RoomPurpose.Theory, 12),
+        R('Halle A', RoomPurpose.Practice, 8),
+        R('Halle B', RoomPurpose.Practice, 8),
+        R('Aussenplatz', RoomPurpose.Practice, 6),
       ],
     },
     {
@@ -93,8 +93,8 @@ async function seed(em: EntityManager): Promise<void> {
       region: Language.De,
       uk: false,
       rooms: [
-        R('Raum 1', RoomKind.Theory, 14),
-        R('Aussenplatz', RoomKind.Outdoor, 6),
+        R('Raum 1', RoomPurpose.Theory, 14),
+        R('Aussenplatz', RoomPurpose.Practice, 6),
       ],
     },
     {
@@ -103,8 +103,8 @@ async function seed(em: EntityManager): Promise<void> {
       region: Language.De,
       uk: false,
       rooms: [
-        R('Raum 1', RoomKind.Theory, 12),
-        R('Halle 1', RoomKind.PracticeHall, 6),
+        R('Raum 1', RoomPurpose.Theory, 12),
+        R('Halle 1', RoomPurpose.Practice, 6),
       ],
     },
     {
@@ -113,10 +113,10 @@ async function seed(em: EntityManager): Promise<void> {
       region: Language.De,
       uk: true,
       rooms: [
-        R('Raum 2.01', RoomKind.Theory, 16),
-        R('Raum 3.02', RoomKind.Theory, 12),
-        R('Halle 1', RoomKind.PracticeHall, 8),
-        R('Halle 2', RoomKind.PracticeHall, 8),
+        R('Raum 2.01', RoomPurpose.Theory, 16),
+        R('Raum 3.02', RoomPurpose.Theory, 12),
+        R('Halle 1', RoomPurpose.Practice, 8),
+        R('Halle 2', RoomPurpose.Practice, 8),
       ],
     },
     {
@@ -125,8 +125,8 @@ async function seed(em: EntityManager): Promise<void> {
       region: Language.De,
       uk: false,
       rooms: [
-        R('Raum 1', RoomKind.Theory, 12),
-        R('Halle 1', RoomKind.PracticeHall, 6),
+        R('Raum 1', RoomPurpose.Theory, 12),
+        R('Halle 1', RoomPurpose.Practice, 6),
       ],
     },
     {
@@ -134,7 +134,7 @@ async function seed(em: EntityManager): Promise<void> {
       name: 'Gunzgen',
       region: Language.De,
       uk: false,
-      rooms: [R('Raum 1', RoomKind.Theory, 12)],
+      rooms: [R('Raum 1', RoomPurpose.Theory, 12)],
     },
     {
       code: 'RUM',
@@ -142,9 +142,9 @@ async function seed(em: EntityManager): Promise<void> {
       region: Language.De,
       uk: true,
       rooms: [
-        R('Raum 1.04', RoomKind.Theory, 14),
-        R('Raum 2.03', RoomKind.Theory, 12),
-        R('Halle 2', RoomKind.PracticeHall, 8),
+        R('Raum 1.04', RoomPurpose.Theory, 14),
+        R('Raum 2.03', RoomPurpose.Theory, 12),
+        R('Halle 2', RoomPurpose.Practice, 8),
       ],
     },
     {
@@ -153,8 +153,8 @@ async function seed(em: EntityManager): Promise<void> {
       region: Language.Fr,
       uk: true,
       rooms: [
-        R('Salle 1', RoomKind.Theory, 14),
-        R('Halle A', RoomKind.PracticeHall, 8),
+        R('Salle 1', RoomPurpose.Theory, 14),
+        R('Halle A', RoomPurpose.Practice, 8),
       ],
     },
     {
@@ -162,7 +162,7 @@ async function seed(em: EntityManager): Promise<void> {
       name: 'Chavornay',
       region: Language.Fr,
       uk: false,
-      rooms: [R('Salle 1', RoomKind.Theory, 12)],
+      rooms: [R('Salle 1', RoomPurpose.Theory, 12)],
     },
     {
       code: 'GIU',
@@ -170,8 +170,8 @@ async function seed(em: EntityManager): Promise<void> {
       region: Language.It,
       uk: true,
       rooms: [
-        R('Aula', RoomKind.Theory, 16),
-        R('Halle 1', RoomKind.PracticeHall, 8),
+        R('Aula', RoomPurpose.Theory, 16),
+        R('Halle 1', RoomPurpose.Practice, 8),
       ],
     },
     {
@@ -179,7 +179,7 @@ async function seed(em: EntityManager): Promise<void> {
       name: 'Riazzino',
       region: Language.It,
       uk: false,
-      rooms: [R('Aula', RoomKind.Theory, 12)],
+      rooms: [R('Aula', RoomPurpose.Theory, 12)],
     },
   ];
   const locations = new Map<string, Location>();

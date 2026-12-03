@@ -28,7 +28,7 @@ import {
   EnrollmentStatus,
   InstructorStatus,
   Language,
-  RoomKind,
+  RoomPurpose,
   Track,
   WeekdayRule,
 } from '../database/enums.js';
@@ -463,12 +463,12 @@ export async function buildPlan(): Promise<Plan> {
     plan.rooms.push({
       _loc: loc,
       name,
-      kind:
-        r.kindGuess === 'practice_hall'
-          ? RoomKind.PracticeHall
-          : r.kindGuess === 'outdoor'
-            ? RoomKind.Outdoor
-            : RoomKind.Theory,
+      // Halls and outdoor areas are for practice, everything else for theory.
+      purposes: [
+        r.kindGuess === 'practice_hall' || r.kindGuess === 'outdoor'
+          ? RoomPurpose.Practice
+          : RoomPurpose.Theory,
+      ],
       capacity: seats > 0 ? seats : null,
       active: true,
     });

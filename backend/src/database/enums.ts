@@ -33,12 +33,12 @@ export enum UserStatus {
 }
 export const USER_STATUS_ENUM = 'user_status';
 
-export enum RoomKind {
+/** What a room can be used for; a room has one or both. */
+export enum RoomPurpose {
   Theory = 'theory',
-  PracticeHall = 'practice_hall',
-  Outdoor = 'outdoor',
+  Practice = 'practice',
 }
-export const ROOM_KIND_ENUM = 'room_kind';
+export const ROOM_PURPOSE_ENUM = 'room_purpose';
 
 export enum DeviceCategory {
   Forklift = 'forklift',

@@ -330,7 +330,7 @@ export class SnapshotService {
           id: room.id,
           locationId: room.locationId,
           name: room.name,
-          kind: room.kind,
+          purposes: room.purposes,
           capacity: room.capacity,
           active: room.active,
         })),

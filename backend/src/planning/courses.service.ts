@@ -125,7 +125,7 @@ export interface CourseDetail extends CourseRow {
     startsAt: string;
     endsAt: string;
     sequence: number;
-    room: { id: string; name: string; kind: string } | null;
+    room: { id: string; name: string; purposes: string[] } | null;
   }[];
   assignments: CourseAssignmentView[];
   notes: string | null;
@@ -258,7 +258,7 @@ export class CoursesService {
         endsAt: d.endsAt,
         sequence: d.sequence,
         room: d.room
-          ? { id: d.room.id, name: d.room.name, kind: d.room.kind }
+          ? { id: d.room.id, name: d.room.name, purposes: d.room.purposes }
           : null,
       })),
       assignments: assignments.map((a) => ({

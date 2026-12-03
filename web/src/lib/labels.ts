@@ -3,7 +3,7 @@ import type { CourseKind, WeekdayRule } from "./api/course-types";
 import type { DeviceCategory } from "./api/device-types";
 import type { DeviceMobility, DeviceStatus } from "./api/devices";
 import type { AvailabilityKind, AvailabilityStatus, EmploymentType, InstructorStatus } from "./api/instructors";
-import type { RoomKind } from "./api/locations";
+import type { RoomPurpose } from "./api/locations";
 import type { Language } from "./format";
 
 export { LANGUAGE_LABELS, ROLE_LABELS, TRACK_LABELS } from "./format";
@@ -19,11 +19,13 @@ export const LANGUAGE_SHORT_LABELS: Record<Language, string> = {
   it: "IT",
 };
 
-export const ROOM_KIND_LABELS: Record<RoomKind, string> = {
-  theory: "Theorieraum",
-  practice_hall: "Praxishalle",
-  outdoor: "Aussenfläche",
+export const ROOM_PURPOSE_LABELS: Record<RoomPurpose, string> = {
+  theory: "Theorie",
+  practice: "Praxis",
 };
+
+/** Purposes in display order. */
+export const ROOM_PURPOSES: RoomPurpose[] = ["theory", "practice"];
 
 export const DEVICE_CATEGORY_LABELS: Record<DeviceCategory, string> = {
   forklift: "Stapler",

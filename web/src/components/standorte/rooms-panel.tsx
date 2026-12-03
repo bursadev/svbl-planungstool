@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/lib/api";
 import { deleteRoom, type Room } from "@/lib/api/locations";
-import { ROOM_KIND_LABELS } from "@/lib/labels";
+import { ROOM_PURPOSE_LABELS } from "@/lib/labels";
 import { RoomDialog } from "./room-dialog";
 
 const COLUMNS = 5;
@@ -66,7 +66,7 @@ export function RoomsPanel({ locationId, rooms }: { locationId: string; rooms: R
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <DataTableHead>Raum</DataTableHead>
-            <DataTableHead>Art</DataTableHead>
+            <DataTableHead>Geeignet für</DataTableHead>
             <DataTableHead className="text-right">Plätze</DataTableHead>
             <DataTableHead>Status</DataTableHead>
             <DataTableHead className="w-0">
@@ -81,7 +81,7 @@ export function RoomsPanel({ locationId, rooms }: { locationId: string; rooms: R
             rooms.map((room) => (
               <TableRow key={room.id}>
                 <DataTableCell className="font-medium">{room.name}</DataTableCell>
-                <DataTableCell>{ROOM_KIND_LABELS[room.kind]}</DataTableCell>
+                <DataTableCell>{room.purposes.map((purpose) => ROOM_PURPOSE_LABELS[purpose]).join(", ")}</DataTableCell>
                 <DataTableCell className="text-right font-mono tabular-nums">
                   {room.capacity ?? <span className="text-muted-foreground">–</span>}
                 </DataTableCell>

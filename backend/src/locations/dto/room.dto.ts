@@ -1,5 +1,8 @@
 import { PartialType } from '@nestjs/mapped-types';
 import {
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -8,15 +11,18 @@ import {
   IsString,
   Min,
 } from 'class-validator';
-import { RoomKind } from '../../database/enums.js';
+import { RoomPurpose } from '../../database/enums.js';
 
 export class CreateRoomDto {
   @IsString()
   @IsNotEmpty()
   name: string;
 
-  @IsEnum(RoomKind)
-  kind: RoomKind;
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @IsEnum(RoomPurpose, { each: true })
+  purposes: RoomPurpose[];
 
   @IsOptional()
   @IsInt()

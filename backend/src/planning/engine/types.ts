@@ -11,7 +11,7 @@ import type {
   EmploymentType,
   InstructorStatus,
   Language,
-  RoomKind,
+  RoomPurpose,
   Track,
   WeekdayRule,
 } from '../../database/enums.js';
@@ -38,7 +38,7 @@ export interface SnapshotRoom {
   id: string;
   locationId: string;
   name: string;
-  kind: RoomKind;
+  purposes: RoomPurpose[];
   capacity: number | null;
   active: boolean;
 }

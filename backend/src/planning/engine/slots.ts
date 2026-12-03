@@ -1,4 +1,4 @@
-import { Language, RoomKind } from '../../database/enums.js';
+import { Language, RoomPurpose } from '../../database/enums.js';
 import { dayPatterns, mondaysBetween } from './calendar.js';
 import { rankCandidates, type EngineContext } from './check.js';
 import { deviceCheck } from './devices.js';
@@ -119,7 +119,7 @@ export function scoreSlot(
 
 /**
  * Every slot of the course inside its window: a day pattern of the week
- * that keeps the school days free, a free room of the right kind with
+ * that keeps the school days free, a free room fit for theory or practice with
  * enough capacity and device stock on every day. Weeks
  * without a slot come back with the most frequent rejection reason.
  */
@@ -144,14 +144,14 @@ export function feasibleSlots(
   }
   const durationDays = opts.durationDays ?? type.durationDays;
   const needsPractice = type.requiredDevices.length > 0;
-  const roomKind = needsPractice ? RoomKind.PracticeHall : RoomKind.Theory;
-  const roomKindLabel = needsPractice ? 'Praxishalle' : 'Theorieraum';
+  const purpose = needsPractice ? RoomPurpose.Practice : RoomPurpose.Theory;
+  const purposeLabel = needsPractice ? 'Praxis' : 'Theorie';
   const rooms = [...snapshot.rooms.values()]
     .filter(
       (r) =>
         r.locationId === req.locationId &&
         r.active &&
-        r.kind === roomKind &&
+        r.purposes.includes(purpose) &&
         (r.capacity === null || r.capacity >= req.seats),
     )
     .sort(roomOrder);
@@ -160,7 +160,7 @@ export function feasibleSlots(
       slots: [],
       rejected: weeks.map((weekMonday) => ({
         weekMonday,
-        reason: `kein passender Raum am Standort (${roomKindLabel} für ${req.seats} Plätze)`,
+        reason: `kein passender Raum am Standort (${purposeLabel}, ${req.seats} Plätze)`,
       })),
     };
   }
@@ -197,7 +197,7 @@ export function feasibleSlots(
         dates.every((d) => ledger.roomBusyOn(r.id, d) === null),
       );
       if (!room) {
-        weekReasons.push(`kein freier ${roomKindLabel}`);
+        weekReasons.push(`kein freier Raum für ${purposeLabel}`);
         continue;
       }
       if (!opts.ignoreDevices && needsPractice) {

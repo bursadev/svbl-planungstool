@@ -79,7 +79,7 @@ export type CourseDetail = CourseRow & {
     startsAt: string;
     endsAt: string;
     sequence: number;
-    room: { id: string; name: string; kind: string } | null;
+    room: { id: string; name: string; purposes: string[] } | null;
   }[];
   assignments: CourseAssignment[];
   notes: string | null;
@@ -159,10 +159,12 @@ export function listCandidates(
   );
 }
 
-export function checkInstructor(id: string, instructorId: string, fetcher: ApiFetcher = apiFetch): Promise<CheckResult> {
-  return fetcher<CheckResult>(
-    `${COURSES_PATH}/${encodeURIComponent(id)}/check/${encodeURIComponent(instructorId)}`,
-  );
+export function checkInstructor(
+  id: string,
+  instructorId: string,
+  fetcher: ApiFetcher = apiFetch,
+): Promise<CheckResult> {
+  return fetcher<CheckResult>(`${COURSES_PATH}/${encodeURIComponent(id)}/check/${encodeURIComponent(instructorId)}`);
 }
 
 /**

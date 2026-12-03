@@ -7,7 +7,7 @@ import {
   EmploymentType,
   InstructorStatus,
   Language,
-  RoomKind,
+  RoomPurpose,
   Track,
   WeekdayRule,
 } from '../database/enums.js';
@@ -28,10 +28,9 @@ export const TRACK_LABELS: Record<Track, string> = {
   [Track.Eba]: 'EBA',
 };
 
-export const ROOM_KIND_LABELS: Record<RoomKind, string> = {
-  [RoomKind.Theory]: 'Theorieraum',
-  [RoomKind.PracticeHall]: 'Praxishalle',
-  [RoomKind.Outdoor]: 'Aussenfläche',
+export const ROOM_PURPOSE_LABELS: Record<RoomPurpose, string> = {
+  [RoomPurpose.Theory]: 'Theorie',
+  [RoomPurpose.Practice]: 'Praxis',
 };
 
 export const DEVICE_CATEGORY_LABELS: Record<DeviceCategory, string> = {

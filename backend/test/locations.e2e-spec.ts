@@ -102,11 +102,11 @@ describe('Locations (e2e)', () => {
     const room = await api()
       .post(`/locations/${id}/rooms`)
       .set(asPlanner)
-      .send({ name: 'Halle A', kind: 'practice_hall', capacity: 8 })
+      .send({ name: 'Halle A', purposes: ['theory', 'practice'], capacity: 8 })
       .expect(201);
     expect(room.body).toMatchObject({
       name: 'Halle A',
-      kind: 'practice_hall',
+      purposes: ['theory', 'practice'],
       capacity: 8,
       locationId: id,
     });
@@ -114,9 +114,18 @@ describe('Locations (e2e)', () => {
     const duplicate = await api()
       .post(`/locations/${id}/rooms`)
       .set(asPlanner)
-      .send({ name: 'Halle A', kind: 'theory' })
+      .send({ name: 'Halle A', purposes: ['theory'] })
       .expect(409);
     expect(duplicate.body.message).toBe('Name ist bereits vergeben.');
+
+    const noPurpose = await api()
+      .post(`/locations/${id}/rooms`)
+      .set(asPlanner)
+      .send({ name: 'Halle B', purposes: [] })
+      .expect(400);
+    expect(noPurpose.body.errors).toEqual([
+      { field: 'purposes', message: 'Mindestens ein Eintrag.' },
+    ]);
 
     const detail = await api()
       .get(`/locations/${id}`)

@@ -7,10 +7,10 @@ import {
   type Relation,
 } from 'typeorm';
 import { BaseEntity } from '../database/base.entity.js';
-import { ROOM_KIND_ENUM, RoomKind } from '../database/enums.js';
+import { ROOM_PURPOSE_ENUM, RoomPurpose } from '../database/enums.js';
 import { Location } from './location.entity.js';
 
-/** Raum: a theory room, practice hall or outdoor area at a location. */
+/** Raum at a location, suitable for theory, practice or both. */
 @Entity()
 @Unique(['locationId', 'name'])
 export class Room extends BaseEntity {
@@ -26,8 +26,14 @@ export class Room extends BaseEntity {
   @Column('text')
   name: string;
 
-  @Column({ type: 'enum', enum: RoomKind, enumName: ROOM_KIND_ENUM })
-  kind: RoomKind;
+  /** «Geeignet für»: Theorie, Praxis or both; at least one. */
+  @Column({
+    type: 'enum',
+    enum: RoomPurpose,
+    enumName: ROOM_PURPOSE_ENUM,
+    array: true,
+  })
+  purposes: RoomPurpose[];
 
   @Column({ type: 'smallint', nullable: true })
   capacity: number | null;

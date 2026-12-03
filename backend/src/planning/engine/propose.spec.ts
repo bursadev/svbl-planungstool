@@ -49,7 +49,7 @@ describe('proposeCourses', () => {
         6,
         0,
         null,
-        'kein passender Raum am Standort (Praxishalle für 6 Plätze)',
+        'kein passender Raum am Standort (Praxis, 6 Plätze)',
       ],
       ['UK-2', 'RUP', 11, 4, 'H1', null],
       ['UK-2', 'RUP', 11, 4, 'H1', null],
@@ -77,7 +77,7 @@ describe('proposeCourses', () => {
     expect(uk1.map((c) => c.memberIds.length)).toEqual([10, 9]);
     expect(unassigned.map((u) => u.reason)).toEqual([
       ...Array(6).fill(
-        'Kurs nicht planbar: kein passender Raum am Standort (Praxishalle für 6 Plätze)',
+        'Kurs nicht planbar: kein passender Raum am Standort (Praxis, 6 Plätze)',
       ),
       ...Array(10).fill(
         'Kurs nicht planbar: Schultag Di, Do lässt keinen Block von 4 Tagen zu',

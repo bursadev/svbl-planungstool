@@ -38,7 +38,7 @@ Tab «Räume» on the Standort. 167 rooms are used by course days (9,156 days, e
 | Proposal | Field | UI label | Filled | Used by |
 |---|---|---|---|---|
 | keep | `name` | Raum | 100% (unique per Standort) | Course days, Kurs detail |
-| keep | `kind` | Art | 100%: Theorieraum 191, Praxishalle 84, Aussenfläche 20 | Planning: a course with devices needs a Praxishalle, otherwise a Theorieraum. «Aussenfläche» is never picked |
+| changed | `kind` → `purposes` | Geeignet für | Theorie 176, Praxis 103 (migration `RoomPurposes`) | Was a single Art (Theorieraum, Praxishalle, Aussenfläche); now Theorie, Praxis or both. Planning: a course with devices needs Praxis, otherwise Theorie. Aussenfläche became Praxis (`docs/open-questions.md`, question 6) |
 | keep | `capacity` | Plätze | 119 of 295 (4–50) | Planning: room must hold the course's seats; empty = unlimited |
 | keep? | `active` | Status | all active | Planning skips inactive rooms; used rooms can't be deleted |
 
@@ -68,4 +68,4 @@ Tab «Reisezeiten» on `/standorte`: a matrix of travel minutes between Standort
 2. Art: dropped. Unused Kundenstandorte deleted, those with courses kept as plain Standorte.
 3. ÜK-Standort: kept (where ÜK courses can run; the Berufsschule's nearest ÜK-Standort, readiness and fixes use it).
 4. Parallele Kurse: dropped.
-5. Raum-Art «Aussenfläche» and Raum «Aktiv»: unchanged for now.
+5. Raum-Art: «Geeignet für» Theorie and/or Praxis instead of one Art; Aussenfläche dropped. Raum «Aktiv»: unchanged.

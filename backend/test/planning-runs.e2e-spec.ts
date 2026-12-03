@@ -53,7 +53,7 @@ describe('Planning runs (e2e)', () => {
       await ds.getRepository(Room).save({
         locationId: ids.location,
         name: 'E2ER Raum',
-        kind: 'theory',
+        purposes: ['theory'],
         capacity: 12,
       })
     ).id;

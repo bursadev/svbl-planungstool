@@ -48,7 +48,7 @@ describe('Planning snapshot (e2e)', () => {
       await ds.getRepository(Room).save({
         locationId: location.id,
         name: 'E2EP Raum',
-        kind: 'theory',
+        purposes: ['theory'],
         capacity: 12,
       })
     ).id;
@@ -217,7 +217,7 @@ describe('Planning snapshot (e2e)', () => {
     });
     expect(s.rooms.get(ids.room)).toMatchObject({
       locationId: ids.location,
-      kind: 'theory',
+      purposes: ['theory'],
       capacity: 12,
     });
     expect(s.courseTypes.get(ids.courseType)).toMatchObject({
