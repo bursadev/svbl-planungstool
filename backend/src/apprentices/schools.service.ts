@@ -576,24 +576,13 @@ function historyChanges(
   if (kind === 'import') {
     const created = Number(after.created ?? 0);
     const updated = Number(after.updated ?? 0);
-    const newClasses = Array.isArray(after.newClasses)
-      ? (after.newClasses as string[])
-      : [];
     return [
+      { label: 'Klasse', before: null, after: textOf(after.schoolClass) },
       { label: 'Datei', before: null, after: textOf(after.file) },
       { label: 'Jahrgang', before: null, after: textOf(after.cohort) },
       { label: 'Neu', before: null, after: String(created) },
       { label: 'Geändert', before: null, after: String(updated) },
-      ...(newClasses.length
-        ? [
-            {
-              label: 'Neue Klassen',
-              before: null,
-              after: newClasses.join(', '),
-            },
-          ]
-        : []),
-    ];
+    ].filter((c) => c.after !== null);
   }
   if (kind === 'days') {
     const days = (v: unknown) =>

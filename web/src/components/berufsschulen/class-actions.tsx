@@ -2,18 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDaysIcon, FileUpIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { CalendarDaysIcon, FileUpIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { deleteSchoolClass, type SchoolClassDetail } from "@/lib/api/vocational-schools";
+import { ApprenticeDialog } from "@/components/lernende/apprentice-dialog";
 import { ApprenticeImportDialog } from "./apprentice-import-dialog";
 import { SchoolClassDialog } from "./school-class-dialog";
 import { SchoolDaysDialog } from "./school-days-dialog";
 
 /**
- * «Schultage», «Bearbeiten», «Lernende importieren» and «Löschen» in the class header. Deleting is offered only for a class
+ * «Schultage», «Bearbeiten», «Lernende/n erfassen», «Lernende importieren» and «Löschen» in the class header. Deleting is offered only for a class
  * without learners; learners move to another class through their own edit dialog.
  */
 export function ClassActions({
@@ -26,6 +27,7 @@ export function ClassActions({
 }) {
   const router = useRouter();
   const [importing, setImporting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editingDays, setEditingDays] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -51,6 +53,10 @@ export function ClassActions({
         <PencilIcon data-icon="inline-start" />
         Bearbeiten
       </Button>
+      <Button variant="outline" onClick={() => setAdding(true)}>
+        <PlusIcon data-icon="inline-start" />
+        Lernende/n erfassen
+      </Button>
       <Button onClick={() => setImporting(true)}>
         <FileUpIcon data-icon="inline-start" />
         Lernende importieren
@@ -64,10 +70,22 @@ export function ClassActions({
       <ApprenticeImportDialog
         open={importing}
         onOpenChange={setImporting}
-        schoolId={schoolClass.school.id}
         cohorts={cohorts}
         defaultCohortId={schoolClass.cohort?.id}
         schoolClass={{ id: schoolClass.id, code: schoolClass.code }}
+      />
+      <ApprenticeDialog
+        open={adding}
+        onOpenChange={setAdding}
+        schools={[]}
+        cohorts={cohorts}
+        defaultCohortId={schoolClass.cohort?.id}
+        fixedClass={{
+          schoolId: schoolClass.school.id,
+          schoolName: schoolClass.school.name,
+          classId: schoolClass.id,
+          code: schoolClass.code,
+        }}
       />
       <SchoolDaysDialog open={editingDays} onOpenChange={setEditingDays} schoolClass={schoolClass} />
       <SchoolClassDialog

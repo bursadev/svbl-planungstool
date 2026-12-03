@@ -1,11 +1,14 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { isEmail } from 'class-validator';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import { CellError, normalizeKey } from '../common/tabular.js';
 import { Cohort } from '../curriculum/cohort.entity.js';
 import { AuditEntry } from '../system/audit-entry.entity.js';
-import { snapshot } from '../system/audit.service.js';
 import { Apprentice } from './apprentice.entity.js';
 import {
   parseAhv,
@@ -28,13 +31,12 @@ export interface ApprenticeImportRow {
   action: 'create' | 'update' | 'unchanged';
   /** «Muster, Anna». */
   label: string;
-  classCode: string;
   match: ApprenticeMatch | null;
   /** Of an update: «Klasse: LOF25a → LOF26a». */
   changes: string[];
 }
 
-/** What `POST /vocational-schools/:id/apprentices/import` answers, for the check and the real run. */
+/** What `POST /school-classes/:id/apprentices/import` answers, for the check and the real run. */
 export interface ApprenticeImportReport {
   dryRun: boolean;
   /** True when the rows were written (no errors and not a dry run). */
@@ -43,8 +45,6 @@ export interface ApprenticeImportReport {
   created: number;
   updated: number;
   unchanged: number;
-  /** Codes of classes the file names that the school does not have yet; created by the import. */
-  newClasses: string[];
   errors: { line: number; column: string | null; message: string }[];
   moreErrors: number;
   rows: ApprenticeImportRow[];
@@ -62,15 +62,12 @@ interface ParsedRow {
   birthDate: string | null;
   ahvNumber: string | null;
   email: string | null;
-  classCode: string;
 }
 
 interface PlannedRow {
   row: ParsedRow;
   existing: Apprentice | null;
   match: ApprenticeMatch | null;
-  /** The class code as the school has it (existing class) or as the file writes it (new class). */
-  classKey: string;
 }
 
 /** Name key: lower case, single spaces, accents kept (they tell people apart). */
@@ -85,40 +82,33 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
 }
 
 /**
- * Imports the Lernende of one Berufsschule from the Excel file SVBL hands out
- * (`apprentice-sheet.ts`): one class or one whole year per file, all of one
- * Jahrgang (picked when importing). A row updates the Lernende/r it matches,
- * by AHV number, else e-mail, else name and birth date; learners imported
- * before birth dates existed are also found by name within the school. Every
- * other row creates a Lernende/r. Unknown class codes create the class.
- * Lernende missing from the file are left as they are. Like the CSV import,
- * a file with a single error writes nothing.
+ * Imports the Lernende of one class from the Excel file SVBL hands out
+ * (`apprentice-sheet.ts`): one file per class, all of one Jahrgang (picked
+ * when importing). A row updates the Lernende/r it matches, by AHV number,
+ * else e-mail, else name and birth date; learners imported before birth
+ * dates existed are also found by name within the school. Every other row
+ * creates a Lernende/r in the class. A matched Lernende/r moves into the
+ * class (and its school). Lernende missing from the file are left as they
+ * are. Like the CSV import, a file with a single error writes nothing.
  */
 @Injectable()
 export class ApprenticeImportService {
   constructor(private readonly ds: DataSource) {}
 
   async run(
-    schoolId: string,
+    classId: string,
     dto: ImportApprenticesDto,
     options: { dryRun: boolean; actor: AuthUser },
   ): Promise<ApprenticeImportReport> {
     const manager = this.ds.manager;
-    const school = await manager.findOneBy(VocationalSchool, { id: schoolId });
-    if (!school) throw new BadRequestException('Unbekannte Berufsschule.');
+    const cls = await manager.findOne(SchoolClass, {
+      where: { id: classId },
+      relations: { vocationalSchool: true },
+    });
+    if (!cls) throw new NotFoundException('Klasse nicht gefunden.');
+    const school = cls.vocationalSchool;
     const cohort = await manager.findOneBy(Cohort, { id: dto.cohortId });
     if (!cohort) throw new BadRequestException('Unbekannter Jahrgang.');
-    const classes = await manager.findBy(SchoolClass, {
-      vocationalSchoolId: schoolId,
-    });
-    const fixedClass = dto.schoolClassId
-      ? classes.find((c) => c.id === dto.schoolClassId)
-      : undefined;
-    if (dto.schoolClassId && !fixedClass) {
-      throw new BadRequestException(
-        'Die Klasse gehört nicht zu dieser Berufsschule.',
-      );
-    }
 
     const report: ApprenticeImportReport = {
       dryRun: options.dryRun,
@@ -127,7 +117,6 @@ export class ApprenticeImportService {
       created: 0,
       updated: 0,
       unchanged: 0,
-      newClasses: [],
       errors: [],
       moreErrors: 0,
       rows: [],
@@ -146,10 +135,6 @@ export class ApprenticeImportService {
       addError(1, null, err.message);
       return report;
     }
-    if (!fixedClass && !sheet.fields.has('classCode')) {
-      addError(sheet.headerLine, HEADER.classCode, 'Spalte fehlt.');
-      return report;
-    }
     if (!sheet.rows.length) {
       addError(
         sheet.headerLine + 1,
@@ -161,30 +146,19 @@ export class ApprenticeImportService {
     report.total = sheet.rows.length;
 
     const parsed = sheet.rows
-      .map((row) => this.parseRow(row, fixedClass, addError))
+      .map((row) => this.parseRow(row, cls, addError))
       .filter((row): row is ParsedRow => row !== null);
 
     const planned = await this.plan(manager, parsed, school, addError);
     if (report.errors.length || report.moreErrors) return report;
 
-    const classByKey = new Map(classes.map((c) => [normalizeKey(c.code), c]));
-    const newClasses = new Map<string, string>();
     for (const p of planned) {
-      if (!classByKey.has(p.classKey))
-        newClasses.set(p.classKey, p.row.classCode);
-    }
-    report.newClasses = [...newClasses.values()].sort();
-
-    for (const p of planned) {
-      const label = `${p.row.lastName}, ${p.row.firstName}`;
-      const classCode = classByKey.get(p.classKey)?.code ?? p.row.classCode;
       if (!p.existing) {
         report.created += 1;
         report.rows.push({
           line: p.row.line,
           action: 'create',
-          label,
-          classCode,
+          label: `${p.row.lastName}, ${p.row.firstName}`,
           match: null,
           changes: [],
         });
@@ -195,7 +169,7 @@ export class ApprenticeImportService {
         ...this.columns(p.row, p.existing),
         cohort,
         vocationalSchool: school,
-        schoolClass: { code: classCode },
+        schoolClass: cls,
       });
       const changes = CHANGE_LABELS.filter(
         ([key]) => before[key] !== after[key],
@@ -209,7 +183,6 @@ export class ApprenticeImportService {
         line: p.row.line,
         action,
         label: `${p.existing.lastName}, ${p.existing.firstName}`,
-        classCode,
         match: p.match,
         changes,
       });
@@ -219,7 +192,7 @@ export class ApprenticeImportService {
     await this.write(
       planned,
       report,
-      { school, cohort, classByKey, newClasses },
+      { school, cohort, cls },
       dto.fileName,
       options.actor,
     );
@@ -229,7 +202,7 @@ export class ApprenticeImportService {
 
   private parseRow(
     row: SheetRow,
-    fixedClass: SchoolClass | undefined,
+    cls: SchoolClass,
     addError: (line: number, column: string | null, message: string) => void,
   ): ParsedRow | null {
     const v = row.values;
@@ -261,22 +234,14 @@ export class ApprenticeImportService {
       if (!isEmail(raw)) throw new CellError('Ungültige E-Mail-Adresse.');
       return raw;
     });
-    let classCode = v.classCode ?? '';
-    if (fixedClass) {
-      if (
-        classCode &&
-        normalizeKey(classCode) !== normalizeKey(fixedClass.code)
-      ) {
-        addError(
-          row.line,
-          HEADER.classCode,
-          `Die Zeile gehört zur Klasse «${classCode}»; importiert wird nur Klasse «${fixedClass.code}».`,
-        );
-        ok = false;
-      }
-      classCode = fixedClass.code;
-    } else if (!classCode) {
-      addError(row.line, HEADER.classCode, 'Pflichtfeld.');
+    // The template has no class column; a school that adds one must name this class.
+    const classCode = v.classCode;
+    if (classCode && normalizeKey(classCode) !== normalizeKey(cls.code)) {
+      addError(
+        row.line,
+        HEADER.classCode,
+        `Die Zeile gehört zur Klasse «${classCode}»; importiert wird Klasse «${cls.code}».`,
+      );
       ok = false;
     }
     if (ok && !ahvNumber && !email && !birthDate) {
@@ -295,7 +260,6 @@ export class ApprenticeImportService {
       birthDate,
       ahvNumber,
       email,
-      classCode: classCode.replace(/\s+/g, ' '),
     };
   }
 
@@ -410,12 +374,7 @@ export class ApprenticeImportService {
         }
         matchedAt.set(existing.id, row.line);
       }
-      planned.push({
-        row,
-        existing,
-        match,
-        classKey: normalizeKey(row.classCode),
-      });
+      planned.push({ row, existing, match });
     }
     return planned;
   }
@@ -434,12 +393,7 @@ export class ApprenticeImportService {
   private async write(
     planned: PlannedRow[],
     report: ApprenticeImportReport,
-    ctx: {
-      school: VocationalSchool;
-      cohort: Cohort;
-      classByKey: Map<string, SchoolClass>;
-      newClasses: Map<string, string>;
-    },
+    ctx: { school: VocationalSchool; cohort: Cohort; cls: SchoolClass },
     fileName: string,
     actor: AuthUser,
   ): Promise<void> {
@@ -447,27 +401,12 @@ export class ApprenticeImportService {
     const file = fileName.trim() || 'Datei';
     await this.ds.transaction(async (em) => {
       const audits: Partial<AuditEntry>[] = [];
-      for (const [key, code] of ctx.newClasses) {
-        const cls = await em.save(
-          em.create(SchoolClass, { vocationalSchoolId: ctx.school.id, code }),
-        );
-        ctx.classByKey.set(key, cls);
-        audits.push({
-          actorUserId,
-          entityType: 'school_class',
-          entityId: cls.id,
-          action: 'create',
-          after: snapshot(cls),
-          summary: `hat Klasse «${code}» an ${ctx.school.name} per Import aus «${file}» angelegt`,
-        });
-      }
-
       const changed = new Set(
         report.rows.filter((r) => r.action !== 'unchanged').map((r) => r.line),
       );
       for (const p of planned) {
         if (!changed.has(p.row.line)) continue;
-        const cls = ctx.classByKey.get(p.classKey)!;
+        const cls = ctx.cls;
         const values = {
           ...this.columns(p.row, p.existing),
           cohortId: ctx.cohort.id,
@@ -517,9 +456,9 @@ export class ApprenticeImportService {
           created: report.created,
           updated: report.updated,
           unchanged: report.unchanged,
-          newClasses: report.newClasses,
+          schoolClass: ctx.cls.code,
         },
-        summary: `hat Lernende aus «${file}» importiert (${ctx.cohort.label}): ${report.created} neu, ${report.updated} geändert, ${report.unchanged} unverändert`,
+        summary: `hat Lernende der Klasse «${ctx.cls.code}» aus «${file}» importiert (${ctx.cohort.label}): ${report.created} neu, ${report.updated} geändert, ${report.unchanged} unverändert`,
       });
       for (let i = 0; i < audits.length; i += 500) {
         await em.insert(AuditEntry, audits.slice(i, i + 500) as never);

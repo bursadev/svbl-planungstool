@@ -11,7 +11,6 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { listLocations } from "@/lib/api/locations";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
-import { listCohorts } from "@/lib/api/curriculum";
 import { getMe } from "@/lib/api/me";
 import { getSchoolHistory, getVocationalSchool, type SchoolClass } from "@/lib/api/vocational-schools";
 import { LANGUAGE_LABELS } from "@/lib/format";
@@ -85,11 +84,9 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
     getMe(serverApiFetch),
   ]);
   if (!school) notFound();
-  // Import, cleanup and the history are for the roles that may write.
+  // Creating classes and the history are for the roles that may write.
   const canEdit = me.role === "planner" || me.role === "admin";
-  const [cohorts, history] = canEdit
-    ? await Promise.all([listCohorts(serverApiFetch), getSchoolHistory(id, serverApiFetch)])
-    : [[], []];
+  const history = canEdit ? await getSchoolHistory(id, serverApiFetch) : [];
   // The ÜK-Standort picker only needs id, name and the ÜK flag.
   const locationOptions = locations.map(({ id: locationId, name, hostsUk }) => ({ id: locationId, name, hostsUk }));
 
@@ -119,7 +116,6 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
           total={school.classes.length}
           startYearOptions={startYearOptions}
           canEdit={canEdit}
-          cohorts={cohorts.map((c) => ({ id: c.id, label: c.label }))}
         />
       ),
     },

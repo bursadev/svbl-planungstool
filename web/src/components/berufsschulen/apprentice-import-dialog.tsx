@@ -29,13 +29,12 @@ const MATCH_LABELS: Record<ApprenticeMatch, string> = {
 type ApprenticeImportDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  schoolId: string;
   /** Jahrgänge to pick from, newest first. */
   cohorts: { id: string; label: string }[];
   /** Preselected Jahrgang: the class's, or none. */
   defaultCohortId?: string;
-  /** On a class page: every row goes into this class, and the template has it prefilled. */
-  schoolClass?: { id: string; code: string };
+  /** Every row goes into this class; the template is named after it. */
+  schoolClass: { id: string; code: string };
 };
 
 /** The file's bytes as base64, for the JSON body. */
@@ -49,15 +48,14 @@ async function toBase64(file: File): Promise<string> {
 }
 
 /**
- * «Lernende importieren»: the Excel file a Berufsschule filled in from the SVBL template, for one
- * class or a whole year, all of one Jahrgang. Choosing the file runs the check and lists what would
- * happen (new, changed with what, which classes get created) or every error by Excel row; only a
- * file without errors can be imported.
+ * «Lernende importieren» on a class page: the Excel file a Berufsschule filled in from the SVBL
+ * template for this class, all of one Jahrgang. Choosing the file runs the check and lists what
+ * would happen (new, changed with what) or every error by Excel row; only a file without errors can
+ * be imported.
  */
 export function ApprenticeImportDialog({
   open,
   onOpenChange,
-  schoolId,
   cohorts,
   defaultCohortId,
   schoolClass,
@@ -82,11 +80,7 @@ export function ApprenticeImportDialog({
     setReport(null);
     try {
       setReport(
-        await importApprentices(
-          schoolId,
-          { file: next.data, fileName: next.name, cohortId: nextCohortId, schoolClassId: schoolClass?.id },
-          true,
-        ),
+        await importApprentices(schoolClass.id, { file: next.data, fileName: next.name, cohortId: nextCohortId }, true),
       );
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : "Die Datei konnte nicht geprüft werden.");
@@ -99,11 +93,7 @@ export function ApprenticeImportDialog({
     if (!file || !cohortId) return;
     setBusy(true);
     try {
-      const result = await importApprentices(
-        schoolId,
-        { file: file.data, fileName: file.name, cohortId, schoolClassId: schoolClass?.id },
-        false,
-      );
+      const result = await importApprentices(schoolClass.id, { file: file.data, fileName: file.name, cohortId }, false);
       if (!result.written) {
         setReport(result);
         return;
@@ -120,9 +110,8 @@ export function ApprenticeImportDialog({
   }
 
   async function downloadTemplate() {
-    const query = schoolClass ? `?klasse=${encodeURIComponent(schoolClass.code)}` : "";
     try {
-      await downloadCsv(`/apprentices/import-template.xlsx${query}`);
+      await downloadCsv(`/apprentices/import-template.xlsx?klasse=${encodeURIComponent(schoolClass.code)}`);
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : "Download fehlgeschlagen.");
     }
@@ -143,14 +132,11 @@ export function ApprenticeImportDialog({
     >
       <DialogContent className="sm:max-w-[680px]">
         <DialogHeader>
-          <DialogTitle>
-            {schoolClass ? `Lernende der Klasse ${schoolClass.code} importieren` : "Lernende importieren"}
-          </DialogTitle>
+          <DialogTitle>Lernende der Klasse {schoolClass.code} importieren</DialogTitle>
           <DialogDescription>
             Excel-Datei der Berufsschule nach der SVBL-Vorlage (auch CSV). Bekannte Lernende werden über AHV-Nummer,
             E-Mail oder Name und Geburtsdatum erkannt und aktualisiert, alle anderen neu angelegt. Leere Zellen ändern
             nichts; Lernende, die in der Datei fehlen, bleiben unverändert.
-            {schoolClass ? null : " Unbekannte Klassen werden angelegt."}
           </DialogDescription>
         </DialogHeader>
 
@@ -247,11 +233,6 @@ export function ApprenticeImportDialog({
               </div>
             ) : changes > 0 ? (
               <>
-                {report.newClasses.length ? (
-                  <p className="text-[13px]">
-                    Neue Klassen: <span className="font-mono">{report.newClasses.join(", ")}</span>
-                  </p>
-                ) : null}
                 <div className="max-h-64 overflow-y-auto rounded-lg text-[13px] ring-1 ring-foreground/10">
                   <ul className="divide-y">
                     {listed.map((row) => (
@@ -259,8 +240,7 @@ export function ApprenticeImportDialog({
                         <div className="flex justify-between gap-3">
                           <span className="truncate font-medium">{row.label}</span>
                           <span className="shrink-0 text-muted-foreground">
-                            {row.action === "create" ? "neu" : "geändert"} ·{" "}
-                            <span className="font-mono">{row.classCode}</span>
+                            {row.action === "create" ? "neu" : "geändert"}
                           </span>
                         </div>
                         {row.action === "update" ? (

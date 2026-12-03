@@ -16,14 +16,7 @@ const AHV_A = '756.1234.5678.97';
 const AHV_B = '756.9217.0769.85';
 
 type Row = (string | Date | null)[];
-const HEADER = [
-  'Nachname',
-  'Vorname',
-  'Geburtsdatum',
-  'AHV-Nummer',
-  'E-Mail',
-  'Klasse',
-];
+const HEADER = ['Nachname', 'Vorname', 'Geburtsdatum', 'AHV-Nummer', 'E-Mail'];
 
 async function xlsx(rows: Row[], header = HEADER): Promise<string> {
   const workbook = new ExcelJS.Workbook();
@@ -37,6 +30,8 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
   let app: INestApplication<App>;
   let ds: DataSource;
   let schoolId: string;
+  let classA: SchoolClass;
+  let classB: SchoolClass;
   let cohortId: string;
   let otherCohortId: string;
   const api = () => request(app.getHttpServer());
@@ -58,6 +53,12 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
         nearestLocationId: location.id,
       })
     ).id;
+    classA = await ds
+      .getRepository(SchoolClass)
+      .save({ vocationalSchoolId: schoolId, code: 'E2EM 1a' });
+    classB = await ds
+      .getRepository(SchoolClass)
+      .save({ vocationalSchoolId: schoolId, code: 'E2EM 2a' });
     cohortId = (
       await ds
         .getRepository(Cohort)
@@ -86,18 +87,17 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
   }
 
   const importFile = (
+    cls: SchoolClass,
     file: string,
     dryRun: boolean,
-    extra: Record<string, string> = {},
+    cohort = cohortId,
   ) =>
     api()
-      .post(
-        `/vocational-schools/${schoolId}/apprentices/import?dryRun=${dryRun}`,
-      )
+      .post(`/school-classes/${cls.id}/apprentices/import?dryRun=${dryRun}`)
       .set(asPlanner)
-      .send({ file, fileName: 'klasse.xlsx', cohortId, ...extra });
+      .send({ file, fileName: 'klasse.xlsx', cohortId: cohort });
 
-  it('serves the Excel template with the class prefilled', async () => {
+  it('serves the Excel template for a class, without a class column', async () => {
     const res = await api()
       .get('/apprentices/import-template.xlsx?klasse=LOF26a')
       .set(asPlanner)
@@ -115,58 +115,53 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
     await workbook.xlsx.load(res.body as ArrayBuffer);
     const sheet = workbook.getWorksheet('Lernende')!;
     expect(sheet.getRow(1).values).toEqual([undefined, ...HEADER]);
-    expect(sheet.getCell('F2').value).toBe('LOF26a');
-    expect(workbook.getWorksheet('Anleitung')).toBeDefined();
+    expect(workbook.getWorksheet('Anleitung')!.getCell('A1').value).toBe(
+      'Lernende der Klasse LOF26a für SVBL',
+    );
   });
 
   it('creates, then recognises Lernende by AHV number, e-mail and name with birth date', async () => {
     const first = await xlsx([
-      ['E2EM Ahv', 'Anna', null, '7561234567897', null, 'E2EM 1a'],
-      ['E2EM Mail', 'Ben', null, null, 'ben@e2em.test', 'E2EM 1a'],
-      [
-        'E2EM Geburt',
-        'Cleo',
-        new Date(Date.UTC(2009, 4, 17)),
-        null,
-        null,
-        'E2EM 1b',
-      ],
+      ['E2EM Ahv', 'Anna', null, '7561234567897', null],
+      ['E2EM Mail', 'Ben', null, null, 'ben@e2em.test'],
+      ['E2EM Geburt', 'Cleo', new Date(Date.UTC(2009, 4, 17)), null, null],
     ]);
     await api()
-      .post(`/vocational-schools/${schoolId}/apprentices/import`)
+      .post(`/school-classes/${classA.id}/apprentices/import`)
       .set(asInstructor)
       .send({ file: first, fileName: 'a.xlsx', cohortId })
       .expect(403);
 
-    const check = await importFile(first, true).expect(200);
+    const check = await importFile(classA, first, true).expect(200);
     expect(check.body).toMatchObject({
       written: false,
       total: 3,
       created: 3,
-      newClasses: ['E2EM 1a', 'E2EM 1b'],
       errors: [],
     });
     expect(
       await ds.getRepository(Apprentice).countBy({ lastName: 'E2EM Ahv' }),
     ).toBe(0);
 
-    const run = await importFile(first, false).expect(200);
+    const run = await importFile(classA, first, false).expect(200);
     expect(run.body).toMatchObject({ written: true, created: 3 });
-    const anna = await ds.getRepository(Apprentice).findOneOrFail({
-      where: { lastName: 'E2EM Ahv' },
-      relations: { schoolClass: true },
-    });
-    // Digits without dots come back formatted.
+    const anna = await ds
+      .getRepository(Apprentice)
+      .findOneByOrFail({ lastName: 'E2EM Ahv' });
+    // Digits without dots come back formatted; school and class come from the class.
     expect(anna).toMatchObject({
       ahvNumber: AHV_A,
       cohortId,
       vocationalSchoolId: schoolId,
+      schoolClassId: classA.id,
     });
-    expect(anna.schoolClass?.code).toBe('E2EM 1a');
-    const cleo = await ds
-      .getRepository(Apprentice)
-      .findOneByOrFail({ lastName: 'E2EM Geburt' });
-    expect(cleo.birthDate).toBe('2009-05-17');
+    expect(
+      (
+        await ds
+          .getRepository(Apprentice)
+          .findOneByOrFail({ lastName: 'E2EM Geburt' })
+      ).birthDate,
+    ).toBe('2009-05-17');
 
     // The import is the first entry of each history and appears in the school's.
     const history = await api()
@@ -181,14 +176,11 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
       .expect(200);
     expect(schoolHistory.body[0]).toMatchObject({
       kind: 'import',
-      summary: expect.stringContaining('3 neu'),
+      summary: expect.stringContaining('Klasse «E2EM 1a»'),
     });
-    expect(
-      schoolHistory.body.filter((e: { kind: string }) => e.kind === 'class'),
-    ).toHaveLength(2);
 
     // Same file again: nothing to do.
-    const again = await importFile(first, false).expect(200);
+    const again = await importFile(classA, first, false).expect(200);
     expect(again.body).toMatchObject({
       written: false,
       created: 0,
@@ -196,31 +188,41 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
       unchanged: 3,
     });
 
-    // Next year's file: new class, new e-mail, and the Jahrgang of the dialog.
+    // Next year's file for another class, with a new e-mail and the Jahrgang of the dialog.
     const second = await xlsx([
-      ['E2EM Ahv', 'Anna', null, AHV_A, 'anna@e2em.test', 'E2EM 2a'],
-      ['E2EM Mail', 'Ben', null, null, 'BEN@e2em.test', 'E2EM 2a'],
-      ['E2EM Geburt', 'Cleo', '17.05.2009', AHV_B, null, 'E2EM 2a'],
+      ['E2EM Ahv', 'Anna', null, AHV_A, 'anna@e2em.test'],
+      ['E2EM Mail', 'Ben', null, null, 'BEN@e2em.test'],
+      ['E2EM Geburt', 'Cleo', '17.05.2009', AHV_B, null],
     ]);
-    const update = await importFile(second, false, {
-      cohortId: otherCohortId,
-    }).expect(200);
+    const update = await importFile(
+      classB,
+      second,
+      false,
+      otherCohortId,
+    ).expect(200);
     expect(update.body).toMatchObject({
       written: true,
       created: 0,
       updated: 3,
-      newClasses: ['E2EM 2a'],
     });
     expect(update.body.rows.map((r: { match: string }) => r.match)).toEqual([
       'ahv',
       'email',
       'birthDate',
     ]);
-    expect(update.body.rows[0].changes).toContain('E-Mail: – → anna@e2em.test');
+    expect(update.body.rows[0].changes).toEqual(
+      expect.arrayContaining([
+        'E-Mail: – → anna@e2em.test',
+        'Klasse: E2EM 1a → E2EM 2a',
+      ]),
+    );
     const ben = await ds
       .getRepository(Apprentice)
       .findOneByOrFail({ lastName: 'E2EM Mail' });
-    expect(ben.cohortId).toBe(otherCohortId);
+    expect(ben).toMatchObject({
+      cohortId: otherCohortId,
+      schoolClassId: classB.id,
+    });
     expect(
       (
         await ds
@@ -231,20 +233,15 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
   });
 
   it('finds Lernende imported without birth date by name within the school', async () => {
-    const cls = await ds
-      .getRepository(SchoolClass)
-      .save({ vocationalSchoolId: schoolId, code: 'E2EM alt' });
     const old = await ds.getRepository(Apprentice).save({
       firstName: 'Dora',
       lastName: 'E2EM Alt',
       cohortId,
       vocationalSchoolId: schoolId,
-      schoolClassId: cls.id,
+      schoolClassId: classA.id,
     });
-    const file = await xlsx([
-      ['E2EM Alt', 'Dora', '01.02.2010', null, null, 'E2EM alt'],
-    ]);
-    const res = await importFile(file, false).expect(200);
+    const file = await xlsx([['E2EM Alt', 'Dora', '01.02.2010', null, null]]);
+    const res = await importFile(classA, file, false).expect(200);
     expect(res.body).toMatchObject({ updated: 1, created: 0 });
     expect(res.body.rows[0]).toMatchObject({
       match: 'name',
@@ -257,15 +254,18 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
   });
 
   it('writes nothing while a row has an error', async () => {
-    const file = await xlsx([
-      ['E2EM Fehler', 'Eva', null, null, null, 'E2EM 1a'],
-      ['E2EM Fehler', 'Finn', null, '756.1234.5678.90', null, 'E2EM 1a'],
-      ['E2EM Fehler', 'Gil', '31.02.2010', null, null, 'E2EM 1a'],
-      ['E2EM Fehler', 'Hana', null, null, 'x@e2em.test', 'E2EM 1a'],
-      ['E2EM Fehler', 'Ivo', null, null, 'X@e2em.test', 'E2EM 1a'],
-      ['E2EM Fehler', 'Jan', null, null, 'jan@e2em.test', ''],
-    ]);
-    const res = await importFile(file, false).expect(200);
+    const file = await xlsx(
+      [
+        ['E2EM Fehler', 'Eva', null, null, null, ''],
+        ['E2EM Fehler', 'Finn', null, '756.1234.5678.90', null, ''],
+        ['E2EM Fehler', 'Gil', '31.02.2010', null, null, ''],
+        ['E2EM Fehler', 'Hana', null, null, 'x@e2em.test', 'E2EM 1a'],
+        ['E2EM Fehler', 'Ivo', null, null, 'X@e2em.test', ''],
+        ['E2EM Fehler', 'Jan', null, null, 'jan@e2em.test', 'E2EM 9z'],
+      ],
+      [...HEADER, 'Klasse'],
+    );
+    const res = await importFile(classA, file, false).expect(200);
     expect(res.body.written).toBe(false);
     expect(res.body.errors).toEqual([
       expect.objectContaining({ line: 2, column: null }),
@@ -275,11 +275,8 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
         message: expect.stringContaining('Prüfziffer'),
       }),
       expect.objectContaining({ line: 4, column: 'Geburtsdatum' }),
-      expect.objectContaining({
-        line: 7,
-        column: 'Klasse',
-        message: 'Pflichtfeld.',
-      }),
+      // A class column is allowed, but it has to name this class.
+      expect.objectContaining({ line: 7, column: 'Klasse' }),
       expect.objectContaining({
         line: 6,
         column: 'E-Mail',
@@ -289,58 +286,13 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
     expect(
       await ds.getRepository(Apprentice).countBy({ lastName: 'E2EM Fehler' }),
     ).toBe(0);
-
-    // Without a «Klasse» column the file only fits a class page.
-    const noClass = await xlsx(
-      [['E2EM Ohne', 'Kai', null, null, 'kai@e2em.test']],
-      HEADER.slice(0, 5),
-    );
-    const missing = await importFile(noClass, true).expect(200);
-    expect(missing.body.errors).toEqual([
-      { line: 1, column: 'Klasse', message: 'Spalte fehlt.' },
-    ]);
-  });
-
-  it('imports into one class from the class page', async () => {
-    const cls = await ds
-      .getRepository(SchoolClass)
-      .findOneByOrFail({ vocationalSchoolId: schoolId, code: 'E2EM 1a' });
-    const file = await xlsx(
-      [
-        ['E2EM Klasse', 'Lia', null, null, 'lia@e2em.test'],
-        ['E2EM Klasse', 'Max', null, null, 'max@e2em.test'],
-      ],
-      HEADER.slice(0, 5),
-    );
-    const res = await importFile(file, false, { schoolClassId: cls.id }).expect(
-      200,
-    );
-    expect(res.body).toMatchObject({
-      written: true,
-      created: 2,
-      newClasses: [],
-    });
-    expect(
-      await ds.getRepository(Apprentice).countBy({ schoolClassId: cls.id }),
-    ).toBe(2);
-
-    const wrong = await xlsx([
-      ['E2EM Klasse', 'Noa', null, null, 'noa@e2em.test', 'E2EM 9z'],
-    ]);
-    const rejected = await importFile(wrong, true, {
-      schoolClassId: cls.id,
-    }).expect(200);
-    expect(rejected.body.errors[0]).toMatchObject({
-      line: 2,
-      column: 'Klasse',
-    });
   });
 
   it('reads CSV files too', async () => {
     const csv = Buffer.from(
-      'Nachname;Vorname;E-Mail;Klasse\nE2EM Csv;Ola;ola@e2em.test;E2EM 1a\n',
+      'Nachname;Vorname;E-Mail\nE2EM Csv;Ola;ola@e2em.test\n',
     ).toString('base64');
-    const res = await importFile(csv, true).expect(200);
+    const res = await importFile(classA, csv, true).expect(200);
     expect(res.body).toMatchObject({ created: 1, errors: [] });
   });
 });

@@ -5,7 +5,7 @@ import { AHV_NUMBER } from './dto/apprentice.dto.js';
 
 /**
  * The file the Berufsschulen fill in for SVBL: one row per Lernende/r of a
- * class or of a whole year. Excel (.xlsx) is the format handed out; CSV is
+ * class. Excel (.xlsx) is the format handed out; CSV is
  * read too. Reading turns every cell into text, dates as `YYYY-MM-DD`.
  */
 
@@ -72,6 +72,12 @@ export const SHEET_COLUMNS: SheetColumn[] = [
   },
 ];
 
+/**
+ * The template's columns: one file per class, so no «Klasse» column. A file
+ * that has one anyway is checked against the class it is imported into.
+ */
+const TEMPLATE_COLUMNS = SHEET_COLUMNS.filter((c) => c.field !== 'classCode');
+
 /** One data row of the file; empty cells are absent. */
 export interface SheetRow {
   /** Row number as Excel shows it (the header is above). */
@@ -119,7 +125,7 @@ export async function readSheet(bytes: Buffer): Promise<Sheet> {
         if (field && value && values[field] === undefined)
           values[field] = value;
       });
-      // A row with only the class (the template prefills it) is an unused line.
+      // A row with only a class code is an unused line.
       if (Object.keys(values).some((field) => field !== 'classCode')) {
         rows.push({ line: index + offset + 2, values });
       }
@@ -219,7 +225,7 @@ export async function templateXlsx(classCode?: string): Promise<Buffer> {
   const sheet = workbook.addWorksheet('Lernende', {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
-  sheet.columns = SHEET_COLUMNS.map((c) => ({
+  sheet.columns = TEMPLATE_COLUMNS.map((c) => ({
     header: c.header,
     key: c.field,
     width: c.width,
@@ -234,18 +240,19 @@ export async function templateXlsx(classCode?: string): Promise<Buffer> {
   // Typed dates stay dates; the AHV number stays text so Excel keeps the dots.
   sheet.getColumn('birthDate').numFmt = 'dd.mm.yyyy';
   sheet.getColumn('ahvNumber').numFmt = '@';
-  for (let row = 2; row <= 61; row += 1) {
-    sheet.getCell(row, SHEET_COLUMNS.length).value = classCode ?? null;
-  }
 
   const help = workbook.addWorksheet('Anleitung');
   help.getColumn(1).width = 18;
   help.getColumn(2).width = 80;
-  help.addRow(['Lernende für SVBL']).font = { bold: true, size: 14 };
+  help.addRow([
+    classCode
+      ? `Lernende der Klasse ${classCode} für SVBL`
+      : 'Lernende für SVBL',
+  ]).font = { bold: true, size: 14 };
   help.addRow([]);
   help.addRow([
     'So geht es',
-    'Pro Lernende/r eine Zeile im Blatt «Lernende». Eine Datei kann eine Klasse oder einen ganzen Jahrgang enthalten. Die Kopfzeile bitte nicht ändern.',
+    'Eine Datei pro Klasse, pro Lernende/r eine Zeile im Blatt «Lernende». Die Kopfzeile bitte nicht ändern.',
   ]);
   help.addRow([
     'Erkennung',
@@ -253,7 +260,7 @@ export async function templateXlsx(classCode?: string): Promise<Buffer> {
   ]);
   help.addRow([]);
   help.addRow(['Spalte', 'Inhalt']).font = { bold: true };
-  for (const c of SHEET_COLUMNS) help.addRow([c.header, c.note]);
+  for (const c of TEMPLATE_COLUMNS) help.addRow([c.header, c.note]);
   help.getColumn(2).alignment = { wrapText: true, vertical: 'top' };
 
   return Buffer.from(await workbook.xlsx.writeBuffer());

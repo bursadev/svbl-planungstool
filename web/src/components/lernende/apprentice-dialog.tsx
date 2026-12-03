@@ -55,7 +55,17 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-function toFormValues(apprentice?: Apprentice): FormValues {
+/** On a class page: a new Lernende/r goes into this class and its school. */
+export type FixedClass = { schoolId: string; schoolName: string; classId: string; code: string };
+
+function toFormValues(apprentice?: Apprentice, fixedClass?: FixedClass): FormValues {
+  if (!apprentice && fixedClass) {
+    return {
+      ...toFormValues(),
+      vocationalSchoolId: fixedClass.schoolId,
+      schoolClassId: fixedClass.classId,
+    };
+  }
   return {
     firstName: apprentice?.firstName ?? "",
     lastName: apprentice?.lastName ?? "",
@@ -101,22 +111,40 @@ type ApprenticeDialogProps = {
   schools: SchoolOption[];
   /** The Jahrgänge to pick from; only used when creating. */
   cohorts?: CohortOption[];
+  /** Creating on a class page: school and class are set and not shown. */
+  fixedClass?: FixedClass;
+  /** Preselected Jahrgang when creating, e.g. the class's. */
+  defaultCohortId?: string;
 };
 
 /**
  * Create and edit share this dialog. Creating asks for name and Jahrgang as well and then opens
  * the new Lernende/r; editing corrects birth date, AHV number, e-mail, Berufsschule and Klasse.
  */
-export function ApprenticeDialog({ open, onOpenChange, apprentice, schools, cohorts = [] }: ApprenticeDialogProps) {
+export function ApprenticeDialog({
+  open,
+  onOpenChange,
+  apprentice,
+  schools,
+  cohorts = [],
+  fixedClass,
+  defaultCohortId,
+}: ApprenticeDialogProps) {
   const router = useRouter();
+  const initial = (): FormValues => {
+    const values = toFormValues(apprentice, fixedClass);
+    return apprentice || !defaultCohortId ? values : { ...values, cohortId: defaultCohortId };
+  };
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: toFormValues(apprentice),
+    defaultValues: initial(),
   });
 
   useEffect(() => {
-    if (open) form.reset(toFormValues(apprentice));
-  }, [open, apprentice, form]);
+    if (open) form.reset(initial());
+    // Only on opening: `initial` reads the props listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, apprentice, fixedClass, defaultCohortId, form]);
 
   const schoolId = useWatch({
     control: form.control,
@@ -130,7 +158,9 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools, coho
         const created = await createApprentice(toCreateDto(values));
         toast.success("Lernende/r erfasst");
         onOpenChange(false);
-        router.push(`/lernende/${created.id}`);
+        // On a class page the new row shows in the class's list.
+        if (fixedClass) router.refresh();
+        else router.push(`/lernende/${created.id}`);
         return;
       }
       const dto = toUpdateDto(values, toFormValues(apprentice));
@@ -151,7 +181,9 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools, coho
       description={
         apprentice
           ? `${apprentice.firstName} ${apprentice.lastName} · ${apprentice.cohort.label}`
-          : "Für Lernende, die nicht über den Export der Berufsschule kommen."
+          : fixedClass
+            ? `In die Klasse ${fixedClass.code} · ${fixedClass.schoolName}`
+            : "Für Lernende, die nicht über den Export der Berufsschule kommen."
       }
       submitLabel={apprentice ? "Speichern" : "Erfassen"}
       open={open}
@@ -264,57 +296,61 @@ export function ApprenticeDialog({ open, onOpenChange, apprentice, schools, coho
         )}
       />
 
-      <FormField
-        control={form.control}
-        name="vocationalSchoolId"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Berufsschule</FormLabel>
-            <FormControl>
-              <Combobox
-                value={field.value}
-                onChange={(next) => {
-                  field.onChange(next);
-                  // A class belongs to one school: a new school starts without one.
-                  if (next !== field.value) form.setValue("schoolClassId", "", { shouldDirty: true });
-                }}
-                options={schools.map((school) => ({
-                  value: school.id,
-                  label: school.name,
-                }))}
-                placeholder="Berufsschule wählen"
-                searchPlaceholder="Berufsschule suchen"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      {fixedClass && !apprentice ? null : (
+        <>
+          <FormField
+            control={form.control}
+            name="vocationalSchoolId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Berufsschule</FormLabel>
+                <FormControl>
+                  <Combobox
+                    value={field.value}
+                    onChange={(next) => {
+                      field.onChange(next);
+                      // A class belongs to one school: a new school starts without one.
+                      if (next !== field.value) form.setValue("schoolClassId", "", { shouldDirty: true });
+                    }}
+                    options={schools.map((school) => ({
+                      value: school.id,
+                      label: school.name,
+                    }))}
+                    placeholder="Berufsschule wählen"
+                    searchPlaceholder="Berufsschule suchen"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-      <FormField
-        control={form.control}
-        name="schoolClassId"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Klasse</FormLabel>
-            <FormControl>
-              <Combobox
-                value={field.value}
-                onChange={field.onChange}
-                options={classes.map((cls) => ({
-                  value: cls.id,
-                  label: cls.code,
-                }))}
-                placeholder="Klasse wählen"
-                searchPlaceholder="Klasse suchen"
-                emptyText="Diese Berufsschule hat keine passende Klasse."
-                clearLabel="Keine Klasse"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+          <FormField
+            control={form.control}
+            name="schoolClassId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Klasse</FormLabel>
+                <FormControl>
+                  <Combobox
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={classes.map((cls) => ({
+                      value: cls.id,
+                      label: cls.code,
+                    }))}
+                    placeholder="Klasse wählen"
+                    searchPlaceholder="Klasse suchen"
+                    emptyText="Diese Berufsschule hat keine passende Klasse."
+                    clearLabel="Keine Klasse"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </>
+      )}
     </FormDialog>
   );
 }

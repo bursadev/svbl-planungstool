@@ -108,9 +108,8 @@ export class UpdateApprenticeDto {
 }
 
 /**
- * `POST /vocational-schools/:id/apprentices/import`: the school's file
- * (.xlsx or .csv, base64) and the Jahrgang all its rows belong to. With
- * `schoolClassId` (import on a class page) every row goes into that class.
+ * `POST /school-classes/:id/apprentices/import`: the school's file for one
+ * class (.xlsx or .csv, base64) and the Jahrgang all its rows belong to.
  */
 export class ImportApprenticesDto {
   @IsBase64()
@@ -123,8 +122,4 @@ export class ImportApprenticesDto {
 
   @IsUUID()
   cohortId: string;
-
-  @IsOptional()
-  @IsUUID()
-  schoolClassId?: string;
 }

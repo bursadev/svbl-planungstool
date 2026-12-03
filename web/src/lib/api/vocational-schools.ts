@@ -200,7 +200,7 @@ export function getSchoolHistory(id: string, fetcher: ApiFetcher = apiFetch): Pr
 /** How an import row found the Lernende/r it updates. */
 export type ApprenticeMatch = "ahv" | "email" | "birthDate" | "name";
 
-/** What `POST /vocational-schools/:id/apprentices/import` answers, for the check and the real run. */
+/** What `POST /school-classes/:id/apprentices/import` answers, for the check and the real run. */
 export type ApprenticeImportReport = {
   dryRun: boolean;
   written: boolean;
@@ -208,8 +208,6 @@ export type ApprenticeImportReport = {
   created: number;
   updated: number;
   unchanged: number;
-  /** Classes the file names that the school does not have yet; the import creates them. */
-  newClasses: string[];
   /** Line = row number in Excel. */
   errors: { line: number; column: string | null; message: string }[];
   moreErrors: number;
@@ -217,7 +215,6 @@ export type ApprenticeImportReport = {
     line: number;
     action: "create" | "update" | "unchanged";
     label: string;
-    classCode: string;
     match: ApprenticeMatch | null;
     /** «Klasse: LOF25a → LOF26a». */
     changes: string[];
@@ -229,19 +226,17 @@ export type ImportApprentices = {
   file: string;
   fileName: string;
   cohortId: string;
-  /** Import on a class page: every row goes into this class. */
-  schoolClassId?: string;
 };
 
-/** Checks (`dryRun`) or imports a school's Excel or CSV file of Lernende. */
+/** Checks (`dryRun`) or imports a school's Excel or CSV file with the Lernende of one class. */
 export function importApprentices(
-  schoolId: string,
+  classId: string,
   body: ImportApprentices,
   dryRun: boolean,
   fetcher: ApiFetcher = apiFetch,
 ): Promise<ApprenticeImportReport> {
   return fetcher<ApprenticeImportReport>(
-    `${VOCATIONAL_SCHOOLS_PATH}/${encodeURIComponent(schoolId)}/apprentices/import?dryRun=${dryRun}`,
+    `/school-classes/${encodeURIComponent(classId)}/apprentices/import?dryRun=${dryRun}`,
     { method: "POST", body },
   );
 }

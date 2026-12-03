@@ -45,11 +45,18 @@ export function SchoolClassDialog({ open, onOpenChange, schoolId, schoolClass }:
 
   async function onSubmit(values: FormValues) {
     try {
-      if (schoolClass) await updateSchoolClass(schoolClass.id, values);
-      else await createSchoolClass(schoolId, values);
-      toast.success("Klasse gespeichert");
+      if (schoolClass) {
+        await updateSchoolClass(schoolClass.id, values);
+        toast.success("Klasse gespeichert");
+        onOpenChange(false);
+        router.refresh();
+        return;
+      }
+      // A new class opens at once: its Lernende are imported or entered there.
+      const created = await createSchoolClass(schoolId, values);
+      toast.success("Klasse angelegt");
       onOpenChange(false);
-      router.refresh();
+      router.push(`/berufsschulen/${schoolId}/klassen/${created.id}`);
     } catch (error) {
       // 409 «Code ist an dieser Schule bereits vergeben.» belongs under the code field.
       if (error instanceof ApiError && error.status === 409) {

@@ -39,10 +39,7 @@ import { SchoolsService } from './schools.service.js';
 
 @Controller('vocational-schools')
 export class VocationalSchoolsController {
-  constructor(
-    private readonly schools: SchoolsService,
-    private readonly apprenticeImport: ApprenticeImportService,
-  ) {}
+  constructor(private readonly schools: SchoolsService) {}
 
   @Get()
   async list(
@@ -90,25 +87,6 @@ export class VocationalSchoolsController {
     return this.schools.history(id);
   }
 
-  /**
-   * Imports the school's Excel file of Lernende (one class or one year);
-   * `?dryRun=false` writes, anything else only checks.
-   */
-  @Post(':id/apprentices/import')
-  @Roles(...WRITE_ROLES)
-  @HttpCode(200)
-  importApprentices(
-    @Param('id', uuidPipe) id: string,
-    @Body() dto: ImportApprenticesDto,
-    @Query('dryRun') dryRun: string | undefined,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.apprenticeImport.run(id, dto, {
-      dryRun: isDryRun(dryRun),
-      actor: user,
-    });
-  }
-
   @Get(':id/classes')
   async listClasses(@Param('id', uuidPipe) id: string) {
     return (await this.schools.get(id)).classes;
@@ -127,7 +105,29 @@ export class VocationalSchoolsController {
 
 @Controller('school-classes')
 export class SchoolClassesController {
-  constructor(private readonly schools: SchoolsService) {}
+  constructor(
+    private readonly schools: SchoolsService,
+    private readonly apprenticeImport: ApprenticeImportService,
+  ) {}
+
+  /**
+   * Imports the school's Excel file of this class's Lernende;
+   * `?dryRun=false` writes, anything else only checks.
+   */
+  @Post(':id/apprentices/import')
+  @Roles(...WRITE_ROLES)
+  @HttpCode(200)
+  importApprentices(
+    @Param('id', uuidPipe) id: string,
+    @Body() dto: ImportApprenticesDto,
+    @Query('dryRun') dryRun: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.apprenticeImport.run(id, dto, {
+      dryRun: isDryRun(dryRun),
+      actor: user,
+    });
+  }
 
   /** One class with its school and school days; its learners come from `GET /apprentices?schoolClassId=`. */
   @Get(':id')

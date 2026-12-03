@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
-import { FileUpIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data/data-table";
 import { LinkRow } from "@/components/data/link-row";
 import { ResetFilters } from "@/components/data/reset-filters";
@@ -12,7 +12,6 @@ import { UrlSelect, type UrlSelectOption } from "@/components/data/url-select";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import type { SchoolClass } from "@/lib/api/vocational-schools";
-import { ApprenticeImportDialog } from "./apprentice-import-dialog";
 import { formatClassDays } from "./labels";
 import { SchoolClassDialog } from "./school-class-dialog";
 
@@ -30,26 +29,17 @@ type SchoolClassesPanelProps = {
   total: number;
   /** Start-year filter options, including «unbekannt». */
   startYearOptions: UrlSelectOption[];
-  /** Planners and admins: import and create. */
+  /** Planners and admins: create classes. */
   canEdit: boolean;
-  /** All Jahrgänge, newest first, for the import. */
-  cohorts: { id: string; label: string }[];
 };
 
 /**
  * Section «Klassen» of a Berufsschule: search by code, filter and grouped by start year (Lehrbeginn).
- * Every row opens the class page (school days, learners, edit and delete live there).
+ * Every row opens the class page (school days, Lernende with their import, edit and delete live there);
+ * a new class opens there right away.
  */
-export function SchoolClassesPanel({
-  schoolId,
-  groups,
-  total,
-  startYearOptions,
-  canEdit,
-  cohorts,
-}: SchoolClassesPanelProps) {
+export function SchoolClassesPanel({ schoolId, groups, total, startYearOptions, canEdit }: SchoolClassesPanelProps) {
   const [creating, setCreating] = useState(false);
-  const [importing, setImporting] = useState(false);
 
   const shown = groups.reduce((sum, group) => sum + group.classes.length, 0);
 
@@ -60,16 +50,10 @@ export function SchoolClassesPanel({
         count={total}
         actions={
           canEdit ? (
-            <>
-              <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
-                <PlusIcon data-icon="inline-start" />
-                Klasse anlegen
-              </Button>
-              <Button size="sm" onClick={() => setImporting(true)}>
-                <FileUpIcon data-icon="inline-start" />
-                Lernende importieren
-              </Button>
-            </>
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <PlusIcon data-icon="inline-start" />
+              Klasse anlegen
+            </Button>
           ) : null
         }
       />
@@ -140,7 +124,6 @@ export function SchoolClassesPanel({
       </DataTable>
 
       <SchoolClassDialog open={creating} onOpenChange={setCreating} schoolId={schoolId} />
-      <ApprenticeImportDialog open={importing} onOpenChange={setImporting} schoolId={schoolId} cohorts={cohorts} />
     </section>
   );
 }
