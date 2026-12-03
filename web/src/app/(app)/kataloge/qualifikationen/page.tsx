@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { QualificationsPanel } from "@/components/kataloge/qualifications-panel";
 import { listQualificationsPage } from "@/lib/api/qualifications";
 import { serverApiFetch } from "@/lib/api/server";
@@ -11,5 +12,10 @@ export default async function QualifikationenPage({ searchParams }: { searchPara
   const params = await searchParams;
   const filters = { q: first(params.q) };
   const qualifications = await listQualificationsPage(filters, serverApiFetch);
-  return <QualificationsPanel qualifications={qualifications.items} filtered={hasFilters(params)} />;
+  return (
+    <>
+      <PageHeader title="Qualifikationen" />
+      <QualificationsPanel qualifications={qualifications.items} filtered={hasFilters(params)} />
+    </>
+  );
 }

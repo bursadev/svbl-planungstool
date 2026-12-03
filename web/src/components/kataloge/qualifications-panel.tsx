@@ -12,13 +12,13 @@ import {
   EditRow,
   RowActions,
   RowActionsHead,
+  ListToolbar,
 } from "@/components/data";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/lib/api/client";
 import { deleteQualification, type Qualification } from "@/lib/api/qualifications";
-import { CatalogToolbar } from "./catalog-toolbar";
 import { QualificationDialog } from "./qualification-dialog";
 import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
@@ -55,17 +55,20 @@ export function QualificationsPanel({ qualifications, filtered }: Qualifications
 
   return (
     <div className="flex flex-col gap-3">
-      <CatalogToolbar searchPlaceholder="Name" archive={false}>
-        <Button
-          onClick={() => {
-            setEditTarget(undefined);
-            setDialogOpen(true);
-          }}
-        >
-          <PlusIcon data-icon="inline-start" />
-          Qualifikation anlegen
-        </Button>
-      </CatalogToolbar>
+      <ListToolbar
+        search="Name"
+        action={
+          <Button
+            onClick={() => {
+              setEditTarget(undefined);
+              setDialogOpen(true);
+            }}
+          >
+            <PlusIcon data-icon="inline-start" />
+            Qualifikation anlegen
+          </Button>
+        }
+      />
 
       <DataTable fill>
         <TableHeader>

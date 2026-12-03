@@ -1,33 +1,75 @@
+import {
+  BookOpenIcon,
+  CalendarDaysIcon,
+  CalendarRangeIcon,
+  ClipboardListIcon,
+  CpuIcon,
+  GraduationCapIcon,
+  LayoutGridIcon,
+  ListChecksIcon,
+  MapPinIcon,
+  PlayIcon,
+  SettingsIcon,
+  ShapesIcon,
+  SunIcon,
+  UserCogIcon,
+  UserIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
 import type { UserRole } from "@/lib/roles";
 
-export type NavItem = { label: string; href: string };
-export type NavGroup = { title: string; items: NavItem[] };
+export type NavItem = { label: string; href: string; icon: LucideIcon };
+export type NavGroup = {
+  title: string;
+  items: NavItem[];
+  /** The group folds away behind its title; it opens by itself while one of its pages is shown. */
+  collapsible?: boolean;
+};
 
+/**
+ * Grouped by subject, not by «master data vs. operations»: Kurse are runs and belong to planning,
+ * people and places are resources, and every catalogue has its own entry.
+ */
 const PLANNING_NAV: NavGroup[] = [
   {
     title: "Planung",
     items: [
-      { label: "Dashboard", href: "/" },
-      { label: "Planungslauf", href: "/planung" },
-      { label: "Zeitplan", href: "/zeitplan" },
+      { label: "Dashboard", href: "/", icon: LayoutGridIcon },
+      { label: "Planungslauf", href: "/planung", icon: PlayIcon },
+      { label: "Zeitplan", href: "/zeitplan", icon: CalendarDaysIcon },
+      { label: "Kurse", href: "/kurse", icon: ClipboardListIcon },
     ],
   },
   {
-    title: "Stammdaten",
+    title: "Ressourcen",
     items: [
-      { label: "Kurse", href: "/kurse" },
-      { label: "Ausbilder", href: "/ausbilder" },
-      { label: "Lernende", href: "/lernende" },
-      { label: "Berufsschulen", href: "/berufsschulen" },
-      { label: "Standorte", href: "/standorte" },
-      { label: "Kataloge", href: "/kataloge" },
+      { label: "Ausbilder", href: "/ausbilder", icon: UserIcon },
+      { label: "Standorte", href: "/standorte", icon: MapPinIcon },
+    ],
+  },
+  {
+    title: "Teilnehmende",
+    items: [
+      { label: "Lernende", href: "/lernende", icon: UsersIcon },
+      { label: "Berufsschulen", href: "/berufsschulen", icon: GraduationCapIcon },
+    ],
+  },
+  {
+    title: "Kataloge",
+    collapsible: true,
+    items: [
+      { label: "Kurstypen", href: "/kataloge/kurstypen", icon: ShapesIcon },
+      { label: "Bildungsplan", href: "/kataloge/bildungsplan", icon: BookOpenIcon },
+      { label: "Qualifikationen", href: "/kataloge/qualifikationen", icon: ListChecksIcon },
+      { label: "Gerätetypen", href: "/kataloge/geraetetypen", icon: CpuIcon },
     ],
   },
   {
     title: "System",
     items: [
-      { label: "Benutzer", href: "/benutzer" },
-      { label: "Einstellungen", href: "/einstellungen" },
+      { label: "Benutzer", href: "/benutzer", icon: UserCogIcon },
+      { label: "Einstellungen", href: "/einstellungen", icon: SettingsIcon },
     ],
   },
 ];
@@ -36,9 +78,9 @@ const INSTRUCTOR_NAV: NavGroup[] = [
   {
     title: "Mein Bereich",
     items: [
-      { label: "Meine Einsätze", href: "/mein-bereich/einsaetze" },
-      { label: "Profil & Qualifikationen", href: "/mein-bereich/profil" },
-      { label: "Ferien", href: "/mein-bereich/ferien" },
+      { label: "Meine Einsätze", href: "/mein-bereich/einsaetze", icon: CalendarRangeIcon },
+      { label: "Profil & Qualifikationen", href: "/mein-bereich/profil", icon: UserIcon },
+      { label: "Ferien", href: "/mein-bereich/ferien", icon: SunIcon },
     ],
   },
 ];

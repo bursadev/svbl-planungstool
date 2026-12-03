@@ -5,8 +5,7 @@ import Link from "next/link";
 import { PlusIcon } from "lucide-react";
 import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data/data-table";
 import { LinkRow } from "@/components/data/link-row";
-import { ResetFilters } from "@/components/data/reset-filters";
-import { SearchInput } from "@/components/data/search-input";
+import { ListToolbar } from "@/components/data/list-toolbar";
 import { UrlSelect, type UrlSelectOption } from "@/components/data/url-select";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -44,8 +43,17 @@ export function SchoolClassesPanel({ schoolId, groups, total, startYearOptions, 
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput placeholder="Klasse suchen" className="w-56" />
+      <ListToolbar
+        search="Klasse suchen"
+        action={
+          canEdit ? (
+            <Button onClick={() => setCreating(true)}>
+              <PlusIcon data-icon="inline-start" />
+              Klasse anlegen
+            </Button>
+          ) : undefined
+        }
+      >
         <UrlSelect
           param="startjahr"
           label="Lehrbeginn"
@@ -53,14 +61,7 @@ export function SchoolClassesPanel({ schoolId, groups, total, startYearOptions, 
           options={startYearOptions}
           className="w-48"
         />
-        <ResetFilters />
-        {canEdit ? (
-          <Button className="ms-auto" onClick={() => setCreating(true)}>
-            <PlusIcon data-icon="inline-start" />
-            Klasse anlegen
-          </Button>
-        ) : null}
-      </div>
+      </ListToolbar>
 
       <DataTable>
         <TableHeader>

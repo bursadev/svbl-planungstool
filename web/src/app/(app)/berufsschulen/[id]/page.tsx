@@ -2,7 +2,6 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 import { SchoolActions } from "@/components/berufsschulen/school-actions";
 import { SchoolClassesPanel, UNKNOWN_START, type ClassGroup } from "@/components/berufsschulen/school-classes-panel";
 import { SchoolHistory } from "@/components/berufsschulen/school-history";
@@ -140,16 +139,11 @@ export default async function BerufsschuleDetailPage({ params, searchParams }: B
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Link
-          href="/berufsschulen"
-          className="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon aria-hidden className="size-3.5" />
-          Berufsschulen
-        </Link>
-        <PageHeader title={school.name} actions={<SchoolActions school={school} locations={locationOptions} />} />
-      </div>
+      <PageHeader
+        back={{ href: "/berufsschulen", label: "Berufsschulen" }}
+        title={school.name}
+        actions={<SchoolActions school={school} locations={locationOptions} />}
+      />
 
       <Card size="sm">
         <CardContent>

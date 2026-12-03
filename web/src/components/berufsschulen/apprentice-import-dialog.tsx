@@ -211,7 +211,7 @@ export function ApprenticeImportDialog({
                 </p>
                 <div className="max-h-64 overflow-y-auto rounded-lg ring-1 ring-foreground/10">
                   <table className="w-full text-[13px]">
-                    <thead className="sticky top-0 bg-card text-left text-[11px] tracking-[0.06em] text-muted-foreground uppercase">
+                    <thead className="sticky top-0 bg-card text-left text-label text-muted-foreground">
                       <tr>
                         <th className="px-3 py-1.5 font-medium">Zeile</th>
                         <th className="px-3 py-1.5 font-medium">Spalte</th>

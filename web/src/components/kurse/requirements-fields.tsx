@@ -101,7 +101,7 @@ export function RequirementsFields({
         ) : (
           <>
             {devices.fields.length > 0 ? (
-              <div className="grid grid-cols-[1fr_96px_32px] gap-2 text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+              <div className="grid grid-cols-[1fr_96px_32px] gap-2 text-label text-muted-foreground">
                 <span>Gerätetyp</span>
                 <span>Anzahl</span>
                 <span />

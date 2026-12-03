@@ -1,8 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 import { CommitStage } from "@/components/planung/commit-stage";
 import { CoursesStage } from "@/components/planung/courses-stage";
 import { DemandStage } from "@/components/planung/demand-stage";
@@ -76,11 +74,9 @@ export default async function PlanungslaufPage({ params, searchParams }: Planung
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Link href="/planung" className="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
-          <ArrowLeftIcon aria-hidden className="size-3.5" />
-          Alle Planungsläufe
-        </Link>
-        <PageHeader title={run.label} actions={<DiscardRunButton run={run} afterDiscard="list" />} />
+        <PageHeader
+          back={{ href: "/planung", label: "Planungsläufe" }}
+          title={run.label} actions={<DiscardRunButton run={run} afterDiscard="list" />} />
         <div className="text-[13px] text-muted-foreground">
           {formatPeriod(run.periodStartsOn, run.periodEndsOn)} · erstellt {formatDate(run.createdAt)}
           {run.createdBy ? ` von ${run.createdBy}` : ""}

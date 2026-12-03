@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArchiveFilter, Pagination, ResetFilters, SearchInput, UrlCombobox, UrlSelect } from "@/components/data";
+import { ArchiveFilter, ListToolbar, Pagination, UrlCombobox, UrlSelect } from "@/components/data";
 import { ApprenticesTable } from "@/components/lernende/apprentices-table";
 import { CreateApprenticeButton } from "@/components/lernende/create-apprentice-button";
 import { PageHeader } from "@/components/shell/page-header";
@@ -61,8 +61,10 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title="Lernende" />
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchInput placeholder="Name, E-Mail, Klasse" className="w-64" />
+        <ListToolbar
+          search="Name, E-Mail, Klasse"
+          action={canCreate ? <CreateApprenticeButton schools={schoolOptions} /> : undefined}
+        >
           <UrlCombobox
             param="schule"
             label="Berufsschule"
@@ -96,13 +98,7 @@ export default async function LernendePage({ searchParams }: { searchParams: Pro
             className="w-44"
           />
           <ArchiveFilter label="Status" labels={STATUS_LABELS} className="w-60" />
-          <ResetFilters />
-          {canCreate ? (
-            <div className="ms-auto">
-              <CreateApprenticeButton schools={schoolOptions} />
-            </div>
-          ) : null}
-        </div>
+        </ListToolbar>
         <ApprenticesTable apprentices={page.items} sortable />
         <Pagination total={page.total} page={list.page} pageSize={list.pageSize} />
       </div>

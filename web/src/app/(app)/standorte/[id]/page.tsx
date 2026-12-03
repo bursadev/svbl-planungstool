@@ -1,8 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 import { ActiveBadge, MetaItem, MetaList, UrlTabs } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
 import { DevicesPanel } from "@/components/standorte/devices-panel";
@@ -54,16 +52,11 @@ export default async function StandortPage({ params }: StandortPageProps) {
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Link
-          href="/standorte"
-          className="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon aria-hidden className="size-3.5" />
-          Standorte
-        </Link>
-        <PageHeader title={location.name} actions={<LocationActions location={location} />} />
-      </div>
+      <PageHeader
+        back={{ href: "/standorte", label: "Standorte" }}
+        title={location.name}
+        actions={<LocationActions location={location} />}
+      />
 
       <Card size="sm">
         <CardContent>

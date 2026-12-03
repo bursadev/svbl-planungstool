@@ -13,7 +13,8 @@ type DataTableProps = ComponentProps<typeof Table> & {
 };
 
 /**
- * Card-framed table in the handoff density: 11px uppercase head, `py-2.5` rows, 13px cells.
+ * Card-framed table: 12px head in sentence case, 13px cells, row padding from the `--cell-x` / `--cell-y`
+ * tokens in `globals.css` (one place to tune the density of every list).
  * Compose with `TableHeader`, `TableBody` and `TableRow` from `@/components/ui/table`.
  */
 export function DataTable({ className, fill, ...props }: DataTableProps) {
@@ -21,7 +22,7 @@ export function DataTable({ className, fill, ...props }: DataTableProps) {
     <div
       data-fill-table={fill || undefined}
       className={cn(
-        "overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10",
+        "overflow-hidden rounded-xl bg-card shadow-surface ring-1 ring-foreground/10",
         fill && [
           "flex min-h-56 flex-col",
           "[&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:overflow-auto [&>[data-slot=table-container]]:scrollbar-sleek",
@@ -38,7 +39,7 @@ export function DataTableHead({ className, ...props }: ComponentProps<typeof Tab
   return (
     <TableHead
       className={cn(
-        "h-auto px-4 py-2.5 text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase",
+        "h-auto px-(--cell-x) py-(--cell-y) text-xs font-medium text-muted-foreground",
         className,
       )}
       {...props}
@@ -47,7 +48,7 @@ export function DataTableHead({ className, ...props }: ComponentProps<typeof Tab
 }
 
 export function DataTableCell({ className, ...props }: ComponentProps<typeof TableCell>) {
-  return <TableCell className={cn("px-4 py-2.5", className)} {...props} />;
+  return <TableCell className={cn("px-(--cell-x) py-(--cell-y)", className)} {...props} />;
 }
 
 /** One full-width row with the empty-state text, e.g. «Keine Standorte gefunden.» */

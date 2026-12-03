@@ -70,10 +70,25 @@ type SelectViewProps = UrlSelectProps & {
   disabled?: boolean;
 };
 
-function SelectView({ options, allLabel, label, className, value, onValueChange, pending, disabled }: SelectViewProps) {
+function SelectView({
+  options,
+  allLabel,
+  defaultValue,
+  label,
+  className,
+  value,
+  onValueChange,
+  pending,
+  disabled,
+}: SelectViewProps) {
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger aria-label={label} aria-busy={pending} className={cn("bg-card", className)}>
+      <SelectTrigger
+        aria-label={label}
+        aria-busy={pending}
+        // A set filter reads as set, so the active ones stand out in the toolbar.
+        className={cn("bg-card", value !== ALL && value !== defaultValue && "border-accent/30 bg-accent-soft text-accent", className)}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

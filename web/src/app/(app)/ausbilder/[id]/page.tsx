@@ -2,7 +2,6 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 import { AvailabilitiesPanel } from "@/components/ausbilder/availabilities-panel";
 import { InstructorActions } from "@/components/ausbilder/instructor-actions";
 import { InstructorHistory } from "@/components/ausbilder/instructor-history";
@@ -66,16 +65,11 @@ export default async function AusbilderDetailPage({ params }: AusbilderDetailPag
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Link
-          href="/ausbilder"
-          className="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon aria-hidden className="size-3.5" />
-          Ausbilder
-        </Link>
-        <PageHeader title={name} actions={<InstructorActions instructor={instructor} locations={locationOptions} />} />
-      </div>
+      <PageHeader
+        back={{ href: "/ausbilder", label: "Ausbilder" }}
+        title={name}
+        actions={<InstructorActions instructor={instructor} locations={locationOptions} />}
+      />
 
       <Card size="sm">
         <CardContent className="flex items-start gap-4">

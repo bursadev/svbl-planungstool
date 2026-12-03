@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Pagination, ResetFilters, SearchInput } from "@/components/data";
+import { ListToolbar, Pagination } from "@/components/data";
+import { PageHeader } from "@/components/shell/page-header";
 import { CourseTypeFilters } from "@/components/kurse/course-type-filters";
 import { CourseTypesTable } from "@/components/kurse/course-types-table";
 import { CreateCourseTypeButton } from "@/components/kurse/create-course-type-button";
@@ -44,14 +45,10 @@ export default async function KurstypenPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput placeholder="Code, Name" className="w-72" />
+      <PageHeader title="Kurstypen" />
+      <ListToolbar search="Code, Name" action={<CreateCourseTypeButton options={options} />}>
         <CourseTypeFilters />
-        <ResetFilters />
-        <div className="ms-auto">
-          <CreateCourseTypeButton options={options} />
-        </div>
-      </div>
+      </ListToolbar>
       <CourseTypesTable
         courseTypes={page.items}
         options={options}

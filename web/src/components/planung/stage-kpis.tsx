@@ -10,7 +10,7 @@ export function StageKpis({ kpis }: { kpis: StageKpi[] }) {
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       {kpis.map((kpi) => (
         <div key={kpi.label} className="rounded-xl border border-border bg-card px-4 py-3">
-          <div className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">{kpi.label}</div>
+          <div className="text-label text-muted-foreground">{kpi.label}</div>
           <div
             className={cn(
               "font-mono text-xl font-semibold tabular-nums",

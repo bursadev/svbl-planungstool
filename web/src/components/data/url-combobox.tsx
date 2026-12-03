@@ -87,7 +87,7 @@ function ComboboxView({
       aria-busy={pending}
       disabled={disabled}
       // «Alle …» is a state of the filter, not a placeholder: same text colour as a selection.
-      className={cn("bg-card text-foreground", className)}
+      className={cn("bg-card text-foreground", value !== "" && "border-accent/30 bg-accent-soft text-accent", className)}
     />
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArchiveFilter, Pagination, ResetFilters, SearchInput } from "@/components/data";
+import { ArchiveFilter, ListToolbar, Pagination } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
 import { CreateLocationButton } from "@/components/standorte/create-location-button";
 import { LocationFiltersBar } from "@/components/standorte/filters-bar";
@@ -27,14 +27,12 @@ export default async function StandortePage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Standorte" actions={<CreateLocationButton />} />
+      <PageHeader title="Standorte" />
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchInput placeholder="Name, Code" className="w-72" />
+        <ListToolbar search="Name, Code" action={<CreateLocationButton />}>
           <LocationFiltersBar />
           <ArchiveFilter />
-          <ResetFilters />
-        </div>
+        </ListToolbar>
         <LocationsTable locations={page.items} />
         <Pagination total={page.total} page={list.page} pageSize={list.pageSize} />
       </div>

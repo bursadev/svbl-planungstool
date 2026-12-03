@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { addWeeks, format } from "date-fns";
-import { Pagination, ResetFilters, SearchInput, UrlDateRange } from "@/components/data";
+import { ListToolbar, Pagination, UrlDateRange } from "@/components/data";
 import { AutoStaffDialog } from "@/components/kurse/auto-staff-dialog";
 import { CourseDrawer } from "@/components/kurse/course-drawer";
 import { CoursesFilters } from "@/components/kurse/courses-filters";
@@ -58,19 +58,19 @@ export default async function KursePage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput placeholder="Kurs, Standort, OdAOrg-Nr." className="w-64" />
-        <UrlDateRange fromParam="von" toParam="bis" defaultFrom={today} defaultTo={defaultTo} />
-        <CoursesFilters locations={activeLocations} />
-        <ResetFilters />
-        <div className="ms-auto">
+      <ListToolbar
+        search="Kurs, Standort, OdAOrg-Nr."
+        action={
           <AutoStaffDialog
             defaultFrom={filters.from ?? today}
             defaultTo={filters.to ?? defaultTo}
             locations={activeLocations.map(({ id, name }) => ({ id, name }))}
           />
-        </div>
-      </div>
+        }
+      >
+        <UrlDateRange fromParam="von" toParam="bis" defaultFrom={today} defaultTo={defaultTo} />
+        <CoursesFilters locations={activeLocations} />
+      </ListToolbar>
       <CoursesTable courses={page.items} query={query.toString()} />
       <Pagination total={page.total} page={list.page} pageSize={list.pageSize} />
       <CourseDrawer course={course} candidates={candidates} closeHref={`/kurse?${query.toString()}`} />

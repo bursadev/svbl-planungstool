@@ -30,7 +30,7 @@ export function OverviewKpis({ overview }: { overview: PlanningOverview }) {
       {kpis.map((kpi) => (
         <Card key={kpi.label} size="sm">
           <CardContent className="flex flex-col gap-1">
-            <div className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">{kpi.label}</div>
+            <div className="text-label text-muted-foreground">{kpi.label}</div>
             <div className="flex items-baseline gap-2">
               <span className={cn("font-mono text-2xl font-semibold tabular-nums", kpi.warn ? "text-warn" : "text-ok")}>
                 {count.format(kpi.value)}

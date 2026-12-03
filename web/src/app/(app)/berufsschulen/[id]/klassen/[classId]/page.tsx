@@ -1,8 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 import { ClassActions } from "@/components/berufsschulen/class-actions";
 import { formatClassDays } from "@/components/berufsschulen/labels";
 import { MetaItem, MetaList, SectionHeader } from "@/components/data";
@@ -56,19 +54,11 @@ export default async function KlassePage({ params }: KlassePageProps) {
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Link
-          href={`/berufsschulen/${schoolClass.school.id}`}
-          className="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon aria-hidden className="size-3.5" />
-          {schoolClass.school.name}
-        </Link>
-        <PageHeader
-          title={`Klasse ${schoolClass.code}`}
-          actions={canEdit ? <ClassActions schoolClass={schoolClass} /> : null}
-        />
-      </div>
+      <PageHeader
+        back={{ href: `/berufsschulen/${schoolClass.school.id}`, label: schoolClass.school.name }}
+        title={`Klasse ${schoolClass.code}`}
+        actions={canEdit ? <ClassActions schoolClass={schoolClass} /> : null}
+      />
 
       <Card size="sm">
         <CardContent>

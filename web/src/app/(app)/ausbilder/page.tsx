@@ -3,7 +3,7 @@ import { CreateInstructorButton } from "@/components/ausbilder/create-instructor
 import { FiltersBar } from "@/components/ausbilder/filters-bar";
 import { InstructorsTable } from "@/components/ausbilder/instructors-table";
 import { toLocationOptions } from "@/components/ausbilder/options";
-import { ArchiveFilter, Pagination, ResetFilters, SearchInput } from "@/components/data";
+import { ArchiveFilter, ListToolbar, Pagination } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
 import { listInstructorsPage, type InstructorFilters } from "@/lib/api/instructors";
 import { listLocations } from "@/lib/api/locations";
@@ -56,18 +56,16 @@ export default async function AusbilderPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Ausbilder" />
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchInput placeholder="Name, E-Mail, Telefon, Standort" className="w-72" />
+        <ListToolbar
+          search="Name, E-Mail, Telefon, Standort"
+          action={<CreateInstructorButton locations={locationOptions} />}
+        >
           <FiltersBar
             qualifications={qualifications.map(({ id, name }) => ({ id, name }))}
             locations={locationOptions}
           />
           <ArchiveFilter />
-          <ResetFilters />
-          <div className="ms-auto">
-            <CreateInstructorButton locations={locationOptions} />
-          </div>
-        </div>
+        </ListToolbar>
         <InstructorsTable instructors={page.items} />
         <Pagination total={page.total} page={list.page} pageSize={list.pageSize} />
       </div>

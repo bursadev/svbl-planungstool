@@ -12,6 +12,7 @@ import {
   EditRow,
   RowActions,
   RowActionsHead,
+  ListToolbar,
 } from "@/components/data";
 import { ConfirmDialog } from "@/components/form/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +21,6 @@ import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/lib/api/client";
 import { deleteDeviceType, type DeviceType } from "@/lib/api/device-types";
 import type { Qualification } from "@/lib/api/qualifications";
-import { CatalogToolbar } from "./catalog-toolbar";
 import { DeviceTypeDialog } from "./device-type-dialog";
 import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
@@ -74,12 +74,15 @@ export function DeviceTypesPanel({ types, qualifications, filtered }: DeviceType
 
   return (
     <div className="flex flex-col gap-3">
-      <CatalogToolbar searchPlaceholder="Code, Name" archive={false}>
-        <Button onClick={openCreate}>
-          <PlusIcon data-icon="inline-start" />
-          Gerätetyp anlegen
-        </Button>
-      </CatalogToolbar>
+      <ListToolbar
+        search="Code, Name"
+        action={
+          <Button onClick={openCreate}>
+            <PlusIcon data-icon="inline-start" />
+            Gerätetyp anlegen
+          </Button>
+        }
+      />
 
       <DataTable fill>
         <TableHeader>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CreateSchoolButton } from "@/components/berufsschulen/create-school-button";
 import { SchoolFiltersBar } from "@/components/berufsschulen/filters-bar";
 import { SchoolsTable } from "@/components/berufsschulen/schools-table";
-import { ArchiveFilter, ResetFilters, SearchInput } from "@/components/data";
+import { ArchiveFilter, ListToolbar } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
 import { listLocations } from "@/lib/api/locations";
 import { serverApiFetch } from "@/lib/api/server";
@@ -43,15 +43,10 @@ export default async function BerufsschulenPage({ searchParams }: { searchParams
     <>
       <PageHeader title="Berufsschulen" />
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchInput placeholder="Name oder ÜK-Standort" className="w-72" />
+        <ListToolbar search="Name oder ÜK-Standort" action={<CreateSchoolButton locations={locationOptions} />}>
           <SchoolFiltersBar locations={ukLocations} />
           <ArchiveFilter />
-          <ResetFilters />
-          <div className="ms-auto">
-            <CreateSchoolButton locations={locationOptions} />
-          </div>
-        </div>
+        </ListToolbar>
         <SchoolsTable schools={schools} />
       </div>
     </>

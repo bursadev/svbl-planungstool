@@ -1,8 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 import { UrlTabs, type UrlTab } from "@/components/data/url-tabs";
 import { ApprenticeActions } from "@/components/lernende/apprentice-actions";
 import { ApprenticeFacts } from "@/components/lernende/apprentice-facts";
@@ -100,26 +98,18 @@ export default async function LernendeDetailPage({
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Link
-          href="/lernende"
-          className="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon aria-hidden className="size-3.5" />
-          Lernende
-        </Link>
-        <PageHeader
-          title={`${apprentice.firstName} ${apprentice.lastName}`}
-          actions={
-            canEdit ? (
-              <ApprenticeActions
-                apprentice={apprentice}
-                schools={schoolOptions}
-              />
-            ) : null
-          }
-        />
-      </div>
+      <PageHeader
+        back={{ href: "/lernende", label: "Lernende" }}
+        title={`${apprentice.firstName} ${apprentice.lastName}`}
+        actions={
+          canEdit ? (
+            <ApprenticeActions
+              apprentice={apprentice}
+              schools={schoolOptions}
+            />
+          ) : null
+        }
+      />
 
       <ApprenticeFacts apprentice={apprentice} />
 

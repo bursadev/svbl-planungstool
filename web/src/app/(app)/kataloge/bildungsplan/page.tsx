@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { ModulesSection } from "@/components/kurse/modules-section";
 import { parseTrack } from "@/components/kurse/search-params";
 import { TrackSwitch } from "@/components/kurse/track-switch";
@@ -25,9 +26,7 @@ export default async function BildungsplanPage({ searchParams }: BildungsplanPag
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <TrackSwitch track={track} />
-      </div>
+      <PageHeader title="Bildungsplan" actions={<TrackSwitch track={track} />} />
       <ModulesSection track={track} modules={modules} courseTypes={courseTypes} />
     </>
   );

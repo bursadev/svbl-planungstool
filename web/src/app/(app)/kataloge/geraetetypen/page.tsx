@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/shell/page-header";
 import { DeviceTypesPanel } from "@/components/kataloge/device-types-panel";
 import { listDeviceTypesPage } from "@/lib/api/device-types";
 import { listQualifications } from "@/lib/api/qualifications";
@@ -16,5 +17,10 @@ export default async function GeraetetypenPage({ searchParams }: { searchParams:
     // The Gerätetyp dialog picks from every qualification, independent of the search.
     listQualifications(serverApiFetch),
   ]);
-  return <DeviceTypesPanel types={deviceTypes.items} qualifications={qualifications} filtered={hasFilters(params)} />;
+  return (
+    <>
+      <PageHeader title="Gerätetypen" />
+      <DeviceTypesPanel types={deviceTypes.items} qualifications={qualifications} filtered={hasFilters(params)} />
+    </>
+  );
 }

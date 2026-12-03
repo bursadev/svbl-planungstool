@@ -96,6 +96,22 @@
   --ring: var(--accent);
   --radius: 6px;
   --radius-card: 10px;
+
+  /* Density of every DataTable: 7px rows give ~33px per line at 13px text. */
+  --cell-x: 0.75rem;
+  --cell-y: 0.4375rem;
+}
+
+/* Small label over a value or a column (KPI, Meta, form grids): 12px medium, sentence case. */
+@utility text-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+/* Cards and table frames: the ring draws the edge, this lifts them a hair off the page. */
+@utility shadow-surface {
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.04), 0 1px 3px oklch(0 0 0 / 0.03);
 }
 
 @layer base {

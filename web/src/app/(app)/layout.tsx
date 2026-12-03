@@ -7,7 +7,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen">
       <Sidebar />
       <main className="min-w-0 flex-1">
-        <div className="flex w-full flex-col gap-5 p-6">{children}</div>
+        <div className="flex w-full flex-col gap-4 px-6 py-5">{children}</div>
       </main>
     </div>
   );

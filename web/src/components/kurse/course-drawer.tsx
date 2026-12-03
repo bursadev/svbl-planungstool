@@ -130,7 +130,7 @@ function DrawerBody({ course, candidates }: { course: CourseDetail; candidates: 
 function Section({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="flex items-center gap-2 text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+      <h3 className="flex items-center gap-2 text-label text-muted-foreground">
         {title}
         {count !== undefined ? <span className="font-mono tabular-nums">{count}</span> : null}
       </h3>

@@ -79,7 +79,7 @@ function FixDialogBody({ runId, course, onClose }: { runId: string; course: RunC
   return (
     <>
       <DialogHeader>
-        <div className="text-[11px] font-medium tracking-[0.06em] text-bad uppercase">Konflikt</div>
+        <div className="text-label text-bad">Konflikt</div>
         <DialogTitle className="text-base">{courseSubject(course)}</DialogTitle>
         <DialogDescription>{problem}</DialogDescription>
       </DialogHeader>
@@ -89,7 +89,7 @@ function FixDialogBody({ runId, course, onClose }: { runId: string; course: RunC
         </div>
       ) : option ? (
         <div className="rounded-lg bg-muted px-4 py-3">
-          <div className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+          <div className="text-label text-muted-foreground">
             Vorschlag {current + 1} von {options.length}
           </div>
           <div className="mt-1 text-sm font-semibold">{option.title}</div>
