@@ -1,10 +1,6 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import {
   applyArchive,
@@ -13,22 +9,14 @@ import {
   type Page,
 } from '../common/list-query.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
-import type { UpsertLocationDistanceDto } from './dto/location-distance.dto.js';
 import type {
   CreateLocationDto,
   ListLocationsQuery,
   UpdateLocationDto,
 } from './dto/location.dto.js';
 import type { CreateRoomDto, UpdateRoomDto } from './dto/room.dto.js';
-import { LocationDistance } from './location-distance.entity.js';
 import { Location } from './location.entity.js';
 import { Room } from './room.entity.js';
-
-export interface LocationDistanceView {
-  fromLocation: Pick<Location, 'id' | 'code' | 'name'>;
-  toLocation: Pick<Location, 'id' | 'code' | 'name'>;
-  travelMinutes: number;
-}
 
 @Injectable()
 export class LocationsService {
@@ -36,36 +24,20 @@ export class LocationsService {
     @InjectRepository(Location)
     private readonly locations: Repository<Location>,
     @InjectRepository(Room) private readonly rooms: Repository<Room>,
-    @InjectRepository(LocationDistance)
-    private readonly distances: Repository<LocationDistance>,
     private readonly audit: AuditService,
   ) {}
 
   /**
    * Locations with their rooms, filtered and (with `page`) paged; the total
-   * goes into `X-Total-Count`. `q` matches code, name, address, city, canton
-   * and contact, word by word and ignoring accents.
+   * goes into `X-Total-Count`. `q` matches code and name, word by word and
+   * ignoring accents.
    */
   async list(query: ListLocationsQuery = {}): Promise<Page<Location>> {
     const qb = this.locations
       .createQueryBuilder('l')
       .leftJoinAndSelect('l.rooms', 'room');
-    applySearch(
-      qb,
-      [
-        'l.code',
-        'l.name',
-        'l.addressLine',
-        'l.postalCode',
-        'l.city',
-        'l.canton',
-        'l.contactName',
-        'l.contactEmail',
-      ],
-      query.q,
-    );
+    applySearch(qb, ['l.code', 'l.name'], query.q);
     applyArchive(qb, query.archive, 'l.active');
-    if (query.kind) qb.andWhere('l.kind = :kind', { kind: query.kind });
     if (query.languageRegion) {
       qb.andWhere('l.languageRegion = :languageRegion', {
         languageRegion: query.languageRegion,
@@ -76,18 +48,10 @@ export class LocationsService {
         hostsUk: query.hostsUk === 'true',
       });
     }
-    if (query.canton) {
-      qb.andWhere('upper(l.canton) = upper(:canton)', { canton: query.canton });
-    }
     const page = await pageOf(
       qb,
       query,
-      {
-        name: 'l.name',
-        code: 'l.code',
-        city: 'l.city',
-        capacity: 'l.parallelCourseCapacity',
-      },
+      { name: 'l.name', code: 'l.code' },
       'name',
       'l.id',
     );
@@ -95,17 +59,6 @@ export class LocationsService {
       location.rooms.sort((a, b) => a.name.localeCompare(b.name, 'de-CH'));
     }
     return page;
-  }
-
-  /** Distinct cantons of all locations, for the filter. */
-  async cantons(): Promise<string[]> {
-    const rows: { canton: string }[] = await this.locations
-      .createQueryBuilder('l')
-      .select('DISTINCT upper(l.canton)', 'canton')
-      .where("coalesce(l.canton, '') <> ''")
-      .orderBy('canton')
-      .getRawMany();
-    return rows.map((r) => r.canton);
   }
 
   async get(id: string): Promise<Location> {
@@ -229,108 +182,4 @@ export class LocationsService {
     if (!room) throw new NotFoundException('Raum nicht gefunden.');
     return room;
   }
-
-  // --- Distances ------------------------------------------------------------
-
-  /** Every stored pair, both directions, ordered by the location names. */
-  async listDistances(): Promise<LocationDistanceView[]> {
-    const distances = await this.distances.find({
-      relations: { fromLocation: true, toLocation: true },
-    });
-    return distances
-      .map(toDistanceView)
-      .sort(
-        (a, b) =>
-          a.fromLocation.name.localeCompare(b.fromLocation.name) ||
-          a.toLocation.name.localeCompare(b.toLocation.name),
-      );
-  }
-
-  /** Upserts the pair in both directions: travel times are kept symmetric. */
-  async setDistance(
-    dto: UpsertLocationDistanceDto,
-    actor: AuthUser,
-  ): Promise<LocationDistanceView> {
-    const { fromLocationId, toLocationId, travelMinutes } = dto;
-    if (fromLocationId === toLocationId) {
-      throw new BadRequestException('Start und Ziel müssen verschieden sein.');
-    }
-    const locations = await this.locations.findBy({
-      id: In([fromLocationId, toLocationId]),
-    });
-    if (locations.length !== 2) {
-      throw new BadRequestException('Unbekannter Standort.');
-    }
-    await this.distances.upsert(
-      [
-        { fromLocationId, toLocationId, travelMinutes },
-        {
-          fromLocationId: toLocationId,
-          toLocationId: fromLocationId,
-          travelMinutes,
-        },
-      ],
-      { conflictPaths: ['fromLocationId', 'toLocationId'] },
-    );
-    const names = new Map(locations.map((l) => [l.id, l.name]));
-    await this.audit.record({
-      actorUserId: actor.dbUserId,
-      entityType: 'location_distance',
-      entityId: fromLocationId,
-      action: 'set',
-      after: { fromLocationId, toLocationId, travelMinutes },
-      summary: `hat die Reisezeit ${names.get(fromLocationId)} – ${names.get(toLocationId)} auf ${travelMinutes} Minuten gesetzt`,
-    });
-    const stored = await this.distances.findOneOrFail({
-      where: { fromLocationId, toLocationId },
-      relations: { fromLocation: true, toLocation: true },
-    });
-    return toDistanceView(stored);
-  }
-
-  /** Removes the pair in both directions. */
-  async removeDistance(
-    fromLocationId: string,
-    toLocationId: string,
-    actor: AuthUser,
-  ): Promise<void> {
-    const existing = await this.distances.findOne({
-      where: { fromLocationId, toLocationId },
-      relations: { fromLocation: true, toLocation: true },
-    });
-    if (!existing) throw new NotFoundException('Reisezeit nicht gefunden.');
-    await this.distances.delete({ fromLocationId, toLocationId });
-    await this.distances.delete({
-      fromLocationId: toLocationId,
-      toLocationId: fromLocationId,
-    });
-    await this.audit.record({
-      actorUserId: actor.dbUserId,
-      entityType: 'location_distance',
-      entityId: fromLocationId,
-      action: 'delete',
-      before: {
-        fromLocationId,
-        toLocationId,
-        travelMinutes: existing.travelMinutes,
-      },
-      summary: `hat die Reisezeit ${existing.fromLocation.name} – ${existing.toLocation.name} gelöscht`,
-    });
-  }
-}
-
-function toDistanceView(distance: LocationDistance): LocationDistanceView {
-  return {
-    fromLocation: {
-      id: distance.fromLocation.id,
-      code: distance.fromLocation.code,
-      name: distance.fromLocation.name,
-    },
-    toLocation: {
-      id: distance.toLocation.id,
-      code: distance.toLocation.code,
-      name: distance.toLocation.name,
-    },
-    travelMinutes: distance.travelMinutes,
-  };
 }

@@ -23,7 +23,6 @@ describe('Schools and apprentices (e2e)', () => {
       await ds.getRepository(Location).save({
         code: 'E2ES-LOC',
         name: 'E2ES Ort',
-        kind: 'training_centre',
         languageRegion: 'de',
       })
     ).id;

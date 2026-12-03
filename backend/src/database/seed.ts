@@ -40,7 +40,6 @@ import {
   EnrollmentChannel,
   EnrollmentStatus,
   Language,
-  LocationKind,
   RoomKind,
   Track,
   WeekdayRule,
@@ -61,13 +60,6 @@ const KW38_MONDAY = Date.UTC(2026, 8, 14);
 const addDays = (ms: number, n: number): number => ms + n * 864e5;
 const monday = (kw: number): number => addDays(KW38_MONDAY, (kw - 38) * 7);
 const iso = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
-const splitAddress = (
-  s: string,
-): { addressLine: string; postalCode: string; city: string } => {
-  const [addressLine, rest] = s.split(', ');
-  const [postalCode, ...city] = rest.split(' ');
-  return { addressLine, postalCode, city: city.join(' ') };
-};
 
 async function seed(em: EntityManager): Promise<void> {
   const insert = async <T extends ObjectLiteral>(
@@ -86,11 +78,7 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'RUP',
       name: 'Rupperswil',
       region: Language.De,
-      canton: 'AG',
       uk: true,
-      cap: 3,
-      address: 'Industriestrasse 12, 5102 Rupperswil',
-      contact: 'Sandra Meier',
       rooms: [
         R('Raum 1.01', RoomKind.Theory, 16),
         R('Raum 1.04', RoomKind.Theory, 12),
@@ -103,11 +91,7 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'ZOF',
       name: 'Zofingen',
       region: Language.De,
-      canton: 'AG',
       uk: false,
-      cap: 2,
-      address: 'Hintere Hauptgasse 3, 4800 Zofingen',
-      contact: 'Peter Lang',
       rooms: [
         R('Raum 1', RoomKind.Theory, 14),
         R('Aussenplatz', RoomKind.Outdoor, 6),
@@ -117,11 +101,7 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'MUT',
       name: 'Muttenz',
       region: Language.De,
-      canton: 'BL',
       uk: false,
-      cap: 2,
-      address: 'Rheinstrasse 40, 4132 Muttenz',
-      contact: 'Nadia Rossi',
       rooms: [
         R('Raum 1', RoomKind.Theory, 12),
         R('Halle 1', RoomKind.PracticeHall, 6),
@@ -131,11 +111,7 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'BER',
       name: 'Bern',
       region: Language.De,
-      canton: 'BE',
       uk: true,
-      cap: 3,
-      address: 'Wankdorffeldstrasse 100, 3014 Bern',
-      contact: 'Thomas Graf',
       rooms: [
         R('Raum 2.01', RoomKind.Theory, 16),
         R('Raum 3.02', RoomKind.Theory, 12),
@@ -147,11 +123,7 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'GOL',
       name: 'Goldach',
       region: Language.De,
-      canton: 'SG',
       uk: false,
-      cap: 1,
-      address: 'Hafenstrasse 7, 9403 Goldach',
-      contact: 'Rita Kunz',
       rooms: [
         R('Raum 1', RoomKind.Theory, 12),
         R('Halle 1', RoomKind.PracticeHall, 6),
@@ -161,22 +133,14 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'GUN',
       name: 'Gunzgen',
       region: Language.De,
-      canton: 'SO',
       uk: false,
-      cap: 1,
-      address: 'Logistikpark 2, 4617 Gunzgen',
-      contact: 'Urs Baumann',
       rooms: [R('Raum 1', RoomKind.Theory, 12)],
     },
     {
       code: 'RUM',
       name: 'Rümlang',
       region: Language.De,
-      canton: 'ZH',
       uk: true,
-      cap: 2,
-      address: 'Riedmattstrasse 9, 8153 Rümlang',
-      contact: 'Karin Frey',
       rooms: [
         R('Raum 1.04', RoomKind.Theory, 14),
         R('Raum 2.03', RoomKind.Theory, 12),
@@ -187,11 +151,7 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'MAR',
       name: 'Marly',
       region: Language.Fr,
-      canton: 'FR',
       uk: true,
-      cap: 2,
-      address: 'Route de la Gruyère 1, 1723 Marly',
-      contact: 'Luc Bovet',
       rooms: [
         R('Salle 1', RoomKind.Theory, 14),
         R('Halle A', RoomKind.PracticeHall, 8),
@@ -201,22 +161,14 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'CHA',
       name: 'Chavornay',
       region: Language.Fr,
-      canton: 'VD',
       uk: false,
-      cap: 1,
-      address: 'Zone industrielle 4, 1373 Chavornay',
-      contact: 'Anne Dubois',
       rooms: [R('Salle 1', RoomKind.Theory, 12)],
     },
     {
       code: 'GIU',
       name: 'Giubiasco',
       region: Language.It,
-      canton: 'TI',
       uk: true,
-      cap: 2,
-      address: 'Via Industria 5, 6512 Giubiasco',
-      contact: 'Marco Bianchi',
       rooms: [
         R('Aula', RoomKind.Theory, 16),
         R('Halle 1', RoomKind.PracticeHall, 8),
@@ -226,11 +178,7 @@ async function seed(em: EntityManager): Promise<void> {
       code: 'RIA',
       name: 'Riazzino',
       region: Language.It,
-      canton: 'TI',
       uk: false,
-      cap: 1,
-      address: 'Via Cantonale 22, 6595 Riazzino',
-      contact: 'Elena Conti',
       rooms: [R('Aula', RoomKind.Theory, 12)],
     },
   ];
@@ -240,13 +188,8 @@ async function seed(em: EntityManager): Promise<void> {
     const loc = await insert(Location, {
       code: l.code,
       name: l.name,
-      kind: LocationKind.TrainingCentre,
-      ...splitAddress(l.address),
-      canton: l.canton,
       languageRegion: l.region,
       hostsUk: l.uk,
-      parallelCourseCapacity: l.cap,
-      contactName: l.contact,
     });
     locations.set(l.code, loc);
     for (const r of l.rooms) {

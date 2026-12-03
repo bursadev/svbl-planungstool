@@ -40,10 +40,8 @@ describe('Planning snapshot (e2e)', () => {
     const location = await ds.getRepository(Location).save({
       code: 'E2EP-LOC',
       name: 'E2EP Ort',
-      kind: 'training_centre',
       languageRegion: 'de',
       hostsUk: true,
-      parallelCourseCapacity: 3,
     });
     ids.location = location.id;
     ids.room = (
@@ -216,7 +214,6 @@ describe('Planning snapshot (e2e)', () => {
     expect(s.locations.get(ids.location)).toMatchObject({
       code: 'E2EP-LOC',
       hostsUk: true,
-      parallelCourseCapacity: 3,
     });
     expect(s.rooms.get(ids.room)).toMatchObject({
       locationId: ids.location,

@@ -29,7 +29,6 @@ describe('Staffing (e2e)', () => {
       await ds.getRepository(Location).save({
         code: 'E2EA-LOC',
         name: 'E2EA Ort',
-        kind: 'training_centre',
         languageRegion: 'de',
         hostsUk: true,
       })

@@ -3,11 +3,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { parseCsv } from '../src/common/csv.js';
-import {
-  DeviceCategory,
-  Language,
-  LocationKind,
-} from '../src/database/enums.js';
+import { DeviceCategory, Language } from '../src/database/enums.js';
 import { DeviceType } from '../src/devices/device-type.entity.js';
 import { Location } from '../src/locations/location.entity.js';
 import { asInstructor, asPlanner, createTestApp } from './create-app.js';
@@ -30,13 +26,11 @@ describe('Devices CSV and bulk (e2e)', () => {
       {
         code: 'E2E-GER-A',
         name: 'E2E-GER Zürich',
-        kind: LocationKind.TrainingCentre,
         languageRegion: Language.De,
       },
       {
         code: 'E2E-GER-B',
         name: 'E2E-GER Genève',
-        kind: LocationKind.TrainingCentre,
         languageRegion: Language.Fr,
       },
     ]);

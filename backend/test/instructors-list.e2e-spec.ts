@@ -27,7 +27,6 @@ describe('Instructors list (e2e)', () => {
     const location = await ds.getRepository(Location).save({
       code: 'E2E-AUS-LOC',
       name: 'E2E-AUS Zürich Ort',
-      kind: 'training_centre',
       languageRegion: 'de',
     });
     staplerId = (

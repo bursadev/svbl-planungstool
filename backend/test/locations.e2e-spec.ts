@@ -11,9 +11,7 @@ const CODE = 'E2E-LOC';
 const base = {
   code: CODE,
   name: 'Testort',
-  kind: 'training_centre',
   languageRegion: 'de',
-  city: 'Testhausen',
 };
 
 describe('Locations (e2e)', () => {
@@ -55,13 +53,13 @@ describe('Locations (e2e)', () => {
     const res = await api()
       .post('/locations')
       .set(asPlanner)
-      .send({ ...base, name: '', contactEmail: 'nope', surprise: 1 })
+      .send({ ...base, name: '', languageRegion: 'xx', surprise: 1 })
       .expect(400);
     expect(res.body.message).toBe('Eingabe ungültig.');
     expect(res.body.errors).toEqual(
       expect.arrayContaining([
         { field: 'name', message: 'Pflichtfeld.' },
-        { field: 'contactEmail', message: 'Ungültige E-Mail-Adresse.' },
+        { field: 'languageRegion', message: expect.any(String) },
         { field: 'surprise', message: 'Unbekanntes Feld.' },
       ]),
     );
@@ -77,9 +75,17 @@ describe('Locations (e2e)', () => {
     expect(created.body).toMatchObject({
       ...base,
       hostsUk: false,
-      parallelCourseCapacity: 1,
+      active: true,
       rooms: [],
     });
+    for (const removed of [
+      'kind',
+      'city',
+      'canton',
+      'parallelCourseCapacity',
+    ]) {
+      expect(created.body).not.toHaveProperty(removed);
+    }
 
     const audit = await ds
       .getRepository(AuditEntry)
@@ -88,7 +94,7 @@ describe('Locations (e2e)', () => {
     expect(audit[0].summary).toBe('hat Standort «Testort» angelegt');
 
     const list = await api()
-      .get('/locations?q=testhaus')
+      .get('/locations?q=testort')
       .set(asInstructor)
       .expect(200);
     expect(list.body.map((l: { id: string }) => l.id)).toContain(id);

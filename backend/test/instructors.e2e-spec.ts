@@ -56,7 +56,6 @@ describe('Instructors (e2e)', () => {
       await ds.getRepository(Location).save({
         code: 'E2EI-LOC',
         name: 'E2EI Ort',
-        kind: 'training_centre',
         languageRegion: 'de',
       })
     ).id;
@@ -64,7 +63,6 @@ describe('Instructors (e2e)', () => {
       await ds.getRepository(Location).save({
         code: 'E2EI-LOC2',
         name: 'E2EI Zweitort',
-        kind: 'training_centre',
         languageRegion: 'de',
       })
     ).id;

@@ -117,7 +117,6 @@ export function buildSnapshot(
         name: 'Rupperswil',
         languageRegion: Language.De,
         hostsUk: true,
-        parallelCourseCapacity: 2,
         active: true,
       },
       {
@@ -126,7 +125,6 @@ export function buildSnapshot(
         name: 'Marly',
         languageRegion: Language.Fr,
         hostsUk: true,
-        parallelCourseCapacity: 1,
         active: true,
       },
       {
@@ -135,7 +133,6 @@ export function buildSnapshot(
         name: 'Bern',
         languageRegion: Language.De,
         hostsUk: false,
-        parallelCourseCapacity: 1,
         active: true,
       },
     ]),

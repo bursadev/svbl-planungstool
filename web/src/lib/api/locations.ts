@@ -4,7 +4,6 @@ import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language } from "../format";
 
-export type LocationKind = "training_centre" | "customer_site";
 export type RoomKind = "theory" | "practice_hall" | "outdoor";
 
 export type Room = {
@@ -21,17 +20,8 @@ export type Location = {
   id: string;
   code: string;
   name: string;
-  kind: LocationKind;
-  addressLine: string | null;
-  postalCode: string | null;
-  city: string | null;
-  canton: string | null;
   languageRegion: Language;
   hostsUk: boolean;
-  parallelCourseCapacity: number;
-  contactName: string | null;
-  contactEmail: string | null;
-  contactPhone: string | null;
   active: boolean;
   rooms: Room[];
   createdAt: string;
@@ -41,17 +31,8 @@ export type Location = {
 export type CreateLocation = {
   code: string;
   name: string;
-  kind: LocationKind;
-  addressLine?: string | null;
-  postalCode?: string | null;
-  city?: string | null;
-  canton?: string | null;
   languageRegion: Language;
   hostsUk?: boolean;
-  parallelCourseCapacity?: number;
-  contactName?: string | null;
-  contactEmail?: string | null;
-  contactPhone?: string | null;
   active?: boolean;
 };
 
@@ -66,18 +47,16 @@ export type CreateRoom = {
 
 export type UpdateRoom = Partial<CreateRoom>;
 
-/** Filters of `GET /locations` and its CSV export; `q` matches code, name, address and contact. */
+/** Filters of `GET /locations`; `q` matches code and name. */
 export type LocationFilters = ListPageParams & {
   q?: string;
-  kind?: LocationKind;
   languageRegion?: Language;
   hostsUk?: boolean;
-  canton?: string;
 };
 
 export const LOCATIONS_PATH = "/locations";
 
-/** The filters as API query parameters (also for «Gefilterte Ansicht exportieren»). */
+/** The filters as API query parameters. */
 export function locationQuery(filters: LocationFilters = {}): Record<string, string | number | undefined> {
   const { hostsUk, ...rest } = filters;
   return { ...rest, hostsUk: hostsUk === undefined ? undefined : String(hostsUk) };
@@ -96,11 +75,6 @@ export function listLocationsPage(filters: LocationFilters, fetcher: ApiFetcher 
   return fetchPage<Location>(withQuery(LOCATIONS_PATH, locationQuery(filters)), fetcher);
 }
 
-/** Cantons used by any Standort, upper case, for the filter. */
-export function listLocationCantons(fetcher: ApiFetcher = apiFetch): Promise<string[]> {
-  return fetcher<string[]>(`${LOCATIONS_PATH}/cantons`);
-}
-
 /** One Standort with its rooms; throws `ApiError` 404 when it does not exist. */
 export function getLocation(id: string, fetcher: ApiFetcher = apiFetch): Promise<Location> {
   return fetcher<Location>(`/locations/${encodeURIComponent(id)}`);
@@ -110,11 +84,7 @@ export function createLocation(dto: CreateLocation, fetcher: ApiFetcher = apiFet
   return fetcher<Location>("/locations", { method: "POST", body: dto });
 }
 
-export function updateLocation(
-  id: string,
-  dto: UpdateLocation,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<Location> {
+export function updateLocation(id: string, dto: UpdateLocation, fetcher: ApiFetcher = apiFetch): Promise<Location> {
   return fetcher<Location>(`/locations/${encodeURIComponent(id)}`, { method: "PATCH", body: dto });
 }
 
@@ -133,42 +103,4 @@ export function updateRoom(id: string, dto: UpdateRoom, fetcher: ApiFetcher = ap
 
 export function deleteRoom(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
   return fetcher<void>(`/rooms/${encodeURIComponent(id)}`, { method: "DELETE" });
-}
-
-/** Travel time between two Standorte; stored in both directions (symmetric). */
-export type LocationDistance = {
-  fromLocation: { id: string; code: string; name: string };
-  toLocation: { id: string; code: string; name: string };
-  travelMinutes: number;
-};
-
-export type UpsertLocationDistance = {
-  fromLocationId: string;
-  toLocationId: string;
-  travelMinutes: number;
-};
-
-/** Every stored pair, both directions, ordered by the location names. */
-export function listLocationDistances(fetcher: ApiFetcher = apiFetch): Promise<LocationDistance[]> {
-  return fetcher<LocationDistance[]>("/location-distances");
-}
-
-/** Creates or overwrites the pair in both directions. */
-export function setLocationDistance(
-  dto: UpsertLocationDistance,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<LocationDistance> {
-  return fetcher<LocationDistance>("/location-distances", { method: "PUT", body: dto });
-}
-
-/** Removes the pair in both directions. */
-export function deleteLocationDistance(
-  fromLocationId: string,
-  toLocationId: string,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<void> {
-  return fetcher<void>(
-    `/location-distances/${encodeURIComponent(fromLocationId)}/${encodeURIComponent(toLocationId)}`,
-    { method: "DELETE" },
-  );
 }

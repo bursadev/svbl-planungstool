@@ -25,7 +25,6 @@ import { InstructorLocation } from '../instructors/instructor-location.entity.js
 import { InstructorQualification } from '../instructors/instructor-qualification.entity.js';
 import { Instructor } from '../instructors/instructor.entity.js';
 import { Qualification } from '../instructors/qualification.entity.js';
-import { LocationDistance } from '../locations/location-distance.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { Room } from '../locations/room.entity.js';
 import { DemandApprentice } from '../planning/demand-apprentice.entity.js';
@@ -48,7 +47,6 @@ export const ALL_ENTITIES = [
   User,
   Location,
   Room,
-  LocationDistance,
   DeviceType,
   DeviceTypeQualification,
   Device,

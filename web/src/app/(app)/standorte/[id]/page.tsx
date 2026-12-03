@@ -13,8 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { listDevicesAtLocation } from "@/lib/api/devices";
 import { getLocation } from "@/lib/api/locations";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
-import { formatAddress } from "@/lib/format";
-import { LANGUAGE_LABELS, LOCATION_KIND_LABELS } from "@/lib/labels";
+import { LANGUAGE_LABELS } from "@/lib/labels";
 
 type StandortPageProps = {
   params: Promise<{ id: string }>;
@@ -50,9 +49,6 @@ export default async function StandortPage({ params }: StandortPageProps) {
   ]);
   if (!location) notFound();
 
-  const address = formatAddress(location);
-  const hasContact = Boolean(location.contactName || location.contactEmail || location.contactPhone);
-
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -72,36 +68,8 @@ export default async function StandortPage({ params }: StandortPageProps) {
             <MetaItem label="Code">
               <span className="font-mono">{location.code}</span>
             </MetaItem>
-            <MetaItem label="Art">
-              <span className="inline-flex items-center gap-2">
-                {LOCATION_KIND_LABELS[location.kind]}
-                {location.hostsUk ? <UkBadge /> : null}
-              </span>
-            </MetaItem>
-            <MetaItem label="Adresse">{address || <span className="text-muted-foreground">–</span>}</MetaItem>
+            <MetaItem label="ÜK-Standort">{location.hostsUk ? <UkBadge /> : "nein"}</MetaItem>
             <MetaItem label="Sprachregion">{LANGUAGE_LABELS[location.languageRegion]}</MetaItem>
-            <MetaItem label="Parallele Kurse">
-              <span className="font-mono tabular-nums">{location.parallelCourseCapacity}</span>
-            </MetaItem>
-            <MetaItem label="Kontakt">
-              {hasContact ? (
-                <span className="inline-flex flex-wrap items-center gap-x-2">
-                  {location.contactName ? <span>{location.contactName}</span> : null}
-                  {location.contactEmail ? (
-                    <a href={`mailto:${location.contactEmail}`} className="text-accent hover:underline">
-                      {location.contactEmail}
-                    </a>
-                  ) : null}
-                  {location.contactPhone ? (
-                    <a href={`tel:${location.contactPhone}`} className="text-accent hover:underline">
-                      {location.contactPhone}
-                    </a>
-                  ) : null}
-                </span>
-              ) : (
-                <span className="text-muted-foreground">–</span>
-              )}
-            </MetaItem>
             <MetaItem label="Status">
               <ActiveBadge active={location.active} />
             </MetaItem>

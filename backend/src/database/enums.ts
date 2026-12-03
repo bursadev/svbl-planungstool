@@ -33,12 +33,6 @@ export enum UserStatus {
 }
 export const USER_STATUS_ENUM = 'user_status';
 
-export enum LocationKind {
-  TrainingCentre = 'training_centre',
-  CustomerSite = 'customer_site',
-}
-export const LOCATION_KIND_ENUM = 'location_kind';
-
 export enum RoomKind {
   Theory = 'theory',
   PracticeHall = 'practice_hall',

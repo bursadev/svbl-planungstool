@@ -3,7 +3,7 @@ import type { CourseKind, WeekdayRule } from "./api/course-types";
 import type { DeviceCategory } from "./api/device-types";
 import type { DeviceMobility, DeviceStatus } from "./api/devices";
 import type { AvailabilityKind, AvailabilityStatus, EmploymentType, InstructorStatus } from "./api/instructors";
-import type { LocationKind, RoomKind } from "./api/locations";
+import type { RoomKind } from "./api/locations";
 import type { Language } from "./format";
 
 export { LANGUAGE_LABELS, ROLE_LABELS, TRACK_LABELS } from "./format";
@@ -17,11 +17,6 @@ export const LANGUAGE_SHORT_LABELS: Record<Language, string> = {
   de: "DE",
   fr: "FR",
   it: "IT",
-};
-
-export const LOCATION_KIND_LABELS: Record<LocationKind, string> = {
-  training_centre: "Ausbildungszentrum",
-  customer_site: "Kundenstandort",
 };
 
 export const ROOM_KIND_LABELS: Record<RoomKind, string> = {

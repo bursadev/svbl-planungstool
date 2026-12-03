@@ -29,7 +29,6 @@ describe('Devices (e2e)', () => {
       await locations.save({
         code: 'E2ED-A',
         name: 'E2ED Alpha',
-        kind: 'training_centre',
         languageRegion: 'de',
       })
     ).id;
@@ -37,7 +36,6 @@ describe('Devices (e2e)', () => {
       await locations.save({
         code: 'E2ED-B',
         name: 'E2ED Beta',
-        kind: 'training_centre',
         languageRegion: 'de',
       })
     ).id;

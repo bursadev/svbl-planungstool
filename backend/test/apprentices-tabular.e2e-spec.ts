@@ -27,7 +27,6 @@ describe('Apprentices list (e2e)', () => {
     const location = await ds.getRepository(Location).save({
       code: 'E2E-BS-LLOC',
       name: 'E2E-BS-L Zentrum',
-      kind: 'training_centre',
       languageRegion: 'de',
     });
     const school = await ds.getRepository(VocationalSchool).save({

@@ -56,13 +56,3 @@ export const TRACK_LABELS: Record<Track, string> = {
   efz: "EFZ",
   eba: "EBA",
 };
-
-/** `Hauptstrasse 1, 5102 Rupperswil`; parts that are missing are left out, empty when nothing is set. */
-export function formatAddress(address: {
-  addressLine?: string | null;
-  postalCode?: string | null;
-  city?: string | null;
-}): string {
-  const place = [address.postalCode, address.city].filter(Boolean).join(" ");
-  return [address.addressLine, place].filter(Boolean).join(", ");
-}

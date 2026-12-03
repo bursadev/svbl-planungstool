@@ -43,8 +43,8 @@ describe('Schema', () => {
 
     async function location(code: string): Promise<string> {
       const [row] = await qr.query(
-        `INSERT INTO "location" (code, name, kind, language_region)
-         VALUES ($1, $1, 'training_centre', 'de') RETURNING id`,
+        `INSERT INTO "location" (code, name, language_region)
+         VALUES ($1, $1, 'de') RETURNING id`,
         [code],
       );
       return row.id;

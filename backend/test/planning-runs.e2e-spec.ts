@@ -45,10 +45,8 @@ describe('Planning runs (e2e)', () => {
       await ds.getRepository(Location).save({
         code: 'E2ER-LOC',
         name: 'E2ER Ort',
-        kind: 'training_centre',
         languageRegion: 'de',
         hostsUk: true,
-        parallelCourseCapacity: 2,
       })
     ).id;
     ids.room = (

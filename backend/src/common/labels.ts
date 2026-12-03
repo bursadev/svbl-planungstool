@@ -7,7 +7,6 @@ import {
   EmploymentType,
   InstructorStatus,
   Language,
-  LocationKind,
   RoomKind,
   Track,
   WeekdayRule,
@@ -27,11 +26,6 @@ export const LANGUAGE_LABELS: Record<Language, string> = {
 export const TRACK_LABELS: Record<Track, string> = {
   [Track.Efz]: 'EFZ',
   [Track.Eba]: 'EBA',
-};
-
-export const LOCATION_KIND_LABELS: Record<LocationKind, string> = {
-  [LocationKind.TrainingCentre]: 'Ausbildungszentrum',
-  [LocationKind.CustomerSite]: 'Kundenstandort',
 };
 
 export const ROOM_KIND_LABELS: Record<RoomKind, string> = {
@@ -85,4 +79,3 @@ export const APPRENTICE_STATUS_LABELS: Record<ApprenticeStatus, string> = {
   [ApprenticeStatus.Finished]: 'abgeschlossen',
   [ApprenticeStatus.Dropped]: 'abgebrochen',
 };
-

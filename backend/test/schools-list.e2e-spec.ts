@@ -24,7 +24,6 @@ describe('Vocational schools list (e2e)', () => {
       await ds.getRepository(Location).save({
         code: 'E2E-BS-SLOC',
         name: 'E2E-BS-S Zentrum',
-        kind: 'training_centre',
         languageRegion: 'de',
       })
     ).id;

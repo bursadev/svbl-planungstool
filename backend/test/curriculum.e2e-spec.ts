@@ -38,7 +38,6 @@ describe('Curriculum (e2e)', () => {
       await ds.getRepository(Location).save({
         code: 'E2EB-LOC',
         name: 'E2EB Ort',
-        kind: 'training_centre',
         languageRegion: 'de',
       })
     ).id;

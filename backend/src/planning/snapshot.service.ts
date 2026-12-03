@@ -322,7 +322,6 @@ export class SnapshotService {
           name: l.name,
           languageRegion: l.languageRegion,
           hostsUk: l.hostsUk,
-          parallelCourseCapacity: l.parallelCourseCapacity,
           active: l.active,
         })),
       ),

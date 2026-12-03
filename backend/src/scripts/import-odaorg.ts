@@ -28,7 +28,6 @@ import {
   EnrollmentStatus,
   InstructorStatus,
   Language,
-  LocationKind,
   RoomKind,
   Track,
   WeekdayRule,
@@ -421,20 +420,6 @@ export async function buildPlan(): Promise<Plan> {
       )
       .map((d) => str(d.standortId)),
   );
-  const concurrent = new Map<string, number>();
-  {
-    const perDay = new Map<string, Set<string>>();
-    for (const b of bookings) {
-      if (!b.date || !b.durchfId) continue;
-      const k = `${b.location}|${b.date}`;
-      if (!perDay.has(k)) perDay.set(k, new Set());
-      perDay.get(k)!.add(b.durchfId);
-    }
-    for (const [k, set] of perDay) {
-      const loc = k.split('|')[0];
-      concurrent.set(loc, Math.max(concurrent.get(loc) ?? 0, set.size));
-    }
-  }
   const usedCodes = new Set<string>();
   const standortById = new Map<string, string>();
   for (const s of standorte) {
@@ -450,23 +435,15 @@ export async function buildPlan(): Promise<Plan> {
     for (let n = 2; usedCodes.has(code); n++) code = `${code.slice(0, 3)}${n}`;
     usedCodes.add(code);
     if (s.id) standortById.set(s.id, name);
-    // Post premises, customer sites and company addresses are customer sites; ONLINE / Zeiterfassung /
-    // Medien are OdAOrg bookkeeping rows, kept but inactive so they stay out of the planning lists.
-    const customerSite =
-      /^(post|poste)\b|^centre (colis|courrier)|^secteur|extern|bei firma|externe|esterno|presso|konsag/i.test(
-        name,
-      ) || /\b(AG|SA|GmbH|Firma)\b/.test(str(s.beschreibung));
+    // ONLINE / Zeiterfassung / Medien are OdAOrg bookkeeping rows, kept but inactive so they stay out of
+    // the planning lists.
     const bookkeeping = /online|zeiterfassung|medien/i.test(name);
     if (bookkeeping) issue(plan, 'bookkeeping Standort imported inactive');
     plan.locations.push({
       code,
       name,
-      kind: customerSite
-        ? LocationKind.CustomerSite
-        : LocationKind.TrainingCentre,
       languageRegion: winner(standortVotes, str(s.id)) ?? langOfName(name),
       hostsUk: ukStandorte.has(str(s.id)),
-      parallelCourseCapacity: Math.max(1, concurrent.get(name) ?? 1),
       active: str(s.status) !== 'Inaktiv' && !bookkeeping,
     });
   }

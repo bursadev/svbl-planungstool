@@ -31,7 +31,6 @@ export interface SnapshotLocation {
   name: string;
   languageRegion: Language;
   hostsUk: boolean;
-  parallelCourseCapacity: number;
   active: boolean;
 }
 

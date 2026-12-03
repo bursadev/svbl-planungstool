@@ -120,7 +120,7 @@ export function scoreSlot(
 /**
  * Every slot of the course inside its window: a day pattern of the week
  * that keeps the school days free, a free room of the right kind with
- * enough capacity, location capacity and device stock on every day. Weeks
+ * enough capacity and device stock on every day. Weeks
  * without a slot come back with the most frequent rejection reason.
  */
 export function feasibleSlots(
@@ -193,16 +193,6 @@ export function feasibleSlots(
     const weekReasons: string[] = [];
     let found = 0;
     for (const dates of patterns) {
-      if (
-        dates.some(
-          (d) =>
-            ledger.locationLoad(req.locationId, d) >=
-            location.parallelCourseCapacity,
-        )
-      ) {
-        weekReasons.push('Standortkapazität erreicht');
-        continue;
-      }
       const room = rooms.find((r) =>
         dates.every((d) => ledger.roomBusyOn(r.id, d) === null),
       );

@@ -43,7 +43,6 @@ describe('Lernende import from the schools’ Excel files (e2e)', () => {
     const location = await ds.getRepository(Location).save({
       code: 'E2EM-LOC',
       name: 'E2EM Ort',
-      kind: 'training_centre',
       languageRegion: 'de',
     });
     schoolId = (

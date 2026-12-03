@@ -52,7 +52,6 @@ describe('Time windows CSV and bulk (e2e)', () => {
     await ds.getRepository(Location).save({
       code: 'E2E-KTW-LOC',
       name: 'E2E-KTW Ort',
-      kind: 'training_centre',
       languageRegion: 'de',
     });
   });
