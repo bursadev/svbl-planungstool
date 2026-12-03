@@ -89,7 +89,7 @@ describe('Catalogs CSV and bulk (e2e)', () => {
   });
 
   describe('device types', () => {
-    const header = 'Code;Name;Kategorie;Aktiv;Qualifikationen';
+    const header = 'Code;Name;Qualifikationen';
 
     it('serves the template with the Qualifikationen column', async () => {
       const res = await api()
@@ -102,7 +102,7 @@ describe('Catalogs CSV and bulk (e2e)', () => {
     it('resolves qualifications by name and reports unknown ones', async () => {
       const bad = await importCsv(
         '/device-types',
-        [header, 'E2E-KAT-DT1;Stapler;Stapler;ja;E2E-KAT Nope'].join('\r\n'),
+        [header, 'E2E-KAT-DT1;Stapler;E2E-KAT Nope'].join('\r\n'),
         true,
       ).expect(200);
       expect(bad.body.errors).toEqual([
@@ -115,8 +115,8 @@ describe('Catalogs CSV and bulk (e2e)', () => {
 
       const body = [
         header,
-        'E2E-KAT-DT1;Stapler Test;Stapler;ja;E2E-KAT Kran, e2e-kat hebebühne',
-        'E2E-KAT-DT2;Kran Test;crane;ja;',
+        'E2E-KAT-DT1;Stapler Test;E2E-KAT Kran, e2e-kat hebebühne',
+        'E2E-KAT-DT2;Kran Test;',
       ].join('\r\n');
       const real = await importCsv('/device-types', body, false).expect(200);
       expect(real.body).toMatchObject({

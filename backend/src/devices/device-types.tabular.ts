@@ -1,12 +1,5 @@
-import { DEVICE_CATEGORY_LABELS } from '../common/labels.js';
 import type { TabularSpec } from '../common/tabular-spec.js';
-import {
-  bool,
-  enumOf,
-  normalizeKey,
-  refList,
-  text,
-} from '../common/tabular.js';
+import { normalizeKey, refList, text } from '../common/tabular.js';
 import { Qualification } from '../instructors/qualification.entity.js';
 import { DeviceTypeQualification } from './device-type-qualification.entity.js';
 import { DeviceType } from './device-type.entity.js';
@@ -23,7 +16,7 @@ import {
 const idsOrNull = (ids: string[]): string[] | null => (ids.length ? ids : null);
 
 /**
- * CSV columns, import and bulk actions of `/device-types`; the key is the
+ * CSV columns, import and bulk delete of `/device-types`; the key is the
  * code. The qualifications are a list in one cell (by name) and replace the
  * current ones like `PUT /device-types/:id/qualifications`; an empty cell
  * clears them.
@@ -35,27 +28,17 @@ export const DEVICE_TYPES_TABULAR: TabularSpec<DeviceType> = {
   fileName: 'geraetetypen',
   label: (t) => t.name ?? t.code,
   columns: [
-    text('Code', 'code', { required: true, examples: ['STAPLER-S', 'HAB'] }),
+    text('Code', 'code', { required: true, examples: ['GG', 'HAB 3a'] }),
     text('Name', 'name', {
       required: true,
-      examples: ['Stapler Kat. S', 'Hubarbeitsbühne'],
+      examples: ['Gegengewichtsstapler', 'Hubarbeitsbühne Kat. 3a'],
     }),
-    enumOf('Kategorie', 'category', DEVICE_CATEGORY_LABELS, {
-      required: true,
-      examples: ['Stapler', 'Hebebühne'],
-    }),
-    bool('Aktiv', 'active', { examples: ['ja', 'ja'] }),
     refList('Qualifikationen', 'qualificationIds', 'qualifications', {
       nullable: true,
       get: (t: DeviceTypeView) => t.qualifications.map((q) => q.name),
       examples: ['Staplerfahrer-Ausbildner', ''],
     }),
   ],
-  archive: {
-    archived: { active: false },
-    restored: { active: true },
-    isArchived: (t) => !t.active,
-  },
   import: {
     createDto: ImportDeviceTypeDto,
     updateDto: ImportDeviceTypeUpdateDto,
@@ -86,8 +69,6 @@ export const DEVICE_TYPES_TABULAR: TabularSpec<DeviceType> = {
       return {
         code: t.code,
         name: t.name,
-        category: t.category,
-        active: t.active,
         qualificationIds: idsOrNull(t.qualifications.map((q) => q.id)),
       };
     },

@@ -14,12 +14,10 @@ import { Cohort } from '../curriculum/cohort.entity.js';
 import { CurriculumModulePrerequisite } from '../curriculum/curriculum-module-prerequisite.entity.js';
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
 import { TimeWindow } from '../curriculum/time-window.entity.js';
-import { DeviceMove } from '../devices/device-move.entity.js';
 import { DeviceReservation } from '../devices/device-reservation.entity.js';
 import { DeviceTypeQualification } from '../devices/device-type-qualification.entity.js';
 import { DeviceType } from '../devices/device-type.entity.js';
 import { Device } from '../devices/device.entity.js';
-import { MaintenanceWindow } from '../devices/maintenance-window.entity.js';
 import { Availability } from '../instructors/availability.entity.js';
 import { InstructorLocation } from '../instructors/instructor-location.entity.js';
 import { InstructorQualification } from '../instructors/instructor-qualification.entity.js';
@@ -50,8 +48,6 @@ export const ALL_ENTITIES = [
   DeviceType,
   DeviceTypeQualification,
   Device,
-  DeviceMove,
-  MaintenanceWindow,
   DeviceReservation,
   Qualification,
   Instructor,

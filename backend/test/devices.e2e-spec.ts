@@ -22,7 +22,7 @@ describe('Devices (e2e)', () => {
     typeId = (
       await ds
         .getRepository(DeviceType)
-        .save({ code: 'E2ED-DT', name: 'E2ED Typ', category: 'forklift' })
+        .save({ code: 'E2ED-DT', name: 'E2ED Typ' })
     ).id;
     const locations = ds.getRepository(Location);
     locA = (
@@ -47,20 +47,18 @@ describe('Devices (e2e)', () => {
   });
 
   async function cleanup(): Promise<void> {
-    await ds.query(`DELETE FROM "device" WHERE inventory_number LIKE 'E2ED-%'`);
+    await ds.query(
+      `DELETE FROM "device" WHERE location_id IN (SELECT id FROM "location" WHERE code LIKE 'E2ED-%')`,
+    );
     await ds.query(`DELETE FROM "device_type" WHERE code = 'E2ED-DT'`);
     await ds.query(`DELETE FROM "location" WHERE code LIKE 'E2ED-%'`);
   }
 
-  it('creates, filters, moves and deletes a device', async () => {
+  it('creates, lists by Standort, updates and deletes a device', async () => {
     await api()
       .post('/devices')
       .set(asInstructor)
-      .send({
-        deviceTypeId: typeId,
-        inventoryNumber: 'E2ED-1',
-        homeLocationId: locA,
-      })
+      .send({ deviceTypeId: typeId, locationId: locA })
       .expect(403);
 
     const created = await api()
@@ -68,173 +66,71 @@ describe('Devices (e2e)', () => {
       .set(asPlanner)
       .send({
         deviceTypeId: typeId,
-        inventoryNumber: 'E2ED-1',
-        homeLocationId: locA,
-        mobility: 'mobile',
+        locationId: locA,
+        internalNumber: ' 5 ',
+        model: 'Linde R10B-01',
+        lithiumIon: true,
       })
       .expect(201);
     const id: string = created.body.id;
-    expect(created.body).toMatchObject({
-      inventoryNumber: 'E2ED-1',
-      mobility: 'mobile',
-      status: 'available',
-      deviceType: { code: 'E2ED-DT' },
-      homeLocation: { code: 'E2ED-A' },
-      currentLocation: { code: 'E2ED-A' },
-      lastMove: null,
-      moves: [],
-      maintenanceWindows: [],
+    expect(created.body).toEqual({
+      id,
+      deviceType: { id: typeId, code: 'E2ED-DT', name: 'E2ED Typ' },
+      location: { id: locA, code: 'E2ED-A', name: 'E2ED Alpha' },
+      internalNumber: '5',
+      model: 'Linde R10B-01',
+      lithiumIon: true,
     });
-
-    const moved = await api()
-      .post(`/devices/${id}/moves`)
+    const second = await api()
+      .post('/devices')
       .set(asPlanner)
-      .send({ toLocationId: locB, effectiveOn: '2020-01-01' })
+      .send({ deviceTypeId: typeId, locationId: locA, internalNumber: '12' })
       .expect(201);
-    expect(moved.body.currentLocation.code).toBe('E2ED-B');
-    expect(moved.body.lastMove).toMatchObject({
-      toLocation: { code: 'E2ED-B' },
-      effectiveOn: '2020-01-01',
-    });
-    expect(moved.body.moves[0]).toMatchObject({
-      fromLocationId: locA,
-      toLocationId: locB,
-    });
+    expect(second.body).toMatchObject({ model: null, lithiumIon: false });
 
-    const sameLocation = await api()
-      .post(`/devices/${id}/moves`)
-      .set(asPlanner)
-      .send({ toLocationId: locB, effectiveOn: '2020-06-01' })
-      .expect(400);
-    expect(sameLocation.body.message).toBe(
-      'Das Gerät steht an diesem Datum bereits an diesem Standort.',
-    );
-
-    const future = await api()
-      .post(`/devices/${id}/moves`)
-      .set(asPlanner)
-      .send({ toLocationId: locA, effectiveOn: '2999-01-01' })
-      .expect(201);
-    expect(future.body.currentLocation.code).toBe('E2ED-B');
-    expect(future.body.lastMove.toLocation.code).toBe('E2ED-A');
-
+    // Numbers sort numerically: 5 before 12.
     const atA = await api()
       .get(`/devices?locationId=${locA}`)
       .set(asInstructor)
       .expect(200);
-    expect(atA.body.map((d: { id: string }) => d.id)).toEqual([id]);
-    const mobile = await api()
-      .get(`/devices?mobility=fixed&deviceTypeId=${typeId}`)
+    expect(atA.body.map((d: { id: string }) => d.id)).toEqual([
+      id,
+      second.body.id,
+    ]);
+
+    const moved = await api()
+      .patch(`/devices/${id}`)
+      .set(asPlanner)
+      .send({ locationId: locB, model: '' })
+      .expect(200);
+    expect(moved.body).toMatchObject({
+      location: { code: 'E2ED-B' },
+      model: null,
+      internalNumber: '5',
+    });
+    const atB = await api()
+      .get(`/devices?locationId=${locB}`)
       .set(asInstructor)
       .expect(200);
-    expect(mobile.body).toEqual([]);
-
-    await api()
-      .delete(`/device-moves/${future.body.moves[0].id}`)
-      .set(asPlanner)
-      .expect(204);
-    await api().delete(`/devices/${id}`).set(asPlanner).expect(204);
-  });
-
-  it('refuses to move a fixed device and validates rentals', async () => {
-    const fixed = await api()
-      .post('/devices')
-      .set(asPlanner)
-      .send({
-        deviceTypeId: typeId,
-        inventoryNumber: 'E2ED-2',
-        homeLocationId: locA,
-      })
-      .expect(201);
-    const res = await api()
-      .post(`/devices/${fixed.body.id}/moves`)
-      .set(asPlanner)
-      .send({ toLocationId: locB, effectiveOn: '2026-10-05' })
-      .expect(409);
-    expect(res.body.message).toBe(
-      'Das Gerät ist fest installiert und kann nicht verschoben werden.',
-    );
-
-    const badRental = await api()
-      .post('/devices')
-      .set(asPlanner)
-      .send({
-        deviceTypeId: typeId,
-        inventoryNumber: 'E2ED-3',
-        homeLocationId: locA,
-        mobility: 'rental',
-        rentalFrom: '2026-11-10',
-        rentalUntil: '2026-11-01',
-      })
-      .expect(400);
-    expect(badRental.body.message).toBe(
-      'Das Mietende liegt vor dem Mietbeginn.',
-    );
+    expect(atB.body.map((d: { id: string }) => d.id)).toEqual([id]);
 
     const unknownType = await api()
       .post('/devices')
       .set(asPlanner)
       .send({
         deviceTypeId: '00000000-0000-0000-0000-000000000000',
-        inventoryNumber: 'E2ED-4',
-        homeLocationId: locA,
+        locationId: locA,
       })
       .expect(400);
     expect(unknownType.body.message).toBe('Unbekannter Gerätetyp.');
 
-    await api().delete(`/devices/${fixed.body.id}`).set(asPlanner).expect(204);
-  });
-
-  it('manages maintenance windows', async () => {
-    const device = await api()
-      .post('/devices')
-      .set(asPlanner)
-      .send({
-        deviceTypeId: typeId,
-        inventoryNumber: 'E2ED-5',
-        homeLocationId: locA,
-      })
-      .expect(201);
-    const id: string = device.body.id;
-
-    const window = await api()
-      .post(`/devices/${id}/maintenance-windows`)
-      .set(asPlanner)
-      .send({ startsOn: '2026-10-12', endsOn: '2026-10-14', note: 'Service' })
-      .expect(201);
-    expect(window.body).toMatchObject({
-      deviceId: id,
-      startsOn: '2026-10-12',
-      endsOn: '2026-10-14',
-      note: 'Service',
-    });
-
-    const backwards = await api()
-      .post(`/devices/${id}/maintenance-windows`)
-      .set(asPlanner)
-      .send({ startsOn: '2026-10-14', endsOn: '2026-10-12' })
-      .expect(400);
-    expect(backwards.body.message).toBe(
-      'Das Enddatum liegt vor dem Startdatum.',
-    );
-
-    const updated = await api()
-      .patch(`/maintenance-windows/${window.body.id}`)
-      .set(asPlanner)
-      .send({ endsOn: '2026-10-16' })
-      .expect(200);
-    expect(updated.body.endsOn).toBe('2026-10-16');
-
-    const detail = await api()
-      .get(`/devices/${id}`)
+    const types = await api()
+      .get('/device-types?q=E2ED-DT')
       .set(asInstructor)
       .expect(200);
-    expect(detail.body.maintenanceWindows).toHaveLength(1);
+    expect(types.body[0].deviceCount).toBe(2);
 
-    await api()
-      .delete(`/maintenance-windows/${window.body.id}`)
-      .set(asPlanner)
-      .expect(204);
     await api().delete(`/devices/${id}`).set(asPlanner).expect(204);
+    await api().get(`/devices/${id}`).set(asPlanner).expect(404);
   });
 });

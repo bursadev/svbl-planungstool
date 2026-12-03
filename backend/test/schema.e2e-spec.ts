@@ -123,11 +123,10 @@ describe('Schema', () => {
       const loc = await location('T1');
       const { courseDayId } = await courseWithDay(loc);
       const [type] = await qr.query(
-        `INSERT INTO "device_type" (code, name, category) VALUES ('DT', 'Test', 'forklift') RETURNING id`,
+        `INSERT INTO "device_type" (code, name) VALUES ('DT', 'Test') RETURNING id`,
       );
       const [dev] = await qr.query(
-        `INSERT INTO "device" (device_type_id, inventory_number, home_location_id)
-         VALUES ($1, 'INV-1', $2) RETURNING id`,
+        `INSERT INTO "device" (device_type_id, location_id) VALUES ($1, $2) RETURNING id`,
         [type.id, loc],
       );
       await qr.query(
@@ -146,7 +145,7 @@ describe('Schema', () => {
 
     it('needs a qualification and allows it once per device type', async () => {
       const [type] = await qr.query(
-        `INSERT INTO "device_type" (code, name, category) VALUES ('DT', 'Test', 'forklift') RETURNING id`,
+        `INSERT INTO "device_type" (code, name) VALUES ('DT', 'Test') RETURNING id`,
       );
       const [qualification] = await qr.query(
         `INSERT INTO "qualification" (name) VALUES ('Schema-Test Qualifikation') RETURNING id`,

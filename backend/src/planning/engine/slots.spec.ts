@@ -49,16 +49,25 @@ describe('feasibleSlots', () => {
     ).toBe(true);
   });
 
-  it('rejects weeks without devices and finds the practice hall otherwise', () => {
+  it('rejects weeks without free devices and finds the practice hall otherwise', () => {
     const req = request({
       courseTypeId: 'UK-2',
       seats: 20,
       blockedWeekdays: new Set(),
       window: { startsOn: '2027-03-01', endsOn: '2027-03-14' },
     });
-    const { slots, rejected } = feasibleSlots(req, ctxOf());
+    // Another UK-2 holds both forklifts on Wednesday 3 March.
+    const ctx = ctxOf();
+    ctx.ledger.bookCourse({
+      id: 'P1',
+      courseTypeId: 'UK-2',
+      days: [{ heldOn: '2027-03-03', locationId: 'RUP', roomId: null }],
+      instructorIds: [],
+      apprenticeIds: [],
+    });
+    const { slots, rejected } = feasibleSlots(req, ctx);
     expect(rejected).toEqual([
-      { weekMonday: '2027-03-01', reason: 'Geräte fehlen: 1 × Stapler' },
+      { weekMonday: '2027-03-01', reason: 'Geräte fehlen: 2 × Stapler' },
     ]);
     expect(slots.map((s) => [s.dates[0], s.roomId])).toEqual([
       ['2027-03-08', 'H1'],

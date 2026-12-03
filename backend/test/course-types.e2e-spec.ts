@@ -40,7 +40,7 @@ describe('Course types (e2e)', () => {
     deviceTypeId = (
       await ds
         .getRepository(DeviceType)
-        .save({ code: 'E2EK-DT', name: 'E2EK Gerät', category: 'forklift' })
+        .save({ code: 'E2EK-DT', name: 'E2EK Gerät' })
     ).id;
   });
 

@@ -8,10 +8,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { applyApiErrors } from "@/components/form/api-errors";
 import { FormDialog } from "@/components/form/form-dialog";
-import { SwitchRow } from "@/components/form/switch-row";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
 import {
   createDeviceType,
@@ -22,14 +20,11 @@ import {
 } from "@/lib/api/device-types";
 import type { Qualification } from "@/lib/api/qualifications";
 import { CheckboxList } from "@/components/data/checkbox-list";
-import { DEVICE_CATEGORY_LABELS } from "@/lib/labels";
 
 /** Mirrors `CreateDeviceTypeDto`; the qualification ids go to the separate PUT. */
 const schema = z.object({
   code: z.string().trim().min(1, "Pflichtfeld."),
   name: z.string().trim().min(1, "Pflichtfeld."),
-  category: z.enum(["forklift", "aerial_platform", "crane", "other"], { error: "Ungültiger Wert." }),
-  active: z.boolean(),
   qualificationIds: z.array(z.string()),
 });
 
@@ -39,14 +34,12 @@ function toFormValues(type?: DeviceType): FormValues {
   return {
     code: type?.code ?? "",
     name: type?.name ?? "",
-    category: type?.category ?? "forklift",
-    active: type?.active ?? true,
     qualificationIds: type?.qualifications.map((q) => q.id) ?? [],
   };
 }
 
 function toDto(values: FormValues): CreateDeviceType {
-  return { code: values.code, name: values.name, category: values.category, active: values.active };
+  return { code: values.code, name: values.name };
 }
 
 function sameIds(a: string[], b: string[]): boolean {
@@ -140,40 +133,6 @@ export function DeviceTypeDialog({ open, onOpenChange, type, qualifications }: D
             </FormItem>
           )}
         />
-      </div>
-
-      <div className={type ? "grid grid-cols-2 gap-3" : undefined}>
-        <FormField
-          control={form.control}
-          name="category"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Kategorie</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {Object.entries(DEVICE_CATEGORY_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        {type ? (
-          <FormField
-            control={form.control}
-            name="active"
-            render={({ field }) => <SwitchRow label="Aktiv" checked={field.value} onCheckedChange={field.onChange} />}
-          />
-        ) : null}
       </div>
 
       <FormField

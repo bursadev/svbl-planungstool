@@ -6,8 +6,6 @@ import type {
   AvailabilityStatus,
   CourseKind,
   CourseStatus,
-  DeviceMobility,
-  DeviceStatus,
   EmploymentType,
   InstructorStatus,
   Language,
@@ -126,13 +124,7 @@ export interface SnapshotDeviceQualification {
 export interface SnapshotDevice {
   id: string;
   deviceTypeId: string;
-  homeLocationId: string;
-  mobility: DeviceMobility;
-  status: DeviceStatus;
-  rentalFrom: IsoDate | null;
-  rentalUntil: IsoDate | null;
-  moves: { effectiveOn: IsoDate; toLocationId: string }[];
-  maintenance: { startsOn: IsoDate; endsOn: IsoDate }[];
+  locationId: string;
 }
 
 export interface SnapshotCourseDay {

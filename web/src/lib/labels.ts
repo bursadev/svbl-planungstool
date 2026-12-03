@@ -1,7 +1,5 @@
 import type { ApprenticeStatus } from "./api/apprentices";
 import type { CourseKind, WeekdayRule } from "./api/course-types";
-import type { DeviceCategory } from "./api/device-types";
-import type { DeviceMobility, DeviceStatus } from "./api/devices";
 import type { AvailabilityKind, AvailabilityStatus, EmploymentType, InstructorStatus } from "./api/instructors";
 import type { RoomPurpose } from "./api/locations";
 import type { Language } from "./format";
@@ -26,25 +24,6 @@ export const ROOM_PURPOSE_LABELS: Record<RoomPurpose, string> = {
 
 /** Purposes in display order. */
 export const ROOM_PURPOSES: RoomPurpose[] = ["theory", "practice"];
-
-export const DEVICE_CATEGORY_LABELS: Record<DeviceCategory, string> = {
-  forklift: "Stapler",
-  aerial_platform: "Hebebühne",
-  crane: "Kran",
-  other: "Andere",
-};
-
-export const DEVICE_MOBILITY_LABELS: Record<DeviceMobility, string> = {
-  fixed: "fest",
-  mobile: "mobil",
-  rental: "Miete",
-};
-
-export const DEVICE_STATUS_LABELS: Record<DeviceStatus, string> = {
-  available: "verfügbar",
-  maintenance: "in Wartung",
-  retired: "ausgemustert",
-};
 
 export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   employee: "Angestellt",

@@ -15,7 +15,6 @@ import { Cohort } from '../curriculum/cohort.entity.js';
 import { CurriculumModulePrerequisite } from '../curriculum/curriculum-module-prerequisite.entity.js';
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
 import { TimeWindow } from '../curriculum/time-window.entity.js';
-import { DeviceMove } from '../devices/device-move.entity.js';
 import { DeviceTypeQualification } from '../devices/device-type-qualification.entity.js';
 import { DeviceType } from '../devices/device-type.entity.js';
 import { Device } from '../devices/device.entity.js';
@@ -33,9 +32,6 @@ import {
   AvailabilityStatus,
   CourseKind,
   CourseStatus,
-  DeviceCategory,
-  DeviceMobility,
-  DeviceStatus,
   EmploymentType,
   EnrollmentChannel,
   EnrollmentStatus,
@@ -232,19 +228,16 @@ async function seed(em: EntityManager): Promise<void> {
     {
       code: 'STS',
       name: 'Stapler Kat. S',
-      category: DeviceCategory.Forklift,
       cert: 'SUVA',
     },
     {
       code: 'STR1',
       name: 'Stapler Kat. R1',
-      category: DeviceCategory.Forklift,
       cert: 'SUVA',
     },
     {
       code: 'HB',
       name: 'Hebebühne',
-      category: DeviceCategory.AerialPlatform,
       cert: 'IPAF',
     },
   ];
@@ -253,7 +246,6 @@ async function seed(em: EntityManager): Promise<void> {
     const dt = await insert(DeviceType, {
       code: d.code,
       name: d.name,
-      category: d.category,
     });
     devTypes.set(d.code, dt);
     await insert(DeviceTypeQualification, {
@@ -895,68 +887,26 @@ async function seed(em: EntityManager): Promise<void> {
   }
 
   // --- Devices ------------------------------------------------------------
-  type DeviceSeed = {
-    id: string;
-    type: string;
-    loc: string;
-    status?: DeviceStatus;
-    mobility?: DeviceMobility;
-    moveTo?: { kw: number; to: string };
-    rental?: { from: number; until: number; vendor: string };
-  };
-  const deviceData: DeviceSeed[] = [
-    ...[1, 2, 3, 4, 5].map((n) => ({
-      id: `RUP-S${n}`,
-      type: 'STS',
-      loc: 'RUP',
-      status: n === 5 ? DeviceStatus.Maintenance : DeviceStatus.Available,
-    })),
-    { id: 'RUP-H1', type: 'HB', loc: 'RUP', mobility: DeviceMobility.Mobile },
-    {
-      id: 'RUP-H2',
-      type: 'HB',
-      loc: 'RUP',
-      mobility: DeviceMobility.Mobile,
-      moveTo: { kw: 41, to: 'BER' },
-    },
-    {
-      id: 'MIETE-H1',
-      type: 'HB',
-      loc: 'GIU',
-      mobility: DeviceMobility.Rental,
-      rental: { from: 45, until: 46, vendor: 'Rent-a-Lift AG' },
-    },
-    { id: 'BER-S1', type: 'STS', loc: 'BER' },
-    { id: 'BER-S2', type: 'STS', loc: 'BER' },
-    { id: 'BER-S3', type: 'STS', loc: 'BER' },
-    { id: 'BER-H1', type: 'HB', loc: 'BER', mobility: DeviceMobility.Mobile },
-    { id: 'BER-H2', type: 'HB', loc: 'BER', mobility: DeviceMobility.Mobile },
-    ...[1, 2, 3, 4].map((n) => ({ id: `RUM-S${n}`, type: 'STS', loc: 'RUM' })),
-    ...[1, 2, 3].map((n) => ({ id: `MAR-S${n}`, type: 'STS', loc: 'MAR' })),
-    { id: 'GIU-S1', type: 'STS', loc: 'GIU' },
-    { id: 'GIU-S2', type: 'STS', loc: 'GIU' },
-    { id: 'GIU-H1', type: 'HB', loc: 'GIU', mobility: DeviceMobility.Mobile },
-    ...[1, 2, 3].map((n) => ({ id: `ZOF-R${n}`, type: 'STR1', loc: 'ZOF' })),
+  const deviceData: { nr: string; type: string; loc: string }[] = [
+    ...[1, 2, 3, 4, 5].map((n) => ({ nr: `S${n}`, type: 'STS', loc: 'RUP' })),
+    { nr: 'H1', type: 'HB', loc: 'RUP' },
+    { nr: 'H2', type: 'HB', loc: 'RUP' },
+    ...[1, 2, 3].map((n) => ({ nr: `S${n}`, type: 'STS', loc: 'BER' })),
+    { nr: 'H1', type: 'HB', loc: 'BER' },
+    { nr: 'H2', type: 'HB', loc: 'BER' },
+    ...[1, 2, 3, 4].map((n) => ({ nr: `S${n}`, type: 'STS', loc: 'RUM' })),
+    ...[1, 2, 3].map((n) => ({ nr: `S${n}`, type: 'STS', loc: 'MAR' })),
+    { nr: 'S1', type: 'STS', loc: 'GIU' },
+    { nr: 'S2', type: 'STS', loc: 'GIU' },
+    { nr: 'H1', type: 'HB', loc: 'GIU' },
+    ...[1, 2, 3].map((n) => ({ nr: `R${n}`, type: 'STR1', loc: 'ZOF' })),
   ];
   for (const d of deviceData) {
-    const dev = await insert(Device, {
+    await insert(Device, {
       deviceTypeId: devTypes.get(d.type)!.id,
-      inventoryNumber: d.id,
-      homeLocationId: locations.get(d.loc)!.id,
-      mobility: d.mobility ?? DeviceMobility.Fixed,
-      status: d.status ?? DeviceStatus.Available,
-      rentalFrom: d.rental ? iso(monday(d.rental.from)) : null,
-      rentalUntil: d.rental ? iso(addDays(monday(d.rental.until), 6)) : null,
-      rentalVendor: d.rental?.vendor ?? null,
+      locationId: locations.get(d.loc)!.id,
+      internalNumber: d.nr,
     });
-    if (d.moveTo) {
-      await insert(DeviceMove, {
-        deviceId: dev.id,
-        fromLocationId: locations.get(d.loc)!.id,
-        toLocationId: locations.get(d.moveTo.to)!.id,
-        effectiveOn: iso(monday(d.moveTo.kw)),
-      });
-    }
   }
 
   // --- Courses, days, assignments ----------------------------------------

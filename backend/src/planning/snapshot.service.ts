@@ -13,11 +13,9 @@ import { CurriculumModulePrerequisite } from '../curriculum/curriculum-module-pr
 import { CurriculumModule } from '../curriculum/curriculum-module.entity.js';
 import { TimeWindow } from '../curriculum/time-window.entity.js';
 import { ApprenticeStatus } from '../database/enums.js';
-import { DeviceMove } from '../devices/device-move.entity.js';
 import { DeviceTypeQualification } from '../devices/device-type-qualification.entity.js';
 import { DeviceType } from '../devices/device-type.entity.js';
 import { Device } from '../devices/device.entity.js';
-import { MaintenanceWindow } from '../devices/maintenance-window.entity.js';
 import { Availability } from '../instructors/availability.entity.js';
 import { InstructorQualification } from '../instructors/instructor-qualification.entity.js';
 import { Instructor } from '../instructors/instructor.entity.js';
@@ -100,8 +98,6 @@ export class SnapshotService {
       deviceTypes,
       deviceQualifications,
       devices,
-      deviceMoves,
-      maintenanceWindows,
       schools,
       classes,
       classDays,
@@ -129,8 +125,6 @@ export class SnapshotService {
       r(DeviceType).find(),
       r(DeviceTypeQualification).find(),
       r(Device).find(),
-      r(DeviceMove).find(),
-      r(MaintenanceWindow).find(),
       withApprentices ? r(VocationalSchool).find() : [],
       withApprentices ? r(SchoolClass).find() : [],
       withApprentices
@@ -191,8 +185,6 @@ export class SnapshotService {
       instructorQualifications,
       (x) => x.instructorId,
     );
-    const movesOf = groupBy(deviceMoves, (x) => x.deviceId);
-    const maintenanceWindowsOf = groupBy(maintenanceWindows, (x) => x.deviceId);
     const enrolledOf = groupBy(enrollmentRows, (x) => x.course_id);
     const coveredOf = groupBy(coveredRows, (x) => x.apprentice_id);
 
@@ -387,19 +379,7 @@ export class SnapshotService {
         devices.map((d) => ({
           id: d.id,
           deviceTypeId: d.deviceTypeId,
-          homeLocationId: d.homeLocationId,
-          mobility: d.mobility,
-          status: d.status,
-          rentalFrom: d.rentalFrom,
-          rentalUntil: d.rentalUntil,
-          moves: (movesOf.get(d.id) ?? []).map((m) => ({
-            effectiveOn: m.effectiveOn,
-            toLocationId: m.toLocationId,
-          })),
-          maintenance: (maintenanceWindowsOf.get(d.id) ?? []).map((m) => ({
-            startsOn: m.startsOn,
-            endsOn: m.endsOn,
-          })),
+          locationId: d.locationId,
         })),
       ),
       courses: byId(snapshotCourses),

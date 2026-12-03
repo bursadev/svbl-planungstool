@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
-  ActiveBadge,
   BulkBar,
   DataTable,
   DataTableCell,
@@ -24,9 +23,8 @@ import { DEVICE_TYPES_PATH, deleteDeviceType, type DeviceType } from "@/lib/api/
 import type { Qualification } from "@/lib/api/qualifications";
 import { CatalogToolbar } from "./catalog-toolbar";
 import { DeviceTypeDialog } from "./device-type-dialog";
-import { DEVICE_CATEGORY_LABELS } from "@/lib/labels";
 
-const COLUMNS = 7;
+const COLUMNS = 6;
 
 type DeviceTypesPanelProps = {
   types: DeviceType[];
@@ -38,8 +36,8 @@ type DeviceTypesPanelProps = {
 };
 
 /**
- * Tab «Gerätetypen»: toolbar with search, archive filter and CSV, a selectable table for bulk
- * archive / restore / delete, and per-row edit and delete.
+ * Tab «Gerätetypen»: toolbar with search and CSV, a selectable table for bulk delete, and per-row
+ * edit and delete (refused while Geräte or Kurstypen use the type). «Geräte» counts all Standorte.
  */
 export function DeviceTypesPanel({ types, qualifications, filters, filtered }: DeviceTypesPanelProps) {
   const router = useRouter();
@@ -83,6 +81,7 @@ export function DeviceTypesPanel({ types, qualifications, filters, filtered }: D
         searchPlaceholder="Code, Name"
         filters={filters}
         filtered={filtered}
+        archive={false}
       >
         <Button onClick={openCreate}>
           <PlusIcon data-icon="inline-start" />
@@ -91,16 +90,15 @@ export function DeviceTypesPanel({ types, qualifications, filters, filtered }: D
       </CatalogToolbar>
 
       <SelectionProvider ids={types.map((type) => type.id)}>
-        <BulkBar basePath={DEVICE_TYPES_PATH} plural="Gerätetypen" />
+        <BulkBar basePath={DEVICE_TYPES_PATH} plural="Gerätetypen" canArchive={false} />
         <DataTable>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <SelectAllHead />
               <DataTableHead>Code</DataTableHead>
               <DataTableHead>Name</DataTableHead>
-              <DataTableHead>Kategorie</DataTableHead>
+              <DataTableHead className="text-right">Geräte</DataTableHead>
               <DataTableHead>Qualifikation</DataTableHead>
-              <DataTableHead>Status</DataTableHead>
               <DataTableHead className="w-0">
                 <span className="sr-only">Aktionen</span>
               </DataTableHead>
@@ -118,7 +116,9 @@ export function DeviceTypesPanel({ types, qualifications, filters, filtered }: D
                     <SelectCell id={type.id} label={type.name} />
                     <DataTableCell className="font-mono">{type.code}</DataTableCell>
                     <DataTableCell className="font-medium">{type.name}</DataTableCell>
-                    <DataTableCell>{DEVICE_CATEGORY_LABELS[type.category]}</DataTableCell>
+                    <DataTableCell className="text-right font-mono tabular-nums">
+                      {type.deviceCount || <span className="text-muted-foreground">–</span>}
+                    </DataTableCell>
                     <DataTableCell className="max-w-md whitespace-normal">
                       {type.qualifications.length === 0 ? (
                         <span className="text-muted-foreground">–</span>
@@ -131,9 +131,6 @@ export function DeviceTypesPanel({ types, qualifications, filters, filtered }: D
                           ))}
                         </div>
                       )}
-                    </DataTableCell>
-                    <DataTableCell>
-                      <ActiveBadge active={type.active} />
                     </DataTableCell>
                     <DataTableCell className="py-1.5 text-right">
                       <div className="flex justify-end gap-1">

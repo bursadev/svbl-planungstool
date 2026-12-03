@@ -1,101 +1,35 @@
 import { PartialType } from '@nestjs/mapped-types';
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  IsUUID,
-} from 'class-validator';
-import { ListPageQuery } from '../../common/list-query.js';
-import { IsDateOnly } from '../../common/validators.js';
-import { DeviceMobility, DeviceStatus } from '../../database/enums.js';
+import { IsBoolean, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class CreateDeviceDto {
   @IsUUID()
   deviceTypeId: string;
 
-  @IsString()
-  @IsNotEmpty()
-  inventoryNumber: string;
-
   @IsUUID()
-  homeLocationId: string;
-
-  @IsOptional()
-  @IsEnum(DeviceMobility)
-  mobility?: DeviceMobility;
-
-  @IsOptional()
-  @IsEnum(DeviceStatus)
-  status?: DeviceStatus;
-
-  @IsOptional()
-  @IsDateOnly()
-  rentalFrom?: string | null;
-
-  @IsOptional()
-  @IsDateOnly()
-  rentalUntil?: string | null;
+  locationId: string;
 
   @IsOptional()
   @IsString()
-  rentalVendor?: string | null;
+  internalNumber?: string | null;
 
   @IsOptional()
   @IsString()
-  notes?: string | null;
+  model?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  lithiumIon?: boolean;
 }
 
 export class UpdateDeviceDto extends PartialType(CreateDeviceDto) {}
 
-/** Filters of GET /devices (and its CSV export); all optional. */
-export class ListDevicesQuery extends ListPageQuery {
-  /** Words matched against inventory number, type, home location, vendor and notes. */
-  @IsOptional()
-  @IsString()
-  q?: string;
-
-  @IsOptional()
-  @IsUUID()
-  deviceTypeId?: string;
-
+/** Filters of GET /devices; both optional. */
+export class ListDevicesQuery {
   @IsOptional()
   @IsUUID()
   locationId?: string;
 
   @IsOptional()
-  @IsEnum(DeviceMobility)
-  mobility?: DeviceMobility;
-
-  @IsOptional()
-  @IsEnum(DeviceStatus)
-  status?: DeviceStatus;
-}
-
-export class CreateDeviceMoveDto {
   @IsUUID()
-  toLocationId: string;
-
-  @IsDateOnly()
-  effectiveOn: string;
-
-  @IsOptional()
-  @IsString()
-  note?: string | null;
+  deviceTypeId?: string;
 }
-
-export class CreateMaintenanceWindowDto {
-  @IsDateOnly()
-  startsOn: string;
-
-  @IsDateOnly()
-  endsOn: string;
-
-  @IsOptional()
-  @IsString()
-  note?: string | null;
-}
-
-export class UpdateMaintenanceWindowDto extends PartialType(
-  CreateMaintenanceWindowDto,
-) {}

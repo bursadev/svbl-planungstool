@@ -40,28 +40,6 @@ export enum RoomPurpose {
 }
 export const ROOM_PURPOSE_ENUM = 'room_purpose';
 
-export enum DeviceCategory {
-  Forklift = 'forklift',
-  AerialPlatform = 'aerial_platform',
-  Crane = 'crane',
-  Other = 'other',
-}
-export const DEVICE_CATEGORY_ENUM = 'device_category';
-
-export enum DeviceMobility {
-  Fixed = 'fixed',
-  Mobile = 'mobile',
-  Rental = 'rental',
-}
-export const DEVICE_MOBILITY_ENUM = 'device_mobility';
-
-export enum DeviceStatus {
-  Available = 'available',
-  Maintenance = 'maintenance',
-  Retired = 'retired',
-}
-export const DEVICE_STATUS_ENUM = 'device_status';
-
 export enum EmploymentType {
   Employee = 'employee',
   Freelancer = 'freelancer',

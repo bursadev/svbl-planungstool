@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { listDeviceTypesPage } from "@/lib/api/device-types";
 import { listQualifications, listQualificationsPage } from "@/lib/api/qualifications";
 import { serverApiFetch } from "@/lib/api/server";
-import { archiveScope, first, hasFilters, type SearchParams } from "@/lib/list-params";
+import { first, hasFilters, type SearchParams } from "@/lib/list-params";
 
 export const metadata: Metadata = { title: "Kataloge" };
 
@@ -16,12 +16,12 @@ function Count({ value }: { value: number }) {
 
 /**
  * `/kataloge`: Qualifikationen and Gerätetypen in URL tabs (`?tab=`), all loaded on the
- * server. The tabs share their filters (`q`, `archiv`): a search filters every tab, and the tab
+ * server. The tabs share the search (`q`): it filters every tab, and the tab
  * counts show the hits. The lists are small, so they are not paged.
  */
 export default async function KatalogePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const filters = { q: first(params.q), archive: archiveScope(params) };
+  const filters = { q: first(params.q) };
   const filtered = hasFilters(params);
 
   const [qualifications, deviceTypes, allQualifications] = await Promise.all([

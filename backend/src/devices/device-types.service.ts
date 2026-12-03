@@ -6,12 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
-import {
-  applyArchive,
-  applySearch,
-  pageOf,
-  type Page,
-} from '../common/list-query.js';
+import { applySearch, pageOf, type Page } from '../common/list-query.js';
 import { Qualification } from '../instructors/qualification.entity.js';
 import { AuditService, snapshot } from '../system/audit.service.js';
 import { DeviceTypeQualification } from './device-type-qualification.entity.js';
@@ -26,6 +21,9 @@ import type {
 export type DeviceTypeView = DeviceType & {
   qualifications: Pick<Qualification, 'id' | 'name'>[];
 };
+
+/** A list row: the type plus how many Geräte of it exist. */
+export type DeviceTypeRow = DeviceTypeView & { deviceCount: number };
 
 @Injectable()
 export class DeviceTypesService {
@@ -45,14 +43,13 @@ export class DeviceTypesService {
    * qualifications. `q` matches code and name, word by word and ignoring
    * accents.
    */
-  async list(query: ListDeviceTypesQuery = {}): Promise<Page<DeviceTypeView>> {
+  async list(query: ListDeviceTypesQuery = {}): Promise<Page<DeviceTypeRow>> {
     const qb = this.types.createQueryBuilder('t');
     applySearch(qb, ['t.code', 't.name'], query.q);
-    applyArchive(qb, query.archive, 't.active');
     const page = await pageOf(
       qb,
       query,
-      { code: 't.code', name: 't.name', category: 't.category' },
+      { code: 't.code', name: 't.name' },
       'code',
       't.id',
     );
@@ -63,8 +60,19 @@ export class DeviceTypesService {
           relations: { qualification: true },
         })
       : [];
+    const counts: { id: string; n: string }[] = ids.length
+      ? await this.ds.query(
+          `SELECT device_type_id AS id, count(*) AS n FROM device WHERE device_type_id = ANY($1) GROUP BY 1`,
+          [ids],
+        )
+      : [];
+    const countOf = new Map(counts.map((c) => [c.id, Number(c.n)]));
     return {
-      items: page.items.map((t) => withQualifications(t, links)),
+      items: page.items.map((t) =>
+        Object.assign(withQualifications(t, links), {
+          deviceCount: countOf.get(t.id) ?? 0,
+        }),
+      ),
       total: page.total,
     };
   }

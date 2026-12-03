@@ -119,7 +119,7 @@ describe('Catalogs (e2e)', () => {
       const created = await api()
         .post('/device-types')
         .set(asPlanner)
-        .send({ code: 'E2EC-DT', name: 'E2EC Gerät', category: 'crane' })
+        .send({ code: 'E2EC-DT', name: 'E2EC Gerät' })
         .expect(201);
       expect(created.body.qualifications).toEqual([]);
 

@@ -3,23 +3,19 @@ import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
 
-export type DeviceCategory = "forklift" | "aerial_platform" | "crane" | "other";
-
 /** `GET /device-types`: sorted by code, with the Qualifikationen an Ausbilder needs for the type. */
 export type DeviceType = {
   id: string;
   code: string;
   name: string;
-  category: DeviceCategory;
-  active: boolean;
   qualifications: { id: string; name: string }[];
+  /** How many Geräte of the type exist; only in the list. */
+  deviceCount?: number;
 };
 
 export type CreateDeviceType = {
   code: string;
   name: string;
-  category: DeviceCategory;
-  active?: boolean;
 };
 
 export type UpdateDeviceType = Partial<CreateDeviceType>;

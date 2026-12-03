@@ -13,7 +13,6 @@ import { CourseType } from '../src/courses/course-type.entity.js';
 import { Course } from '../src/courses/course.entity.js';
 import { Cohort } from '../src/curriculum/cohort.entity.js';
 import { CurriculumModule } from '../src/curriculum/curriculum-module.entity.js';
-import { DeviceCategory } from '../src/database/enums.js';
 import { DeviceTypeQualification } from '../src/devices/device-type-qualification.entity.js';
 import { DeviceType } from '../src/devices/device-type.entity.js';
 import { InstructorQualification } from '../src/instructors/instructor-qualification.entity.js';
@@ -61,7 +60,6 @@ describe('Planning snapshot (e2e)', () => {
       await ds.getRepository(DeviceType).save({
         code: 'E2EP-DT',
         name: 'E2EP Gerät',
-        category: DeviceCategory.Forklift,
       })
     ).id;
     await ds.getRepository(DeviceTypeQualification).insert({

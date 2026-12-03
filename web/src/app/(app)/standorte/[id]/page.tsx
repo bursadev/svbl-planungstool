@@ -5,13 +5,14 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 import { ActiveBadge, MetaItem, MetaList, UrlTabs } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
-import { DevicesTable } from "@/components/standorte/devices-table";
+import { DevicesPanel } from "@/components/standorte/devices-panel";
 import { LocationActions } from "@/components/standorte/location-actions";
 import { RoomsPanel } from "@/components/standorte/rooms-panel";
 import { UkBadge } from "@/components/standorte/uk-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { listDevicesAtLocation } from "@/lib/api/devices";
-import { getLocation } from "@/lib/api/locations";
+import { listDeviceTypes } from "@/lib/api/device-types";
+import { getLocation, listLocations } from "@/lib/api/locations";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
 import { LANGUAGE_LABELS } from "@/lib/labels";
 
@@ -39,13 +40,15 @@ export async function generateMetadata({ params }: StandortPageProps): Promise<M
 
 export default async function StandortPage({ params }: StandortPageProps) {
   const { id } = await params;
-  const [location, devices] = await Promise.all([
+  const [location, devices, deviceTypes, locations] = await Promise.all([
     loadLocation(id).catch((error: unknown) => {
       if (isMissing(error)) return null;
       throw error;
     }),
     // The Geräte tab degrades to a message when the endpoint is unavailable.
     listDevicesAtLocation(id, serverApiFetch).catch(() => null),
+    listDeviceTypes(serverApiFetch).catch(() => []),
+    listLocations({}, serverApiFetch).catch(() => []),
   ]);
   if (!location) notFound();
 
@@ -99,7 +102,14 @@ export default async function StandortPage({ params }: StandortPageProps) {
                 ) : null}
               </>
             ),
-            content: <DevicesTable devices={devices} />,
+            content: (
+              <DevicesPanel
+                locationId={location.id}
+                devices={devices}
+                deviceTypes={deviceTypes.map(({ id, code, name }) => ({ id, code, name }))}
+                locations={locations.map(({ id, code, name }) => ({ id, code, name }))}
+              />
+            ),
           },
         ]}
       />

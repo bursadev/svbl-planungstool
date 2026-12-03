@@ -1,28 +1,10 @@
-import {
-  Check,
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToMany,
-  type Relation,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, type Relation } from 'typeorm';
 import { BaseEntity } from '../database/base.entity.js';
-import {
-  DEVICE_MOBILITY_ENUM,
-  DEVICE_STATUS_ENUM,
-  DeviceMobility,
-  DeviceStatus,
-} from '../database/enums.js';
 import { Location } from '../locations/location.entity.js';
-import { DeviceMove } from './device-move.entity.js';
 import { DeviceType } from './device-type.entity.js';
 
-/** Gerät: one physical machine (forklift, aerial platform, crane) with its home location. */
+/** Gerät: one physical machine (forklift, aerial platform, crane) at a Standort. */
 @Entity()
-@Check(
-  '"rental_from" IS NULL OR "rental_until" IS NULL OR "rental_from" <= "rental_until"',
-)
 export class Device extends BaseEntity {
   @Column('uuid')
   deviceTypeId: string;
@@ -31,46 +13,22 @@ export class Device extends BaseEntity {
   @JoinColumn({ name: 'device_type_id' })
   deviceType: Relation<DeviceType>;
 
-  @Column({ type: 'text', unique: true })
-  inventoryNumber: string;
-
-  /** Where the device is unless a `DeviceMove` says otherwise; see `deviceAt`. */
   @Column('uuid')
-  homeLocationId: string;
+  locationId: string;
 
   @ManyToOne(() => Location, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'home_location_id' })
-  homeLocation: Relation<Location>;
+  @JoinColumn({ name: 'location_id' })
+  location: Relation<Location>;
 
-  @Column({
-    type: 'enum',
-    enum: DeviceMobility,
-    enumName: DEVICE_MOBILITY_ENUM,
-    default: DeviceMobility.Fixed,
-  })
-  mobility: DeviceMobility;
-
-  @Column({
-    type: 'enum',
-    enum: DeviceStatus,
-    enumName: DEVICE_STATUS_ENUM,
-    default: DeviceStatus.Available,
-  })
-  status: DeviceStatus;
-
-  /** Rental devices are only available inside [rental_from, rental_until]. */
-  @Column({ type: 'date', nullable: true })
-  rentalFrom: string | null;
-
-  @Column({ type: 'date', nullable: true })
-  rentalUntil: string | null;
-
+  /** «Interne Nr.»: the Standort's own number, e.g. «5» or «S1»; not unique. */
   @Column({ type: 'text', nullable: true })
-  rentalVendor: string | null;
+  internalNumber: string | null;
 
+  /** «Hersteller / Modell», e.g. «Linde R10B-01». */
   @Column({ type: 'text', nullable: true })
-  notes: string | null;
+  model: string | null;
 
-  @OneToMany(() => DeviceMove, (move) => move.device)
-  moves: Relation<DeviceMove>[];
+  /** «Li-Ionen»: lithium-ion battery. */
+  @Column({ type: 'boolean', default: false })
+  lithiumIon: boolean;
 }

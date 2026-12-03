@@ -30,7 +30,9 @@ describe('Locations (e2e)', () => {
   });
 
   async function cleanup(): Promise<void> {
-    await ds.query(`DELETE FROM "device" WHERE inventory_number = 'E2E-DEV'`);
+    await ds.query(
+      `DELETE FROM "device" WHERE location_id IN (SELECT id FROM "location" WHERE code = 'E2E-REF')`,
+    );
     await ds.query(`DELETE FROM "device_type" WHERE code = 'E2E-DT'`);
     // Only this file's codes: the other e2e files create E2E-* locations in parallel.
     await ds.query(
@@ -168,11 +170,10 @@ describe('Locations (e2e)', () => {
       .expect(201);
     const type = await ds
       .getRepository(DeviceType)
-      .save({ code: 'E2E-DT', name: 'Test', category: 'other' });
+      .save({ code: 'E2E-DT', name: 'Test' });
     await ds.getRepository(Device).save({
       deviceTypeId: type.id,
-      inventoryNumber: 'E2E-DEV',
-      homeLocationId: loc.body.id,
+      locationId: loc.body.id,
     });
 
     const res = await api()

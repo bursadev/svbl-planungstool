@@ -3,20 +3,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Qualification } from '../instructors/qualification.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { SystemModule } from '../system/system.module.js';
-import { DeviceMove } from './device-move.entity.js';
 import { DeviceReservation } from './device-reservation.entity.js';
 import { DeviceTypeQualification } from './device-type-qualification.entity.js';
 import { DeviceType } from './device-type.entity.js';
 import { DeviceTypesController } from './device-types.controller.js';
 import { DeviceTypesService } from './device-types.service.js';
 import { Device } from './device.entity.js';
-import {
-  DeviceMovesController,
-  DevicesController,
-  MaintenanceWindowsController,
-} from './devices.controller.js';
+import { DevicesController } from './devices.controller.js';
 import { DevicesService } from './devices.service.js';
-import { MaintenanceWindow } from './maintenance-window.entity.js';
 
 @Module({
   imports: [
@@ -24,8 +18,6 @@ import { MaintenanceWindow } from './maintenance-window.entity.js';
       DeviceType,
       DeviceTypeQualification,
       Device,
-      DeviceMove,
-      MaintenanceWindow,
       DeviceReservation,
       // Read-only here: qualifications and reference validation.
       Qualification,
@@ -33,12 +25,7 @@ import { MaintenanceWindow } from './maintenance-window.entity.js';
     ]),
     SystemModule,
   ],
-  controllers: [
-    DeviceTypesController,
-    DevicesController,
-    DeviceMovesController,
-    MaintenanceWindowsController,
-  ],
+  controllers: [DeviceTypesController, DevicesController],
   providers: [DeviceTypesService, DevicesService],
   exports: [TypeOrmModule, DeviceTypesService, DevicesService],
 })

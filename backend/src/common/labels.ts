@@ -1,9 +1,6 @@
 import {
   ApprenticeStatus,
   CourseKind,
-  DeviceCategory,
-  DeviceMobility,
-  DeviceStatus,
   EmploymentType,
   InstructorStatus,
   Language,
@@ -31,25 +28,6 @@ export const TRACK_LABELS: Record<Track, string> = {
 export const ROOM_PURPOSE_LABELS: Record<RoomPurpose, string> = {
   [RoomPurpose.Theory]: 'Theorie',
   [RoomPurpose.Practice]: 'Praxis',
-};
-
-export const DEVICE_CATEGORY_LABELS: Record<DeviceCategory, string> = {
-  [DeviceCategory.Forklift]: 'Stapler',
-  [DeviceCategory.AerialPlatform]: 'Hebebühne',
-  [DeviceCategory.Crane]: 'Kran',
-  [DeviceCategory.Other]: 'Andere',
-};
-
-export const DEVICE_MOBILITY_LABELS: Record<DeviceMobility, string> = {
-  [DeviceMobility.Fixed]: 'fest',
-  [DeviceMobility.Mobile]: 'mobil',
-  [DeviceMobility.Rental]: 'Miete',
-};
-
-export const DEVICE_STATUS_LABELS: Record<DeviceStatus, string> = {
-  [DeviceStatus.Available]: 'verfügbar',
-  [DeviceStatus.Maintenance]: 'in Wartung',
-  [DeviceStatus.Retired]: 'ausgemustert',
 };
 
 export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {

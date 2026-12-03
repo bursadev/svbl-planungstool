@@ -34,7 +34,7 @@ describe('Course types CSV and bulk (e2e)', () => {
     deviceTypeId = (
       await ds
         .getRepository(DeviceType)
-        .save({ code: 'E2E-KT-DT', name: 'E2E-KT Gerät', category: 'forklift' })
+        .save({ code: 'E2E-KT-DT', name: 'E2E-KT Gerät' })
     ).id;
   });
 

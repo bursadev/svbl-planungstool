@@ -57,3 +57,15 @@ A room used to have exactly one Art: Theorieraum, Praxishalle or Aussenfläche. 
 - **Built (2026-12-03, migration `RoomPurposes`):** each room has «Geeignet für» with Theorie, Praxis or both (at least one). Theorieräume became Theorie (176), Praxishallen and Aussenflächen became Praxis (103); Aussenfläche is gone for now. Planning needs Praxis for a course type with devices and Theorie for every other one. No course type needs devices yet, so planning only picks rooms ticked for Theorie: tick Theorie on a hall with seats to make it count.
 - **What the imported courses did:** the same course types ran in all three old kinds. Of 9,156 course days, 3,548 ÜK days were in a Praxishalle, 2,826 in a Theorieraum and 252 on an Aussenfläche.
 - **Still open for SVBL:** which halls have seats and should also count for theory; whether outdoor areas need their own purpose again; and whether a course day uses one room or a theory room plus a hall (several rooms per day would be a bigger change to Kurstage and planning).
+
+## 7. Is «Li» (Lithium-Ionen) a Gerätetyp of its own or a property of the Gerät?
+
+The Excel «Staplerstunden 2026» types its devices as GG, SM, DG, HAB 3a, HAB 3b, IK and «GG Li», «SM Li», «DG Li», and also has a column «Li-Ionen» (Ja/Nein).
+
+- **Built (2026-12-03, migration `SlimDevices`):** «Li» is the battery, a property of the Gerät («Li-Ionen-Akku»). There are 7 Gerätetypen (GG, SM, DG, DG Plattform, HAB 3a, HAB 3b, IK); «GG Li» was imported as GG with Li-Ionen. A Gerät counts as Li-Ionen when either the type or the column says so (32 of 120).
+- **The two sources disagree for 9 Geräte:** BRN GG Li 4 (Linde) has «Nein» in the column; GUN SM 5, GUN GG 8, MUT GG 2, RUM DG D4, RUM DG D5, RUM GG S2, RUM GG S5 and ZOF DG 1 have no «Li» in the type but «Ja» in the column.
+- **If a course needs a Li-Ionen device** (or a training covers it separately), «Li» must become its own Gerätetyp again, so course types can require it.
+- **Also to confirm:**
+  - What «IK» stands for. It was imported as «Industriekran»; its only Gerät is RUP «Mars Uto 4t».
+  - Whether the 6 Thun Geräte are still in use: they only have hours in January.
+- **Not imported:** the 4 RUP Geräte marked «aufgelöst»; ZOF GG 1 (Linde E16C-02, «Retour»); and 2 rows whose Standort cell holds the serial number H2X386Y10850 (Linde GG 7, service due 2025-11, no hours).
