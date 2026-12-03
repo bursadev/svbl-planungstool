@@ -74,13 +74,14 @@ export enum CourseKind {
 }
 export const COURSE_KIND_ENUM = 'course_kind';
 
+/**
+ * `draft`: a course of an open planning run, with or without dates. `planned`: in the plan, may
+ * still move. `confirmed`: takes place. Running and done are not states: they follow from the dates.
+ */
 export enum CourseStatus {
-  Demand = 'demand',
+  Draft = 'draft',
   Planned = 'planned',
-  Open = 'open',
   Confirmed = 'confirmed',
-  Running = 'running',
-  Done = 'done',
   Cancelled = 'cancelled',
 }
 export const COURSE_STATUS_ENUM = 'course_status';
@@ -130,9 +131,15 @@ export enum AttendanceStatus {
 }
 export const ATTENDANCE_STATUS_ENUM = 'attendance_status';
 
+/**
+ * The pipeline of a school year, in order: the schools' classes are in (`classes`), the courses
+ * needed exist as drafts without dates (`demand`), they have dates, rooms and devices (`schedule`),
+ * they have instructors (`staffing`), the plan is taken over (`committed`).
+ */
 export enum PlanningRunStage {
+  Classes = 'classes',
   Demand = 'demand',
-  Courses = 'courses',
+  Schedule = 'schedule',
   Staffing = 'staffing',
   Committed = 'committed',
 }

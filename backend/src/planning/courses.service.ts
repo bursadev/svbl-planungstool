@@ -129,7 +129,9 @@ export interface CourseDetail extends CourseRow {
     room: { id: string; name: string; purposes: string[] } | null;
   }[];
   assignments: CourseAssignmentView[];
-  notes: string | null;
+  /** The designation in OdAOrg. */
+  label: string | null;
+  planning: Course['planning'];
 }
 
 /** First course day; a correlated subquery so filters and sorting work without a join that multiplies rows. Raw `date` values come back as JS Dates, hence the `::text` casts in the aggregates. */
@@ -192,7 +194,7 @@ export class CoursesService {
       qb.andWhere('c.status = :status', { status: query.status });
     } else if (!query.planningRunId) {
       // Drafts of planning runs stay out of the list unless asked for (status or run filter).
-      qb.andWhere('c.status <> :draft', { draft: CourseStatus.Demand });
+      qb.andWhere('c.status <> :draft', { draft: CourseStatus.Draft });
     }
     if (query.language)
       qb.andWhere('c.language = :language', { language: query.language });
@@ -273,7 +275,8 @@ export class CoursesService {
         checkResult: a.checkResult,
         confirmedAt: a.confirmedAt,
       })),
-      notes: course.notes,
+      label: course.label,
+      planning: course.planning,
     };
   }
 
@@ -420,11 +423,7 @@ export class CoursesService {
         to: dto.to,
       })
       .andWhere('c.status IN (:...statuses)', {
-        statuses: [
-          CourseStatus.Planned,
-          CourseStatus.Confirmed,
-          CourseStatus.Open,
-        ],
+        statuses: [CourseStatus.Planned, CourseStatus.Confirmed],
       })
       .andWhere(`NOT ${HAS_INSTRUCTOR_SQL}`);
     if (dto.locationId)

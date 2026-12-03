@@ -13,7 +13,7 @@ import { dateParam, first, oneOf, readListParams, uuidParam, type SearchParams }
 export const metadata: Metadata = { title: "Kurse" };
 
 const SORTABLE = ["startsOn", "location", "courseType", "status"] as const;
-const STATUSES = ["demand", "planned", "open", "confirmed", "running", "done", "cancelled"] as const;
+const STATUSES = ["draft", "planned", "confirmed", "cancelled"] as const;
 
 /** `?besetzung=` values and their API counterparts. */
 const STAFFING_PARAMS = { offen: "unstaffed", besetzt: "staffed" } as const;

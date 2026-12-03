@@ -2,7 +2,7 @@ import { apiFetch } from "./client";
 import type { ApiFetcher } from "./request";
 import type { Language } from "../format";
 
-export type PlanningRunStage = "demand" | "courses" | "staffing" | "committed";
+export type PlanningRunStage = "classes" | "demand" | "schedule" | "staffing" | "committed";
 export type PlanningRunStatus = "draft" | "committed" | "discarded";
 export type ReadinessRule =
   | "time_windows"
@@ -39,6 +39,8 @@ export type PlanningRunCounts = {
   demandGroups: number;
   apprentices: number;
   coursesNeeded: number;
+  /** Draft courses of the run, with or without dates. */
+  coursesDraft: number;
   coursesProposed: number;
   coursesUnplannable: number;
   coursesStaffed: number;
@@ -49,6 +51,8 @@ export type PlanningRunCounts = {
 export type PlanningRun = {
   id: string;
   label: string;
+  /** Calendar year the school year starts in (2027 for 2027/28). */
+  schoolYear: number;
   periodStartsOn: string;
   periodEndsOn: string;
   stage: PlanningRunStage;
@@ -67,7 +71,7 @@ export type PlanningOverview = {
   unstaffedCourses: number;
 };
 
-export type CreatePlanningRun = { label?: string; periodStartsOn: string; periodEndsOn: string };
+export type CreatePlanningRun = { label?: string; schoolYear: number };
 
 export type DemandRow = {
   id: string;
@@ -101,6 +105,10 @@ export type RunCourse = {
   blockedWeekdays: number[];
   planningIssue: string | null;
   reasons: string[];
+  /** Total score of the chosen path, 0–100; null without dates. */
+  score: number | null;
+  /** Soft flags of the placement. */
+  warnings: string[];
   proposedInstructor: {
     assignmentId: string;
     id: string;
@@ -111,6 +119,61 @@ export type RunCourse = {
     candidateCount: number | null;
   } | null;
   staffingIssue: string | null;
+};
+
+export type RunSchool = {
+  id: string;
+  name: string;
+  location: { id: string; name: string } | null;
+  classes: number;
+  apprentices: number;
+  /** Lernende starting in the run's school year. */
+  firstYear: number;
+  classesWithoutDays: number;
+  withoutClass: number;
+  lastImportAt: string | null;
+  status: "ok" | "incomplete" | "missing";
+};
+
+export type ScoringConfig = {
+  beamWidth: number;
+  bufferPercent: number;
+  levels: { slot: number; room: number; instructor: number };
+  slot: { locationLoad: number; groupSpread: number; instructorSupply: number; earlyInWindow: number };
+  room: { fit: number };
+};
+
+export type ScoringView = { config: ScoringConfig; defaults: ScoringConfig; labels: Record<string, string> };
+
+export type ScorePart = { key: string; label: string; weight: number; value: number; text: string };
+export type SearchLevel = "slot" | "room" | "instructor";
+
+export type SearchTreeNode = {
+  id: string;
+  parentId: string | null;
+  level: SearchLevel;
+  title: string;
+  subtitle: string;
+  score: number | null;
+  /** Total of the path, on the last level only. */
+  total: number | null;
+  /** `best`: chosen path; `beam`: followed; `dropped`: scored but not among the best k; `pruned`: cut by a hard rule. */
+  state: "best" | "beam" | "dropped" | "pruned";
+  reason: string | null;
+  parts: ScorePart[];
+};
+
+export type SearchResult = {
+  best: {
+    dates: string[];
+    total: number;
+    scores: { slot: number; room: number; instructor: number | null };
+    warnings: string[];
+  } | null;
+  rejected: { weekMonday: string; reason: string }[];
+  issue: string | null;
+  tree: SearchTreeNode[];
+  config: ScoringConfig;
 };
 
 export type IssueKind = "unplannable" | "unstaffed" | "below_minimum" | "unassigned_apprentice";
@@ -143,6 +206,7 @@ export type CommitSummary = {
   unassigned: number;
 };
 
+/** `dropped`: drafts without dates; they stay drafts. */
 export type CommitResult = { created: number; withInstructor: number; dropped: number };
 
 const RUNS = "/planning-runs";
@@ -177,9 +241,26 @@ export function listDemand(id: string, fetcher: ApiFetcher = apiFetch): Promise<
   return fetcher<DemandRow[]>(`${run(id)}/demand`);
 }
 
-/** Stage 2: dates, rooms and seats for every demand group. */
-export function proposeCourses(id: string, fetcher: ApiFetcher = apiFetch): Promise<RunCourse[]> {
-  return fetcher<RunCourse[]>(`${run(id)}/courses`, { method: "POST" });
+/** Step 3: dates, rooms and seats for the run's draft courses. */
+export function scheduleRun(id: string, fetcher: ApiFetcher = apiFetch): Promise<RunCourse[]> {
+  return fetcher<RunCourse[]>(`${run(id)}/schedule`, { method: "POST" });
+}
+
+/** Step 1: the Berufsschulen with the state of their classes for the run's school year. */
+export function listRunSchools(id: string, fetcher: ApiFetcher = apiFetch): Promise<RunSchool[]> {
+  return fetcher<RunSchool[]>(`${run(id)}/schools`);
+}
+
+export function getSearchTree(id: string, courseId: string, fetcher: ApiFetcher = apiFetch): Promise<SearchResult> {
+  return fetcher<SearchResult>(`${run(id)}/courses/${encodeURIComponent(courseId)}/search-tree`);
+}
+
+export function getScoring(fetcher: ApiFetcher = apiFetch): Promise<ScoringView> {
+  return fetcher<ScoringView>("/planning/scoring");
+}
+
+export function updateScoring(config: ScoringConfig, fetcher: ApiFetcher = apiFetch): Promise<ScoringView> {
+  return fetcher<ScoringView>("/planning/scoring", { method: "PUT", body: { config } });
 }
 
 export function listRunCourses(id: string, fetcher: ApiFetcher = apiFetch): Promise<RunCourse[]> {

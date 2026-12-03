@@ -14,18 +14,22 @@ import { cn } from "@/lib/utils";
 import { FixDialog } from "./fix-dialog";
 
 const COLUMNS = 7;
+const PAGE = 200;
 
 type StaffingStageProps = { run: PlanningRun; courses: RunCourse[]; prevHref: string; nextHref: string };
 
-/** Stage 3 «Ausbilder»: the best candidate per placed course with score and reasons; red rows offer «Lösung finden». */
+/** Step 4 «Ausbilder»: the best candidate per placed course with score and reasons; red rows offer «Lösung finden». */
 export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStageProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [fixing, setFixing] = useState<RunCourse | null>(null);
   const editable = run.status === "draft";
-  const placed = courses.filter((c) => c.planningIssue === null);
+  const placed = courses.filter((c) => c.dates.length > 0);
   const staffed = placed.filter((c) => c.proposedInstructor).length;
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
+  const shown = onlyOpen ? placed.filter((c) => !c.proposedInstructor) : placed;
 
   async function restaff() {
     setBusy(true);
@@ -41,7 +45,7 @@ export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStag
   }
 
   const drawerHref = (course: RunCourse) =>
-    `/kurse?von=${run.periodStartsOn}&bis=${run.periodEndsOn}&status=demand&kurs=${course.id}`;
+    `/kurse?von=${run.periodStartsOn}&bis=${run.periodEndsOn}&status=draft&kurs=${course.id}`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -49,6 +53,43 @@ export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStag
         Die Engine prüft Qualifikationen (gültig an jedem Kurstag), Sprache und Verfügbarkeit und bewertet Nähe und
         Kontinuität. Kurse mit den wenigsten Kandidaten werden zuerst besetzt.
       </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] text-muted-foreground">
+          {staffed} von {placed.length} Kursen haben einen machbaren Ausbilder
+        </span>
+        {placed.length > staffed ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={onlyOpen ? "secondary" : "ghost"}
+            aria-pressed={onlyOpen}
+            onClick={() => {
+              setOnlyOpen(!onlyOpen);
+              setLimit(PAGE);
+            }}
+          >
+            Nur ohne Ausbilder
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">{placed.length - staffed}</span>
+          </Button>
+        ) : null}
+        <div className="ms-auto flex items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href={prevHref} scroll={false}>
+              Zurück
+            </Link>
+          </Button>
+          {editable ? (
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmOpen(true)}>
+              Neu zuteilen
+            </Button>
+          ) : null}
+          <Button asChild>
+            <Link href={nextHref} scroll={false}>
+              Weiter: Übernahme prüfen
+            </Link>
+          </Button>
+        </div>
+      </div>
       <DataTable>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -63,9 +104,9 @@ export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStag
         </TableHeader>
         <TableBody>
           {placed.length === 0 ? (
-            <DataTableEmpty colSpan={COLUMNS}>Keine platzierten Kurse.</DataTableEmpty>
+            <DataTableEmpty colSpan={COLUMNS}>Noch kein Kurs hat einen Termin.</DataTableEmpty>
           ) : (
-            placed.map((course) => {
+            shown.slice(0, limit).map((course) => {
               const proposal = course.proposedInstructor;
               const bad = !proposal;
               return (
@@ -89,14 +130,14 @@ export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStag
                     ) : (
                       <>
                         <span className="font-medium text-bad">kein machbarer Ausbilder</span>
-                        <div className="text-xs text-bad">harte Regeln verletzt</div>
+                        <div className="text-xs text-bad">bleibt offen, bis jemand gewählt ist</div>
                       </>
                     )}
                   </DataTableCell>
                   <DataTableCell className="text-right font-mono text-xs tabular-nums">
                     {proposal?.score ?? "–"}
                   </DataTableCell>
-                  <DataTableCell className="max-w-sm">
+                  <DataTableCell className="w-[26rem] max-w-[26rem] whitespace-normal">
                     <div className="flex items-start gap-2">
                       <span className={cn("min-w-0 text-xs", bad ? "text-bad" : "text-muted-foreground")}>
                         {proposal
@@ -123,28 +164,14 @@ export function StaffingStage({ run, courses, prevHref, nextHref }: StaffingStag
           )}
         </TableBody>
       </DataTable>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[13px] text-muted-foreground">
-          {staffed} von {placed.length} Kursen haben einen machbaren Ausbilder
-        </span>
-        <div className="ms-auto flex items-center gap-2">
-          <Button asChild variant="outline">
-            <Link href={prevHref} scroll={false}>
-              Zurück
-            </Link>
-          </Button>
-          {editable ? (
-            <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmOpen(true)}>
-              Neu zuteilen
-            </Button>
-          ) : null}
-          <Button asChild>
-            <Link href={nextHref} scroll={false}>
-              Weiter: Übernahme prüfen
-            </Link>
+      {shown.length > limit ? (
+        <div className="flex items-center justify-center gap-3 text-[13px] text-muted-foreground">
+          {limit} von {shown.length} Kursen
+          <Button type="button" size="sm" variant="outline" onClick={() => setLimit(limit + PAGE)}>
+            Weitere {Math.min(PAGE, shown.length - limit)} zeigen
           </Button>
         </div>
-      </div>
+      ) : null}
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

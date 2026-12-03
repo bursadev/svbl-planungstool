@@ -14,7 +14,7 @@ const count = new Intl.NumberFormat("de-CH");
 
 type CommitStageProps = { run: PlanningRun; summary: CommitSummary; prevHref: string };
 
-/** Stage 4 «Übernahme»: the balance of the run and the one button that writes it into the schedule. */
+/** Step 5 «Übernahme»: the balance of the run and the one button that writes it into the schedule. */
 export function CommitStage({ run, summary, prevHref }: CommitStageProps) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -23,7 +23,7 @@ export function CommitStage({ run, summary, prevHref }: CommitStageProps) {
     { label: "Kurse anlegen", value: summary.toCreate, tone: "accent" },
     { label: "davon mit Ausbilder", value: summary.withInstructor, tone: "ok" },
     { label: "ohne Ausbilder", value: summary.withoutInstructor, tone: "warn" },
-    { label: "nicht planbar (werden verworfen)", value: summary.unplannable, tone: "bad" },
+    { label: "ohne Termin (bleiben Entwurf)", value: summary.unplannable, tone: summary.unplannable ? "warn" : "muted" },
     { label: "Lernende eingeteilt", value: summary.apprenticesPlaced, tone: "ok" },
     { label: "Lernende ohne Platz", value: summary.unassigned, tone: summary.unassigned ? "bad" : "muted" },
   ];
@@ -55,7 +55,8 @@ export function CommitStage({ run, summary, prevHref }: CommitStageProps) {
         </dl>
         <p className="mt-3 text-xs text-muted-foreground">
           Kurse werden als «geplant» angelegt, Ausbilder als Vorschlag zugewiesen. Kurse ohne machbaren Ausbilder
-          bleiben offen und erscheinen in der Kursliste gelb; nicht planbare Kurse werden verworfen.
+          bleiben offen und erscheinen in der Kursliste gelb. Kurse ohne Termin gehen nicht verloren: sie bleiben als
+          Entwurf in der Kursliste und lassen sich dort von Hand terminieren.
         </p>
         <div className="mt-4 flex items-center gap-2">
           <Button asChild variant="outline">

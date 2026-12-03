@@ -315,7 +315,7 @@ describe('rankCandidates', () => {
     snapshot.courses.set('X9', {
       ...snapshot.courses.get('X1')!,
       id: 'X9',
-      status: CourseStatus.Demand,
+      status: CourseStatus.Draft,
       days: [
         { id: 'X9-1', heldOn: '2027-05-03', roomId: 'T1', locationId: null },
       ],

@@ -7,7 +7,8 @@ import {
 } from './calendar.js';
 import type { EngineContext } from './check.js';
 import type { DemandGroup } from './demand.js';
-import { feasibleSlots, type SlotRequest } from './slots.js';
+import type { ScorePart } from './scoring.js';
+import { searchCourse, type SearchLevel, type SlotRequest } from './search.js';
 import type { IsoDate, PlanningSnapshot, SnapshotCourse } from './types.js';
 
 /** Step 2 of a run: one course of a demand group, placed or unplannable, with its members. */
@@ -26,6 +27,12 @@ export interface ProposedCourse {
   /** Why no slot was found; null for placed courses. */
   issue: string | null;
   reasons: string[];
+  /** Total score of the chosen path; null while the course has no dates. */
+  score?: number | null;
+  /** The weighted criteria of the chosen path. */
+  parts?: (ScorePart & { level: SearchLevel })[];
+  /** Soft problems of the chosen path («kein freier Ausbilder in dieser Woche»). */
+  warnings?: string[];
 }
 
 export interface Placement {
@@ -95,16 +102,6 @@ function compareDifficulty(a: number[], b: number[]): number {
   return 0;
 }
 
-function mostFrequent(reasons: string[]): string {
-  const counts = new Map<string, number>();
-  for (const r of reasons) counts.set(r, (counts.get(r) ?? 0) + 1);
-  return (
-    [...counts.entries()].sort(
-      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
-    )[0]?.[0] ?? 'kein Termin im Zeitfenster'
-  );
-}
-
 /** Existing courses of the group's type, location and language with a first day inside the window and free seats. */
 export function existingCoursesFor(
   group: DemandGroup,
@@ -117,8 +114,7 @@ export function existingCoursesFor(
         c.locationId === group.locationId &&
         c.language === group.language &&
         c.status !== CourseStatus.Cancelled &&
-        c.status !== CourseStatus.Done &&
-        c.status !== CourseStatus.Demand &&
+        c.status !== CourseStatus.Draft &&
         c.days.length > 0 &&
         c.days[0].heldOn >= group.window.startsOn &&
         c.days[0].heldOn <= group.window.endsOn &&
@@ -132,8 +128,8 @@ export function existingCoursesFor(
 }
 
 /**
- * Places the courses of every group most-constrained-first with
- * `feasibleSlots`, booking each placement in the ledger, repairs
+ * Places the courses of every group most-constrained-first with the beam
+ * search of `searchCourse`, booking each placement in the ledger, repairs
  * unplannable courses by moving one easier course of the same location,
  * then packs the apprentices (whole classes first). The ledger in `ctx` is
  * mutated; pass a clone when it must stay intact.
@@ -188,25 +184,29 @@ export function proposeCourses(
     groupWeeks.set(course.demandKey, weeks);
   };
   const place = (group: DemandGroup, course: ProposedCourse): boolean => {
-    const search = feasibleSlots(
+    const search = searchCourse(
       requestFor(group, course.key, course.seats),
       ctx,
-      {
-        groupWeeks: groupWeeks.get(group.key),
-      },
+      { groupWeeks: groupWeeks.get(group.key) },
     );
-    const best = search.slots[0];
+    const best = search.best;
     if (!best) {
       course.dates = [];
       course.roomId = null;
-      course.issue = mostFrequent(search.rejected.map((r) => r.reason));
+      course.issue = search.issue ?? 'kein Termin im Zeitfenster';
       course.reasons = [];
+      course.score = null;
+      course.parts = [];
+      course.warnings = [];
       return false;
     }
     course.dates = best.dates;
     course.roomId = best.roomId;
     course.issue = null;
     course.reasons = best.reasons;
+    course.score = best.total;
+    course.parts = best.parts;
+    course.warnings = best.warnings;
     book(course);
     return true;
   };
@@ -245,6 +245,9 @@ export function proposeCourses(
         dates: other.dates,
         roomId: other.roomId,
         reasons: other.reasons,
+        score: other.score,
+        parts: other.parts,
+        warnings: other.warnings,
       };
       ledger.releaseCourse(other.key);
       groupWeeks.get(other.demandKey)?.delete(mondayOf(previous.dates[0]));
@@ -265,6 +268,9 @@ export function proposeCourses(
       other.dates = previous.dates;
       other.roomId = previous.roomId;
       other.reasons = previous.reasons;
+      other.score = previous.score;
+      other.parts = previous.parts;
+      other.warnings = previous.warnings;
       other.issue = null;
       book(other);
     }

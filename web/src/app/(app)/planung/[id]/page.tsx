@@ -1,11 +1,12 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ClassesStage } from "@/components/planung/classes-stage";
 import { CommitStage } from "@/components/planung/commit-stage";
 import { CoursesStage } from "@/components/planung/courses-stage";
 import { DemandStage } from "@/components/planung/demand-stage";
 import { DiscardRunButton } from "@/components/planung/discard-run-button";
-import { formatPeriod, reachedStage } from "@/components/planung/labels";
+import { STAGES, formatPeriod, reachedStage } from "@/components/planung/labels";
 import { ReadinessList } from "@/components/planung/readiness-list";
 import { StageBar } from "@/components/planung/stage-bar";
 import { StaffingStage } from "@/components/planung/staffing-stage";
@@ -15,9 +16,11 @@ import {
   getPlanningRun,
   listDemand,
   listRunCourses,
+  listRunSchools,
   type CommitSummary,
   type DemandRow,
   type RunCourse,
+  type RunSchool,
 } from "@/lib/api/planning-runs";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
 import { formatDate } from "@/lib/format";
@@ -41,8 +44,8 @@ export async function generateMetadata({ params }: PlanungslaufPageProps): Promi
 }
 
 /**
- * `/planung/[id]`: one run with its four stages; `?stufe=1..4` picks the panel, default is the
- * furthest stage with data. The panels load only what they show.
+ * `/planung/[id]`: one run with its five steps; `?stufe=1..5` picks the panel, default is the
+ * furthest step with data. The panels load only what they show.
  */
 export default async function PlanungslaufPage({ params, searchParams }: PlanungslaufPageProps) {
   const { id } = await params;
@@ -54,22 +57,24 @@ export default async function PlanungslaufPage({ params, searchParams }: Planung
   if (!run) notFound();
 
   const reached = reachedStage(run);
+  const last = STAGES.length - 1;
   const requested = Number.parseInt(first(sp.stufe) ?? "", 10);
-  const available = reached >= 0 ? 3 : 0;
+  // A step opens once the one before it has data.
+  const available = Math.min(last, reached + 1);
   const active =
-    Number.isInteger(requested) && requested >= 1 && requested - 1 <= available
-      ? requested - 1
-      : run.status === "committed"
-        ? 3
-        : Math.max(0, reached);
+    Number.isInteger(requested) && requested >= 1 && requested - 1 <= available ? requested - 1 : reached;
   const href = (stage: number) => `/planung/${id}?stufe=${stage}`;
 
+  let schools: RunSchool[] = [];
   let demand: DemandRow[] = [];
   let courses: RunCourse[] = [];
   let summary: CommitSummary | null = null;
-  if (active === 0 && reached >= 0) demand = await listDemand(id, serverApiFetch);
-  if (active === 1 || active === 2) courses = await listRunCourses(id, serverApiFetch);
-  if (active === 3) summary = await getCommitSummary(id, serverApiFetch);
+  if (active === 0) schools = await listRunSchools(id, serverApiFetch);
+  if (active === 1) demand = await listDemand(id, serverApiFetch);
+  if (active === 2 || active === 3) courses = await listRunCourses(id, serverApiFetch);
+  if (active === 4) summary = await getCommitSummary(id, serverApiFetch);
+  const hasDemand = run.counts.demandGroups > 0;
+  const hasDates = run.counts.coursesProposed + run.counts.coursesUnplannable > 0;
 
   return (
     <>
@@ -85,13 +90,14 @@ export default async function PlanungslaufPage({ params, searchParams }: Planung
       </div>
       <div className="flex flex-col gap-4">
         <StageBar run={run} active={active} href={href} />
-        <ReadinessList report={run.readiness} />
-        {active === 0 ? (
-          <DemandStage run={run} demand={demand} hasCourses={run.counts.coursesProposed + run.counts.coursesUnplannable > 0} nextHref={href(2)} />
+        {active <= 1 ? <ReadinessList report={run.readiness} /> : null}
+        {active === 0 ? <ClassesStage run={run} schools={schools} hasDemand={hasDemand} nextHref={href(2)} /> : null}
+        {active === 1 ? (
+          <DemandStage run={run} demand={demand} hasCourses={hasDates} prevHref={href(1)} nextHref={href(3)} />
         ) : null}
-        {active === 1 ? <CoursesStage run={run} courses={courses} prevHref={href(1)} nextHref={href(3)} /> : null}
-        {active === 2 ? <StaffingStage run={run} courses={courses} prevHref={href(2)} nextHref={href(4)} /> : null}
-        {active === 3 && summary ? <CommitStage run={run} summary={summary} prevHref={href(3)} /> : null}
+        {active === 2 ? <CoursesStage run={run} courses={courses} prevHref={href(2)} nextHref={href(4)} /> : null}
+        {active === 3 ? <StaffingStage run={run} courses={courses} prevHref={href(3)} nextHref={href(5)} /> : null}
+        {active === 4 && summary ? <CommitStage run={run} summary={summary} prevHref={href(4)} /> : null}
       </div>
     </>
   );

@@ -180,7 +180,7 @@ describe('Planning runs (e2e)', () => {
       label: 'Herbstsemester 2087/88',
       periodStartsOn: '2087-08-01',
       periodEndsOn: '2088-01-31',
-      stage: 'demand',
+      stage: 'classes',
       status: 'draft',
       committedAt: null,
       demandSummary: null,
@@ -281,11 +281,11 @@ describe('Planning runs (e2e)', () => {
     );
     // Stage 2: courses and dates. Three apprentices, max 2 per course → two courses on free days.
     await api()
-      .post(`/planning-runs/${ids.run}/courses`)
+      .post(`/planning-runs/${ids.run}/schedule`)
       .set(asInstructor)
       .expect(403);
     const proposed = await ok(
-      api().post(`/planning-runs/${ids.run}/courses`).set(asPlanner),
+      api().post(`/planning-runs/${ids.run}/schedule`).set(asPlanner),
     );
     const ourCourses = proposed.body.filter(
       (c: { courseType: { code: string } }) => c.courseType.code === 'E2ER-UK',
@@ -321,7 +321,7 @@ describe('Planning runs (e2e)', () => {
       .get(`/planning-runs/${ids.run}`)
       .set(asPlanner)
       .expect(200);
-    expect(afterCourses.body.stage).toBe('courses');
+    expect(afterCourses.body.stage).toBe('schedule');
     expect(afterCourses.body.counts.coursesProposed).toBeGreaterThanOrEqual(2);
     expect(afterCourses.body.counts.unassignedApprentices).toBe(0);
     const drafts = await api()
@@ -329,7 +329,7 @@ describe('Planning runs (e2e)', () => {
       .set(asPlanner)
       .expect(200);
     expect(
-      drafts.body.every((c: { status: string }) => c.status === 'demand'),
+      drafts.body.every((c: { status: string }) => c.status === 'draft'),
     ).toBe(true);
     expect(drafts.body.length).toBe(proposed.body.length);
     const listedCourses = await api()
@@ -426,7 +426,11 @@ describe('Planning runs (e2e)', () => {
       .get(`/planning-runs/${ids.run}/courses`)
       .set(asPlanner)
       .expect(200);
-    expect(afterReset.body).toEqual([]);
+    // A new demand brings new drafts, without dates again.
+    expect(afterReset.body.length).toBeGreaterThanOrEqual(2);
+    expect(
+      afterReset.body.every((c: { dates: string[] }) => c.dates.length === 0),
+    ).toBe(true);
     const [{ n }] = await ds.query(
       `SELECT COUNT(*)::int AS n FROM enrollment WHERE planning_run_id = $1`,
       [ids.run],
@@ -438,7 +442,7 @@ describe('Planning runs (e2e)', () => {
       .set(asPlanner)
       .expect(409); // no courses yet
     await api()
-      .post(`/planning-runs/${ids.run}/courses`)
+      .post(`/planning-runs/${ids.run}/schedule`)
       .set(asPlanner)
       .expect(200);
     await api()
@@ -503,7 +507,7 @@ describe('Planning runs (e2e)', () => {
       .set(asPlanner)
       .expect(200);
     await api()
-      .post(`/planning-runs/${second.body.id}/courses`)
+      .post(`/planning-runs/${second.body.id}/schedule`)
       .set(asPlanner)
       .expect(200);
     await api()

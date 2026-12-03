@@ -869,10 +869,10 @@ async function seed(em: EntityManager): Promise<void> {
 
   // --- Courses, days, assignments ----------------------------------------
   const statusMap: Record<string, CourseStatus> = {
-    laufend: CourseStatus.Running,
+    laufend: CourseStatus.Confirmed,
     bestätigt: CourseStatus.Confirmed,
     geplant: CourseStatus.Planned,
-    offen: CourseStatus.Open,
+    offen: CourseStatus.Planned,
   };
   type CourseSeed = {
     key: string;

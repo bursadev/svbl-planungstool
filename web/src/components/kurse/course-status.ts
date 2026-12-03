@@ -4,18 +4,31 @@ import type { StatusTone } from "@/components/data";
 import type { CourseRow, CourseStatus } from "@/lib/api/courses";
 
 export const COURSE_STATUS_LABELS: Record<CourseStatus, string> = {
-  demand: "Bedarf",
+  draft: "Entwurf",
   planned: "geplant",
-  open: "offen",
   confirmed: "bestätigt",
-  running: "laufend",
-  done: "durchgeführt",
   cancelled: "abgesagt",
 };
 
+type Dated = Pick<CourseRow, "status" | "startsOn" | "endsOn">;
+
+/** A confirmed course whose last day is over. */
+export function isDone(course: Dated): boolean {
+  const today = format(new Date(), "yyyy-MM-dd");
+  return course.status === "confirmed" && (course.endsOn ?? course.startsOn ?? "9999") < today;
+}
+
+/** The status as the planner reads it: a confirmed course is «laufend» or «durchgeführt» by its dates. */
+export function courseStatusLabel(course: Dated): string {
+  if (course.status !== "confirmed" || !course.startsOn) return COURSE_STATUS_LABELS[course.status];
+  const today = format(new Date(), "yyyy-MM-dd");
+  if ((course.endsOn ?? course.startsOn) < today) return "durchgeführt";
+  return course.startsOn <= today ? "laufend" : "bestätigt";
+}
+
 /** Handoff colours: cancelled and done grey, no instructor yellow, planned blue, the rest green. */
-export function courseTone(course: Pick<CourseRow, "status" | "instructors">): StatusTone {
-  if (course.status === "cancelled" || course.status === "done" || course.status === "demand") return "muted";
+export function courseTone(course: Dated & Pick<CourseRow, "instructors">): StatusTone {
+  if (course.status === "cancelled" || course.status === "draft" || isDone(course)) return "muted";
   if (course.instructors.length === 0) return "warn";
   if (course.status === "planned") return "accent";
   return "ok";

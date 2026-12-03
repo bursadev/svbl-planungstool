@@ -173,7 +173,7 @@ describe('Courses (e2e)', () => {
     expect(paged.body.map((r: { id: string }) => r.id)).toEqual([courseB]);
 
     // Drafts of planning runs stay hidden unless asked for.
-    await ds.getRepository(Course).update(courseB, { status: 'demand' });
+    await ds.getRepository(Course).update(courseB, { status: 'draft' });
     const withoutDrafts = await api()
       .get(`/courses?from=2027-01-01&locationId=${locationId}`)
       .set(asPlanner)
@@ -182,7 +182,7 @@ describe('Courses (e2e)', () => {
       courseA,
     ]);
     const drafts = await api()
-      .get(`/courses?from=2027-01-01&locationId=${locationId}&status=demand`)
+      .get(`/courses?from=2027-01-01&locationId=${locationId}&status=draft`)
       .set(asPlanner)
       .expect(200);
     expect(drafts.body.map((r: { id: string }) => r.id)).toEqual([courseB]);
@@ -202,7 +202,7 @@ describe('Courses (e2e)', () => {
       startsOn: '2027-04-06',
       cohort: null,
       assignments: [],
-      notes: null,
+      label: null,
     });
     expect(
       res.body.days.map((d: { heldOn: string; sequence: number }) => [

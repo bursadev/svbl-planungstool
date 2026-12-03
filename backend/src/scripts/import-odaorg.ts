@@ -763,19 +763,17 @@ export async function buildPlan(): Promise<Plan> {
       continue;
     }
     const first = days[0].date!;
-    const last = days[days.length - 1].date!;
     const cancelled = /gelöscht|annul|abgesagt|storn/i.test(
       `${d.title} ${d.code}`,
     );
     const status = cancelled
       ? CourseStatus.Cancelled
-      : last < TODAY
-        ? CourseStatus.Done
-        : first <= TODAY
-          ? CourseStatus.Running
-          : (d.aufgeboten?.value ?? 0) > 0 || (d.teilnehmer?.value ?? 0) > 0
-            ? CourseStatus.Confirmed
-            : CourseStatus.Planned;
+      : // Started or over: it took place. Before that, participants make it firm.
+        first <= TODAY ||
+          (d.aufgeboten?.value ?? 0) > 0 ||
+          (d.teilnehmer?.value ?? 0) > 0
+        ? CourseStatus.Confirmed
+        : CourseStatus.Planned;
     courseByOdaorg.add(d.id);
     plan.courses.push({
       _odaorg: d.id,
@@ -786,7 +784,7 @@ export async function buildPlan(): Promise<Plan> {
       status,
       published: false,
       externalRef: d.id,
-      notes: `${d.code}${d.gruppeId ? ` · Gruppe ${d.gruppeId}` : ''}`,
+      label: `${d.code}${d.gruppeId ? ` · Gruppe ${d.gruppeId}` : ''}`,
       _days: days.map((x, i) => ({
         heldOn: x.date!,
         startsAt: x.start ?? '08:00',

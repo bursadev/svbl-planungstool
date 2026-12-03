@@ -12,7 +12,7 @@ import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { CourseRow } from "@/lib/api/courses";
 import { LANGUAGE_SHORT_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import { COURSE_STATUS_LABELS, courseTone, formatDayRange, instructorNames } from "./course-status";
+import { courseStatusLabel, courseTone, formatDayRange, instructorNames } from "./course-status";
 import { ReviewBadge, ReviewHead } from "@/components/review/review-badge";
 
 const COLUMNS = 9;
@@ -87,7 +87,7 @@ export function CoursesTable({ courses, query }: CoursesTableProps) {
                   {course.booked}/{course.capacity}
                 </DataTableCell>
                 <DataTableCell>
-                  <StatusDot tone={courseTone(course)} label={COURSE_STATUS_LABELS[course.status]} />
+                  <StatusDot tone={courseTone(course)} label={courseStatusLabel(course)} />
                 </DataTableCell>
                 <DataTableCell>
                   <ReviewBadge type="course" id={course.id} review={course.review} label={`${course.courseType.code} · ${course.location.code}`} />

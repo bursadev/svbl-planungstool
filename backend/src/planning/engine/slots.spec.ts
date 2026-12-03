@@ -43,7 +43,8 @@ describe('feasibleSlots', () => {
     ]);
     // Tuesday 2 February: X1 occupies T1 and the location, so T2 and a spread penalty.
     const tuesday = slots.find((s) => s.dates[0] === '2027-02-02')!;
-    expect(tuesday).toMatchObject({ roomId: 'T2', score: 90 });
+    expect(tuesday).toMatchObject({ roomId: 'T2' });
+    expect(tuesday.score).toBeLessThan(slots[0].score);
     expect(
       slots.every((s) => s.dates.every((d) => new Date(d).getUTCDay() !== 1)),
     ).toBe(true);
@@ -144,7 +145,8 @@ describe('feasibleSlots', () => {
     expect(grouped.slots[0].dates[0]).toBe('2027-02-09');
     expect(
       grouped.slots.find((s) => s.dates[0] === '2027-02-03'),
-    ).toMatchObject({ score: 80 });
+      // Same week as the group's other course: the spread criterion (weight 0.3) gives 0.
+    ).toMatchObject({ score: 70 });
   });
 
   it('flags weeks without a free instructor', () => {

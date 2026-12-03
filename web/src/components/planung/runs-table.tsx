@@ -45,7 +45,7 @@ export function RunsTable({ runs }: { runs: PlanningRun[] }) {
                 </DataTableCell>
                 <DataTableCell className="font-mono text-xs tabular-nums">{schoolYearLabel(run.periodStartsOn, run.periodEndsOn)}</DataTableCell>
                 <DataTableCell>
-                  <div className="flex items-center gap-1.5" aria-label={`Stufe ${reached + 1} von 4`}>
+                  <div className="flex items-center gap-1.5" aria-label={`Schritt ${reached + 1} von ${STAGES.length}`}>
                     {STAGES.map((stage, index) => (
                       <span
                         key={stage}

@@ -4,11 +4,13 @@ import { formatSchoolYear, schoolYearOf } from "@/lib/format";
 import type { StatusTone } from "@/components/data";
 import type { IssueKind, PlanningRun, PlanningRunStage, ReadinessRule } from "@/lib/api/planning-runs";
 
-export const STAGES: PlanningRunStage[] = ["demand", "courses", "staffing", "committed"];
+/** The steps the planner walks through; `committed` is the state after step 4, shown as «Übernahme». */
+export const STAGES: PlanningRunStage[] = ["classes", "demand", "schedule", "staffing", "committed"];
 
 export const STAGE_LABELS: Record<PlanningRunStage, string> = {
+  classes: "Klassen",
   demand: "Bedarf",
-  courses: "Kurse & Termine",
+  schedule: "Termine & Räume",
   staffing: "Ausbilder",
   committed: "Übernahme",
 };
@@ -35,18 +37,17 @@ export const ISSUE_KIND_LABELS: Record<IssueKind, string> = {
 
 export const WEEKDAY_SHORT = ["", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
-/** Index of the furthest stage with data: −1 for a fresh run. */
+/** Index of the furthest step with data; 0 (Klassen) for a fresh run. */
 export function reachedStage(run: PlanningRun): number {
-  if (run.status === "committed") return 3;
-  const index = STAGES.indexOf(run.stage);
-  return index === 0 && run.counts.demandGroups === 0 ? -1 : index;
+  if (run.status === "committed") return STAGES.length - 1;
+  return STAGES.indexOf(run.stage);
 }
 
 /** «neu» · «in Arbeit» · «übernommen» · «verworfen» with the handoff colours. */
 export function runStatus(run: PlanningRun): { label: string; tone: StatusTone } {
   if (run.status === "committed") return { label: "übernommen", tone: "ok" };
   if (run.status === "discarded") return { label: "verworfen", tone: "muted" };
-  return reachedStage(run) < 0 ? { label: "neu", tone: "muted" } : { label: "in Arbeit", tone: "accent" };
+  return reachedStage(run) === 0 ? { label: "neu", tone: "muted" } : { label: "in Arbeit", tone: "accent" };
 }
 
 /** «Feb 2027 – Jul 2027» */

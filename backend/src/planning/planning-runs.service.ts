@@ -61,6 +61,13 @@ import {
 } from './engine/fixes.js';
 import { Ledger } from './engine/ledger.js';
 import { proposeCourses } from './engine/propose.js';
+import {
+  DEFAULT_SCORING,
+  SCORING_LABELS,
+  mergeScoring,
+  type ScoringConfig,
+} from './engine/scoring.js';
+import { searchCourse, type SearchResult } from './engine/search.js';
 import { staffCourses } from './engine/staffing.js';
 import type { PlanningSnapshot } from './engine/types.js';
 import { checkReadiness } from './engine/readiness.js';
@@ -70,13 +77,19 @@ import type {
   ReadinessReport,
 } from './engine/types.js';
 import { PlanningRun } from './planning-run.entity.js';
-import { SnapshotService } from './snapshot.service.js';
+import { SCORING_SETTING, SnapshotService } from './snapshot.service.js';
+import { Setting } from '../system/setting.entity.js';
+import type { CoursePlanning } from '../courses/course.entity.js';
 
 export interface PlanningRunCounts {
   demandGroups: number;
   apprentices: number;
   coursesNeeded: number;
+  /** Draft courses of the run, with or without dates. */
+  coursesDraft: number;
+  /** Drafts with dates. */
   coursesProposed: number;
+  /** Drafts the scheduling could not place (no dates, with a reason). */
   coursesUnplannable: number;
   coursesStaffed: number;
   unassignedApprentices: number;
@@ -85,6 +98,8 @@ export interface PlanningRunCounts {
 export interface PlanningRunView {
   id: string;
   label: string;
+  /** Calendar year the school year starts in (2027 for 2027/28). */
+  schoolYear: number;
   periodStartsOn: IsoDate;
   periodEndsOn: IsoDate;
   stage: PlanningRun['stage'];
@@ -139,6 +154,10 @@ export interface RunCourseView {
   planningIssue: string | null;
   /** The slot's reasons («Raum T1 reserviert», «Schultag Mo ausgespart»). */
   reasons: string[];
+  /** Total score of the chosen path, 0–100; null without dates. */
+  score: number | null;
+  /** Soft flags of the placement («kein freier Ausbilder in dieser Woche»). */
+  warnings: string[];
   proposedInstructor: {
     assignmentId: string;
     id: string;
@@ -161,8 +180,42 @@ export interface CommitSummary {
   unassigned: number;
 }
 
-/** Marks the staffing reason inside `course.notes` next to the slot reasons. */
-export const STAFFING_NOTE = 'Besetzung: ';
+/** One Berufsschule in step 1 of a run: are its classes of the school year in? */
+export interface RunSchoolView {
+  id: string;
+  name: string;
+  location: { id: string; name: string } | null;
+  /** Classes with active Lernende of the run's cohorts. */
+  classes: number;
+  /** Active Lernende of the run's cohorts. */
+  apprentices: number;
+  /** Of those, the ones starting in the run's school year (the new first year). */
+  firstYear: number;
+  /** Classes of the run's cohorts without school days. */
+  classesWithoutDays: number;
+  /** Lernende of the run's cohorts without a class. */
+  withoutClass: number;
+  lastImportAt: Date | null;
+  /** `missing`: no first-year Lernende yet; `incomplete`: classes without school days or Lernende without class. */
+  status: 'ok' | 'incomplete' | 'missing';
+}
+
+/** GET /planning/scoring: the weights in force, the defaults and the criteria's names. */
+export interface ScoringView {
+  config: ScoringConfig;
+  defaults: ScoringConfig;
+  labels: Record<string, string>;
+}
+
+function emptyPlanning(): CoursePlanning {
+  return {
+    score: null,
+    parts: [],
+    reasons: [],
+    warnings: [],
+    staffingIssue: null,
+  };
+}
 
 /** The intake numbers above the list of runs. */
 export interface PlanningOverview {
@@ -200,6 +253,7 @@ interface CountRow {
   demand_groups: string;
   apprentices: string;
   courses_needed: string;
+  courses_draft: string;
   courses_proposed: string;
   courses_unplannable: string;
   courses_staffed: string;
@@ -238,15 +292,25 @@ export class PlanningRunsService {
     dto: CreatePlanningRunDto,
     actor: AuthUser,
   ): Promise<PlanningRunView> {
-    if (dto.periodEndsOn < dto.periodStartsOn) {
+    // A run plans a school year (1 August to 31 July); a free period stays possible for trials.
+    const periodStartsOn = dto.schoolYear
+      ? `${dto.schoolYear}-08-01`
+      : dto.periodStartsOn;
+    const periodEndsOn = dto.schoolYear
+      ? `${dto.schoolYear + 1}-07-31`
+      : dto.periodEndsOn;
+    if (!periodStartsOn || !periodEndsOn) {
+      throw new BadRequestException('Schuljahr oder Periode angeben.');
+    }
+    if (periodEndsOn < periodStartsOn) {
       throw new BadRequestException('Das Enddatum liegt vor dem Startdatum.');
     }
-    if (addDays(dto.periodStartsOn, MAX_PERIOD_DAYS) < dto.periodEndsOn) {
+    if (addDays(periodStartsOn, MAX_PERIOD_DAYS) < periodEndsOn) {
       throw new BadRequestException('Eine Periode dauert höchstens ein Jahr.');
     }
     const duplicate = await this.runs.findOneBy({
-      periodStartsOn: dto.periodStartsOn,
-      periodEndsOn: dto.periodEndsOn,
+      periodStartsOn,
+      periodEndsOn,
       status: Not(PlanningRunStatus.Discarded),
     });
     if (duplicate) {
@@ -255,18 +319,18 @@ export class PlanningRunsService {
       );
     }
     const snapshot = await this.snapshots.load({
-      from: dto.periodStartsOn,
-      to: dto.periodEndsOn,
+      from: periodStartsOn,
+      to: periodEndsOn,
     });
     const readiness = checkReadiness(snapshot, {
-      startsOn: dto.periodStartsOn,
-      endsOn: dto.periodEndsOn,
+      startsOn: periodStartsOn,
+      endsOn: periodEndsOn,
     });
     const run = this.runs.create({
-      label:
-        dto.label?.trim() || defaultLabel(dto.periodStartsOn, dto.periodEndsOn),
-      periodStartsOn: dto.periodStartsOn,
-      periodEndsOn: dto.periodEndsOn,
+      label: dto.label?.trim() || defaultLabel(periodStartsOn, periodEndsOn),
+      periodStartsOn,
+      periodEndsOn,
+      stage: PlanningRunStage.Classes,
       createdByUserId: actor.dbUserId,
       readiness,
     });
@@ -323,13 +387,13 @@ export class PlanningRunsService {
         `SELECT COUNT(*)::int AS n FROM apprentice a
          WHERE a.status = 'active' AND NOT EXISTS (
            SELECT 1 FROM enrollment e JOIN course c ON c.id = e.course_id
-           WHERE e.apprentice_id = a.id AND e.status IN ('registered', 'confirmed') AND c.status NOT IN ('cancelled', 'demand')
+           WHERE e.apprentice_id = a.id AND e.status IN ('registered', 'confirmed') AND c.status NOT IN ('cancelled', 'draft')
              AND (SELECT MIN(d.held_on) FROM course_day d WHERE d.course_id = c.id) >= $1)`,
         [today],
       ) as Promise<{ n: number }[]>,
       this.ds.query(
         `SELECT COUNT(*)::int AS n FROM course c JOIN course_type ct ON ct.id = c.course_type_id
-         WHERE ct.kind = 'uk' AND c.status IN ('planned', 'confirmed', 'open')
+         WHERE ct.kind = 'uk' AND c.status IN ('planned', 'confirmed')
            AND (SELECT MIN(d.held_on) FROM course_day d WHERE d.course_id = c.id) BETWEEN $1 AND $2
            AND NOT EXISTS (SELECT 1 FROM assignment a WHERE a.course_id = c.id AND a.status IN ('proposed', 'confirmed'))`,
         [today, addDays(today, 56)],
@@ -363,6 +427,8 @@ export class PlanningRunsService {
     });
     const result = generateDemand(snapshot, period);
     const groups = mergeGroups(result.groups, snapshot);
+    // The classes may have changed since the run was created: the data check is taken again.
+    const readiness = checkReadiness(snapshot, period);
     const summary: DemandSummary = {
       generatedAt: new Date().toISOString(),
       catchUps: result.catchUps,
@@ -402,11 +468,27 @@ export class PlanningRunsService {
             })),
           );
         }
+        // The courses the group needs, as drafts without dates: scheduling fills them in.
+        if (group.sizes.length) {
+          await em.insert(
+            Course,
+            group.sizes.map((seats) => ({
+              courseTypeId: group.courseTypeId,
+              locationId: group.locationId,
+              language: group.language,
+              cohortId: group.cohortId || null,
+              demandId: demand.id,
+              planningRunId: id,
+              capacity: seats,
+              status: CourseStatus.Draft,
+            })),
+          );
+        }
       }
       await em.update(
         PlanningRun,
         { id },
-        { stage: PlanningRunStage.Demand, demandSummary: summary },
+        { stage: PlanningRunStage.Demand, demandSummary: summary, readiness },
       );
     });
     const coursesNeeded = groups.reduce((n, g) => n + g.coursesNeeded, 0);
@@ -484,25 +566,54 @@ export class PlanningRunsService {
    * placed by the engine (dates, room), the members are packed into them
    * (or into existing courses with free seats) as draft enrollments.
    */
-  async proposeCourses(id: string, actor: AuthUser): Promise<RunCourseView[]> {
+  /**
+   * Step 3: gives the run's draft courses their dates and rooms. Every draft is searched
+   * most-constrained-first (`searchCourse`); a course without a feasible date keeps its place in
+   * the plan as a draft with the reason (`planningIssue`), so the planner can fix it and go on.
+   * Then the Lernende are packed into the placed courses.
+   */
+  async schedule(id: string, actor: AuthUser): Promise<RunCourseView[]> {
     const run = await this.loadDraft(id);
-    const demands = await this.demands.find({
-      where: { planningRunId: id },
-      relations: { members: true },
-    });
+    const [demands, drafts] = await Promise.all([
+      this.demands.find({
+        where: { planningRunId: id },
+        relations: { members: true },
+      }),
+      this.courses.find({ where: { planningRunId: id } }),
+    ]);
     if (demands.length === 0)
-      throw new ConflictException('Zuerst den Bedarf erzeugen.');
+      throw new ConflictException('Zuerst den Bedarf berechnen.');
+    if (drafts.length === 0)
+      throw new ConflictException(
+        'Der Bedarf enthält keine Kurse: alle Lernenden sind bereits in bestehenden Kursen.',
+      );
     const period = { startsOn: run.periodStartsOn, endsOn: run.periodEndsOn };
-    // Earlier drafts of this run go first, so the snapshot does not see them.
+    // Earlier placements of this run go first, so the snapshot does not see them.
     await this.ds.transaction(async (em) => {
-      await em.delete(Course, { planningRunId: id });
       await em.delete(Enrollment, { planningRunId: id });
+      await em.delete(CourseDay, { courseId: In(drafts.map((c) => c.id)) });
+      await em.delete(Assignment, {
+        courseId: In(drafts.map((c) => c.id)),
+        status: AssignmentStatus.Proposed,
+      });
     });
     const snapshot = await this.snapshots.load({
       from: period.startsOn,
       to: period.endsOn,
     });
-    const groups = groupsOf(demands, snapshot);
+    const draftsOfDemand = new Map<string, Course[]>();
+    // Largest first, as the sizing lists them; the id only breaks ties.
+    for (const c of [...drafts].sort(
+      (x, y) => y.capacity - x.capacity || x.id.localeCompare(y.id),
+    )) {
+      const key = c.demandId ?? '';
+      draftsOfDemand.set(key, [...(draftsOfDemand.get(key) ?? []), c]);
+    }
+    // The sizes come from the drafts, so courses added or removed in step 2 are planned as they stand.
+    const groups = groupsOf(demands, snapshot).map((g) => ({
+      ...g,
+      sizes: (draftsOfDemand.get(g.key) ?? []).map((c) => c.capacity),
+    }));
     const ctx = {
       snapshot,
       ledger: Ledger.fromSnapshot(snapshot),
@@ -515,21 +626,28 @@ export class PlanningRunsService {
     await this.ds.transaction(async (em) => {
       const idOf = new Map<string, string>();
       for (const c of result.courses) {
-        const course = em.create(Course, {
-          courseTypeId: c.courseTypeId,
-          locationId: c.locationId,
-          language: c.language,
-          cohortId: c.cohortId || null,
-          demandId: c.demandKey,
-          planningRunId: id,
-          capacity: c.seats,
-          status: CourseStatus.Demand,
-          planningIssue: c.issue,
-          notes: c.reasons.length ? c.reasons.join(' · ') : null,
-          createdByUserId: actor.dbUserId,
-        });
-        await em.save(course);
+        // `<demand id>#<n>`: the n-th draft of the demand.
+        const index = Number(c.key.slice(c.key.lastIndexOf('#') + 1)) - 1;
+        const course = draftsOfDemand.get(c.demandKey)?.[index];
+        if (!course) continue;
         idOf.set(c.key, course.id);
+        const planning: CoursePlanning = {
+          score: c.score ?? null,
+          parts: (c.parts ?? []).map((p) => ({
+            level: p.level,
+            label: p.label,
+            weight: p.weight,
+            value: p.value,
+          })),
+          reasons: c.reasons,
+          warnings: c.warnings ?? [],
+          staffingIssue: null,
+        };
+        await em.update(
+          Course,
+          { id: course.id },
+          { planningIssue: c.issue, planning },
+        );
         if (c.dates.length) {
           await em.insert(
             CourseDay,
@@ -544,25 +662,31 @@ export class PlanningRunsService {
           );
         }
       }
-      const enrollments = result.placements.map((p) => ({
-        courseId: p.courseKey ? idOf.get(p.courseKey)! : p.existingCourseId!,
-        apprenticeId: p.apprenticeId,
-        status: EnrollmentStatus.Registered,
-        enrolledVia: EnrollmentChannel.Planner,
-        enrolledByUserId: actor.dbUserId,
-        planningRunId: id,
-      }));
+      const enrollments = result.placements
+        .map((p) => ({
+          courseId: p.courseKey ? idOf.get(p.courseKey) : p.existingCourseId,
+          apprenticeId: p.apprenticeId,
+          status: EnrollmentStatus.Registered,
+          enrolledVia: EnrollmentChannel.Planner,
+          enrolledByUserId: actor.dbUserId,
+          planningRunId: id,
+        }))
+        .filter((e): e is typeof e & { courseId: string } => !!e.courseId);
       for (let i = 0; i < enrollments.length; i += 500) {
         await em.insert(Enrollment, enrollments.slice(i, i + 500));
       }
-      await em.update(PlanningRun, { id }, { stage: PlanningRunStage.Courses });
+      await em.update(
+        PlanningRun,
+        { id },
+        { stage: PlanningRunStage.Schedule },
+      );
     });
     const placed = result.courses.filter((c) => c.issue === null).length;
     await this.audit.record({
       actorUserId: actor.dbUserId,
       entityType: 'planning_run',
       entityId: id,
-      action: 'courses',
+      action: 'schedule',
       after: {
         courses: result.courses.length,
         placed,
@@ -570,9 +694,65 @@ export class PlanningRunsService {
         placements: result.placements.length,
         unassigned: result.unassigned.length,
       },
-      summary: `hat für Planungslauf «${run.label}» ${result.courses.length} Kurse vorgeschlagen (${result.courses.length - placed} nicht planbar, ${result.unassigned.length} Lernende ohne Platz)`,
+      summary: `hat für Planungslauf «${run.label}» ${placed} von ${result.courses.length} Kursen terminiert (${result.courses.length - placed} ohne Termin, ${result.unassigned.length} Lernende ohne Platz)`,
     });
     return this.listRunCourses(id);
+  }
+
+  /**
+   * The search tree of one draft course against the plan as it stands (without the course's own
+   * booking): which dates, rooms and instructors were scored how, which were dropped and which a
+   * hard rule cut. Read-only; the planner uses it to understand and tune the weights.
+   */
+  async searchTree(
+    id: string,
+    courseId: string,
+  ): Promise<Omit<SearchResult, 'slots'>> {
+    const run = await this.load(id);
+    const course = await this.courses.findOne({
+      where: { id: courseId, planningRunId: id },
+      relations: { demand: true },
+    });
+    if (!course) throw new NotFoundException('Kurs nicht gefunden.');
+    if (!course.demand) {
+      throw new ConflictException('Der Kurs gehört zu keinem Bedarf.');
+    }
+    const snapshot = await this.snapshots.load(
+      { from: run.periodStartsOn, to: run.periodEndsOn },
+      { includeApprentices: false },
+    );
+    const ctx = {
+      snapshot,
+      ledger: Ledger.fromSnapshot(snapshot, { exclude: new Set([courseId]) }),
+      today: snapshot.asOf,
+    };
+    const siblings: { monday: string }[] = await this.ds.query(
+      `SELECT DISTINCT date_trunc('week', MIN(d.held_on))::date::text AS monday
+       FROM course c JOIN course_day d ON d.course_id = c.id
+       WHERE c.demand_id = $1 AND c.id <> $2 GROUP BY c.id`,
+      [course.demandId, courseId],
+    );
+    const soonest = addDays(snapshot.asOf, 7);
+    const { slots: _slots, ...result } = searchCourse(
+      {
+        courseId,
+        courseTypeId: course.courseTypeId,
+        locationId: course.locationId,
+        language: course.language,
+        seats: course.capacity,
+        blockedWeekdays: new Set(course.demand.blockedWeekdays),
+        window: {
+          startsOn: course.demand.windowStartsOn,
+          endsOn: course.demand.windowEndsOn,
+        },
+        notBefore: soonest > run.periodStartsOn ? soonest : run.periodStartsOn,
+        groupKey: course.demandId ?? '',
+        cohortId: course.cohortId,
+      },
+      ctx,
+      { trace: true, groupWeeks: new Set(siblings.map((r) => r.monday)) },
+    );
+    return result;
   }
 
   async listRunCourses(id: string): Promise<RunCourseView[]> {
@@ -601,8 +781,7 @@ export class PlanningRunsService {
         const days = [...c.days].sort((a, b) =>
           a.heldOn.localeCompare(b.heldOn),
         );
-        const notes = (c.notes ?? '').split(' · ').filter(Boolean);
-        const staffing = notes.find((n) => n.startsWith(STAFFING_NOTE));
+        const planning = c.planning ?? emptyPlanning();
         const assignment = c.assignments.find(
           (a) =>
             a.status === AssignmentStatus.Proposed ||
@@ -633,7 +812,9 @@ export class PlanningRunsService {
           booked: bookedOf.get(c.id) ?? 0,
           blockedWeekdays: c.demand?.blockedWeekdays ?? [],
           planningIssue: c.planningIssue,
-          reasons: notes.filter((n) => !n.startsWith(STAFFING_NOTE)),
+          reasons: planning.reasons,
+          score: planning.score,
+          warnings: planning.warnings,
           proposedInstructor: assignment
             ? {
                 assignmentId: assignment.id,
@@ -645,7 +826,7 @@ export class PlanningRunsService {
                 candidateCount: candidateCountOf(assignment.note),
               }
             : null,
-          staffingIssue: staffing ? staffing.slice(STAFFING_NOTE.length) : null,
+          staffingIssue: planning.staffingIssue,
         };
       })
       .sort(
@@ -658,12 +839,124 @@ export class PlanningRunsService {
       );
   }
 
+  // --- Step 1: the classes of the schools -----------------------------------------
+
+  /**
+   * Every active Berufsschule with what the run needs from it: the Lernende and classes of the
+   * cohorts in training during the run's school year, and whether the new first year is in.
+   * The planner imports the missing classes on this list and goes on when it looks complete;
+   * nothing blocks the next step.
+   */
+  async schoolsOf(id: string): Promise<RunSchoolView[]> {
+    const run = await this.load(id);
+    const year = schoolYearStart(run.periodStartsOn);
+    const rows: {
+      id: string;
+      name: string;
+      location_id: string | null;
+      location_name: string | null;
+      classes: string;
+      apprentices: string;
+      first_year: string;
+      classes_without_days: string;
+      without_class: string;
+      last_import_at: Date | null;
+    }[] = await this.ds.query(
+      `WITH scope AS (
+         SELECT a.id, a.vocational_school_id, a.school_class_id, c.start_year
+         FROM apprentice a JOIN cohort c ON c.id = a.cohort_id
+         WHERE a.status = 'active'
+           AND c.start_year <= $1
+           AND c.start_year >= $1 - (CASE WHEN c.track = 'efz' THEN 2 ELSE 1 END)
+       )
+       SELECT s.id, s.name, l.id AS location_id, l.name AS location_name,
+              COUNT(DISTINCT sc.school_class_id) AS classes,
+              COUNT(sc.id) AS apprentices,
+              COUNT(sc.id) FILTER (WHERE sc.start_year = $1) AS first_year,
+              COUNT(DISTINCT sc.school_class_id) FILTER (WHERE sc.school_class_id IS NOT NULL AND NOT EXISTS (
+                SELECT 1 FROM school_class_day d WHERE d.school_class_id = sc.school_class_id)) AS classes_without_days,
+              COUNT(sc.id) FILTER (WHERE sc.school_class_id IS NULL) AS without_class,
+              (SELECT MAX(e.occurred_at) FROM audit_entry e
+                WHERE e.entity_type = 'vocational_school' AND e.entity_id = s.id
+                  AND e.action = 'import_apprentices') AS last_import_at
+       FROM vocational_school s
+       LEFT JOIN location l ON l.id = s.nearest_location_id
+       LEFT JOIN scope sc ON sc.vocational_school_id = s.id
+       WHERE s.active
+       GROUP BY s.id, l.id
+       ORDER BY s.name`,
+      [year],
+    );
+    return rows.map((r) => {
+      const firstYear = Number(r.first_year);
+      const classesWithoutDays = Number(r.classes_without_days);
+      const withoutClass = Number(r.without_class);
+      return {
+        id: r.id,
+        name: r.name,
+        location: r.location_id
+          ? { id: r.location_id, name: r.location_name ?? '' }
+          : null,
+        classes: Number(r.classes),
+        apprentices: Number(r.apprentices),
+        firstYear,
+        classesWithoutDays,
+        withoutClass,
+        lastImportAt: r.last_import_at,
+        status:
+          firstYear === 0
+            ? 'missing'
+            : classesWithoutDays > 0 || withoutClass > 0
+              ? 'incomplete'
+              : 'ok',
+      };
+    });
+  }
+
+  // --- The weights of the search ----------------------------------------------------
+
+  async scoring(): Promise<ScoringView> {
+    const setting = await this.ds
+      .getRepository(Setting)
+      .findOneBy({ key: SCORING_SETTING });
+    return {
+      config: mergeScoring(setting?.value),
+      defaults: DEFAULT_SCORING,
+      labels: SCORING_LABELS,
+    };
+  }
+
+  /** Stores the weights (cleaned through `mergeScoring`); the next step of any run uses them. */
+  async updateScoring(
+    config: Record<string, unknown>,
+    actor: AuthUser,
+  ): Promise<ScoringView> {
+    const settings = this.ds.getRepository(Setting);
+    const before = await settings.findOneBy({ key: SCORING_SETTING });
+    const value = mergeScoring(config);
+    const previous = before ? { value: before.value } : undefined;
+    const setting = before ?? settings.create({ key: SCORING_SETTING });
+    setting.value = value;
+    setting.updatedByUserId = actor.dbUserId;
+    const saved = await settings.save(setting);
+    await this.audit.record({
+      actorUserId: actor.dbUserId,
+      entityType: 'setting',
+      entityId: saved.id,
+      action: 'update',
+      before: previous,
+      after: { value },
+      summary: 'hat die Gewichte der Planung geändert',
+    });
+    return this.scoring();
+  }
+
   // --- Stage 3: instructors ----------------------------------------------------
 
   /**
    * Replaces the proposed assignments of the run's draft courses with the
    * engine's staffing (most constrained first, 2-swap improvement). Courses
-   * nobody can teach keep the reason in their notes (`Besetzung: …`).
+   * nobody can teach keep the reason (`planning.staffingIssue`) and stay in the plan unstaffed.
    */
   async staffRun(id: string, actor: AuthUser): Promise<RunCourseView[]> {
     const run = await this.loadDraft(id);
@@ -677,7 +970,11 @@ export class PlanningRunsService {
       },
     });
     if (drafts.length === 0)
-      throw new ConflictException('Zuerst die Kurse vorschlagen.');
+      throw new ConflictException('Zuerst die Kurse terminieren.');
+    if (drafts.every((c) => c.days.length === 0))
+      throw new ConflictException(
+        'Noch kein Kurs hat einen Termin: zuerst die Kurse terminieren.',
+      );
     const draftIds = drafts.map((c) => c.id);
     await this.ds.transaction(async (em) => {
       await em
@@ -690,14 +987,17 @@ export class PlanningRunsService {
         })
         .execute();
       for (const course of drafts) {
-        const kept = (course.notes ?? '')
-          .split(' · ')
-          .filter((n) => n && !n.startsWith(STAFFING_NOTE));
-        course.notes = kept.length ? kept.join(' · ') : null;
         course.assignments = course.assignments.filter(
           (a) => a.status !== AssignmentStatus.Proposed,
         );
-        await em.update(Course, { id: course.id }, { notes: course.notes });
+        if (course.planning?.staffingIssue) {
+          course.planning = { ...course.planning, staffingIssue: null };
+          await em.update(
+            Course,
+            { id: course.id },
+            { planning: course.planning },
+          );
+        }
       }
     });
     const snapshot = await this.snapshots.load(
@@ -727,14 +1027,15 @@ export class PlanningRunsService {
       }
       for (const u of result.unstaffed) {
         const course = placed.find((c) => c.id === u.courseId)!;
-        const notes = [
-          ...(course.notes ?? '').split(' · ').filter(Boolean),
-          `${STAFFING_NOTE}${u.reason}`,
-        ];
         await em.update(
           Course,
           { id: u.courseId },
-          { notes: notes.join(' · ') },
+          {
+            planning: {
+              ...(course.planning ?? emptyPlanning()),
+              staffingIssue: u.reason,
+            },
+          },
         );
       }
       await em.update(
@@ -858,7 +1159,12 @@ export class PlanningRunsService {
         await em.update(
           Course,
           { id: courseId },
-          { locationId, language, planningIssue: null, notes: null },
+          {
+            locationId,
+            language,
+            planningIssue: null,
+            planning: { ...emptyPlanning(), reasons: [option.title] },
+          },
         );
         await em.delete(CourseDay, { courseId });
         await em.insert(
@@ -892,7 +1198,12 @@ export class PlanningRunsService {
           Course,
           { id: courseId },
           {
-            notes: `${STAFFING_NOTE}kein Ausbilder erfüllt die harten Regeln für den neuen Termin`,
+            planning: {
+              ...emptyPlanning(),
+              reasons: [option.title],
+              staffingIssue:
+                'kein Ausbilder erfüllt die harten Regeln für den neuen Termin',
+            },
           },
         );
       }
@@ -944,9 +1255,9 @@ export class PlanningRunsService {
   }
 
   /**
-   * One transaction: placed drafts become planned courses, unplannable ones
-   * are dropped, the demand is planned, the run is committed. Assignments
-   * stay proposed until the planner confirms them.
+   * One transaction: drafts with dates become planned courses, the demand is planned, the run is
+   * committed. Drafts without dates are not lost: they stay drafts (Kurse, status «Entwurf») for
+   * the planner to schedule by hand. Assignments stay proposed until the planner confirms them.
    */
   async commit(
     id: string,
@@ -979,8 +1290,6 @@ export class PlanningRunsService {
       ),
     ).length;
     await this.ds.transaction(async (em) => {
-      if (dropped.length)
-        await em.delete(Course, { id: In(dropped.map((c) => c.id)) });
       await em.update(
         Course,
         { id: In(placed.map((c) => c.id)) },
@@ -1024,7 +1333,7 @@ export class PlanningRunsService {
         withInstructor,
         dropped: dropped.length,
       },
-      summary: `hat Planungslauf «${run.label}» übernommen (${placed.length} Kurse, ${withInstructor} mit Ausbilder, ${dropped.length} verworfen)`,
+      summary: `hat Planungslauf «${run.label}» übernommen (${placed.length} Kurse, ${withInstructor} mit Ausbilder, ${dropped.length} bleiben Entwurf ohne Termin)`,
     });
     return { created: placed.length, withInstructor, dropped: dropped.length };
   }
@@ -1071,8 +1380,7 @@ export class PlanningRunsService {
         const days = [...c.days].sort((a, b) =>
           a.heldOn.localeCompare(b.heldOn),
         );
-        const notes = (c.notes ?? '').split(' · ').filter(Boolean);
-        const staffing = notes.find((n) => n.startsWith(STAFFING_NOTE));
+        const planning = c.planning ?? emptyPlanning();
         const assignment = c.assignments.find(
           (a) =>
             a.status === AssignmentStatus.Proposed ||
@@ -1090,9 +1398,9 @@ export class PlanningRunsService {
           roomId: days[0]?.roomId ?? null,
           memberIds: memberOf.get(c.id) ?? [],
           issue: c.planningIssue,
-          reasons: notes.filter((n) => !n.startsWith(STAFFING_NOTE)),
+          reasons: planning.reasons,
           instructorId: assignment?.instructorId ?? null,
-          staffingIssue: staffing ? staffing.slice(STAFFING_NOTE.length) : null,
+          staffingIssue: planning.staffingIssue,
         };
       });
     const unassigned = groups.flatMap((g) => {
@@ -1144,13 +1452,14 @@ export class PlanningRunsService {
               (SELECT COALESCE(SUM(d.courses_needed), 0) FROM demand d WHERE d.planning_run_id = r.id) AS courses_needed,
               (SELECT COUNT(*) FROM course c WHERE c.planning_run_id = r.id
                 AND EXISTS (SELECT 1 FROM course_day cd WHERE cd.course_id = c.id)) AS courses_proposed,
-              (SELECT COUNT(*) FROM course c WHERE c.planning_run_id = r.id
+              (SELECT COUNT(*) FROM course c WHERE c.planning_run_id = r.id) AS courses_draft,
+              (SELECT COUNT(*) FROM course c WHERE c.planning_run_id = r.id AND c.planning_issue IS NOT NULL
                 AND NOT EXISTS (SELECT 1 FROM course_day cd WHERE cd.course_id = c.id)) AS courses_unplannable,
               (SELECT COUNT(*) FROM course c WHERE c.planning_run_id = r.id
                 AND EXISTS (SELECT 1 FROM assignment a WHERE a.course_id = c.id AND a.status IN ('proposed', 'confirmed'))) AS courses_staffed,
               (SELECT COUNT(DISTINCT da.apprentice_id) FROM demand d JOIN demand_apprentice da ON da.demand_id = d.id
                 WHERE d.planning_run_id = r.id
-                  AND EXISTS (SELECT 1 FROM course c WHERE c.planning_run_id = r.id)
+                  AND EXISTS (SELECT 1 FROM course c JOIN course_day cd ON cd.course_id = c.id WHERE c.planning_run_id = r.id)
                   AND NOT EXISTS (SELECT 1 FROM enrollment e WHERE e.planning_run_id = r.id AND e.apprentice_id = da.apprentice_id)) AS unassigned
        FROM planning_run r WHERE r.id = ANY($1)`,
       [ids],
@@ -1162,6 +1471,7 @@ export class PlanningRunsService {
           demandGroups: Number(row.demand_groups),
           apprentices: Number(row.apprentices),
           coursesNeeded: Number(row.courses_needed),
+          coursesDraft: Number(row.courses_draft),
           coursesProposed: Number(row.courses_proposed),
           coursesUnplannable: Number(row.courses_unplannable),
           coursesStaffed: Number(row.courses_staffed),
@@ -1176,6 +1486,7 @@ const EMPTY_COUNTS: PlanningRunCounts = {
   demandGroups: 0,
   apprentices: 0,
   coursesNeeded: 0,
+  coursesDraft: 0,
   coursesProposed: 0,
   coursesUnplannable: 0,
   coursesStaffed: 0,
@@ -1189,6 +1500,7 @@ function toView(
   return {
     id: run.id,
     label: run.label,
+    schoolYear: schoolYearStart(run.periodStartsOn),
     periodStartsOn: run.periodStartsOn,
     periodEndsOn: run.periodEndsOn,
     stage: run.stage,

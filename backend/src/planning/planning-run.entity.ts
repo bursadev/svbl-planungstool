@@ -17,7 +17,7 @@ import { User } from '../users/user.entity.js';
 import type { DemandSummary, ReadinessReport } from './engine/types.js';
 
 /**
- * Planungslauf: one pass of demand → courses → staffing for a period, which
+ * Planungslauf: the pipeline of one school year (classes → demand → schedule → staffing), which
  * is committed or discarded as a whole.
  */
 @Entity()
@@ -36,7 +36,7 @@ export class PlanningRun extends BaseEntity {
     type: 'enum',
     enum: PlanningRunStage,
     enumName: PLANNING_RUN_STAGE_ENUM,
-    default: PlanningRunStage.Demand,
+    default: PlanningRunStage.Classes,
   })
   stage: PlanningRunStage;
 

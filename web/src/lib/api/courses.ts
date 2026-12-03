@@ -7,7 +7,8 @@ import { fetchPage, type ListPageParams, type Page } from "./tabular";
 import type { Language } from "../format";
 import type { Review } from "./reviews";
 
-export type CourseStatus = "demand" | "planned" | "open" | "confirmed" | "running" | "done" | "cancelled";
+/** `draft`: a course of a planning run that is not committed yet (or was left without dates). */
+export type CourseStatus = "draft" | "planned" | "confirmed" | "cancelled";
 export type AssignmentRole = "lead" | "assistant" | "backup";
 export type AssignmentStatus = "proposed" | "confirmed" | "declined" | "cancelled";
 export type StaffingFilter = "unstaffed" | "staffed";
@@ -84,7 +85,14 @@ export type CourseDetail = CourseRow & {
     room: { id: string; name: string; purposes: string[] } | null;
   }[];
   assignments: CourseAssignment[];
-  notes: string | null;
+  /** The designation in OdAOrg. */
+  label: string | null;
+  planning: {
+    score: number | null;
+    reasons: string[];
+    warnings: string[];
+    staffingIssue: string | null;
+  } | null;
 };
 
 /** One ranked instructor of `GET /courses/:id/candidates`. */

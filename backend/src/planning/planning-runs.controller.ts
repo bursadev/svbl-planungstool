@@ -6,12 +6,17 @@ import {
   HttpCode,
   Param,
   Post,
+  Put,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/clerk-auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Roles, WRITE_ROLES } from '../auth/roles.decorator.js';
 import { uuidPipe } from '../common/uuid.pipe.js';
-import { ApplyFixDto, CreatePlanningRunDto } from './dto/planning-run.dto.js';
+import {
+  ApplyFixDto,
+  CreatePlanningRunDto,
+  UpdateScoringDto,
+} from './dto/planning-run.dto.js';
 import { PlanningRunsService } from './planning-runs.service.js';
 
 @Controller('planning-runs')
@@ -50,20 +55,32 @@ export class PlanningRunsController {
     return this.runs.listDemand(id);
   }
 
-  /** Stage 2: proposes dates, rooms and the apprentices' seats for every demand group. */
-  @Post(':id/courses')
+  /** Step 3: dates, rooms and the apprentices' seats for the run's draft courses. */
+  @Post(':id/schedule')
   @Roles(...WRITE_ROLES)
   @HttpCode(200)
-  proposeCourses(
-    @Param('id', uuidPipe) id: string,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.runs.proposeCourses(id, user);
+  schedule(@Param('id', uuidPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.runs.schedule(id, user);
   }
 
   @Get(':id/courses')
   listRunCourses(@Param('id', uuidPipe) id: string) {
     return this.runs.listRunCourses(id);
+  }
+
+  /** Step 1: the Berufsschulen with the state of their classes for the run's school year. */
+  @Get(':id/schools')
+  schools(@Param('id', uuidPipe) id: string) {
+    return this.runs.schoolsOf(id);
+  }
+
+  /** The search tree of one draft course: scored, dropped and cut branches. */
+  @Get(':id/courses/:courseId/search-tree')
+  searchTree(
+    @Param('id', uuidPipe) id: string,
+    @Param('courseId', uuidPipe) courseId: string,
+  ) {
+    return this.runs.searchTree(id, courseId);
   }
 
   /** Stage 3: proposes an instructor for every placed draft course. */
@@ -130,5 +147,17 @@ export class PlanningController {
   @Get('overview')
   overview() {
     return this.runs.overview();
+  }
+
+  /** The weights, beam width and buffer of the planning search. */
+  @Get('scoring')
+  scoring() {
+    return this.runs.scoring();
+  }
+
+  @Put('scoring')
+  @Roles(...WRITE_ROLES)
+  updateScoring(@Body() dto: UpdateScoringDto, @CurrentUser() user: AuthUser) {
+    return this.runs.updateScoring(dto.config, user);
   }
 }

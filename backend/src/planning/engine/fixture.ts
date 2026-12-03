@@ -1,3 +1,4 @@
+import { DEFAULT_SCORING } from './scoring.js';
 import {
   ApprenticeStatus,
   AssignmentRole,
@@ -345,6 +346,7 @@ export function buildSnapshot(
     ]),
     apprentices: byId(apprentices),
     weights: { ...DEFAULT_WEIGHTS },
+    scoring: structuredClone(DEFAULT_SCORING),
     holidays: new Set([...publicHolidays(2026), ...publicHolidays(2027)]),
   };
   return { ...snapshot, ...overrides };

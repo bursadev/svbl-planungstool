@@ -22,7 +22,7 @@ import {
 import { EMPLOYMENT_TYPE_LABELS, LANGUAGE_LABELS } from "@/lib/labels";
 import { CandidateList } from "./candidate-list";
 import { CheckList } from "./check-list";
-import { COURSE_STATUS_LABELS, courseTone, formatDayRange } from "./course-status";
+import { courseStatusLabel, courseTone, formatDayRange, isDone } from "./course-status";
 
 const ROLE_LABELS: Record<AssignmentRole, string> = {
   lead: "Leitung",
@@ -59,7 +59,7 @@ export function CourseDrawer({ course, candidates, closeHref }: CourseDrawerProp
 }
 
 function DrawerBody({ course, candidates }: { course: CourseDetail; candidates: Candidate[] }) {
-  const canAssign = course.status !== "cancelled" && course.status !== "done";
+  const canAssign = course.status !== "cancelled" && !isDone(course);
   const meta = [
     course.location.name,
     course.isoWeek === null ? null : `KW ${course.isoWeek}`,
@@ -74,7 +74,7 @@ function DrawerBody({ course, candidates }: { course: CourseDetail; candidates: 
       <SheetHeader className="border-b border-border">
         <div className="flex items-center gap-2">
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{course.courseType.code}</span>
-          <StatusDot tone={courseTone(course)} label={COURSE_STATUS_LABELS[course.status]} className="text-xs" />
+          <StatusDot tone={courseTone(course)} label={courseStatusLabel(course)} className="text-xs" />
           {course.cohort ? <span className="text-xs text-muted-foreground">{course.cohort.label}</span> : null}
         </div>
         <SheetTitle className="text-lg">{course.courseType.name}</SheetTitle>
@@ -117,9 +117,23 @@ function DrawerBody({ course, candidates }: { course: CourseDetail; candidates: 
           )}
         </Section>
 
-        {course.notes ? (
-          <Section title="Notizen">
-            <p className="text-[13px] whitespace-pre-wrap">{course.notes}</p>
+        {course.planningIssue || course.planning?.staffingIssue || course.planning?.warnings.length ? (
+          <Section title="Hinweise der Planung">
+            <ul className="flex flex-col gap-1 text-[13px]">
+              {[course.planningIssue, course.planning?.staffingIssue, ...(course.planning?.warnings ?? [])]
+                .filter(Boolean)
+                .map((text) => (
+                  <li key={text} className="text-warn">
+                    {text}
+                  </li>
+                ))}
+            </ul>
+          </Section>
+        ) : null}
+
+        {course.label ? (
+          <Section title="Bezeichnung OdAOrg">
+            <p className="font-mono text-xs">{course.label}</p>
           </Section>
         ) : null}
       </div>

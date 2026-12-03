@@ -12,6 +12,7 @@ import type {
   RoomPurpose,
   Track,
 } from '../../database/enums.js';
+import type { ScoringConfig } from './scoring.js';
 
 /**
  * The in-memory world the planning engine works on. Plain records, no
@@ -225,6 +226,8 @@ export interface PlanningSnapshot {
   classes: Map<string, SnapshotClass>;
   apprentices: Map<string, SnapshotApprentice>;
   weights: EngineWeights;
+  /** Weights, beam width and buffer of the search (`planning.scoring`). */
+  scoring: ScoringConfig;
   holidays: Set<IsoDate>;
 }
 

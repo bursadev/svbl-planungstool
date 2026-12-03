@@ -1,4 +1,8 @@
-import { ApprenticeStatus, CourseStatus } from '../../database/enums.js';
+import {
+  ApprenticeStatus,
+  CourseStatus,
+  RoomPurpose,
+} from '../../database/enums.js';
 import {
   blockedWeekdaysIn,
   dayPatterns,
@@ -75,18 +79,56 @@ export function openModules(
   };
 }
 
-/** Balanced course sizes: `ceil(n / max)` courses whose sizes differ by at most one; a group below `min` still gets one course. */
+/**
+ * Balanced course sizes: `ceil(n × (1 + buffer) / max)` courses whose sizes differ by at most one.
+ * The buffer adds courses, not participants: the sizes still sum to `participants`, so every
+ * course keeps free seats. A group below `min` still gets one course.
+ */
 export function sizeCourses(
   participants: number,
   max: number,
   min: number | null,
+  bufferPercent = 0,
 ): number[] {
   void min;
   if (participants <= 0) return [];
-  const k = Math.max(1, Math.ceil(participants / Math.max(1, max)));
+  const planned = participants * (1 + Math.max(0, bufferPercent) / 100);
+  const k = Math.min(
+    participants,
+    Math.max(1, Math.ceil(planned / Math.max(1, max))),
+  );
   const base = Math.floor(participants / k);
   const rest = participants % k;
   return Array.from({ length: k }, (_, i) => base + (i < rest ? 1 : 0));
+}
+
+/**
+ * Seats of one course of the type at the location: the type's maximum, cut to the largest room
+ * that fits (theory, or practice when the type needs devices). Rooms without a stated capacity do
+ * not limit; a location without a fitting room keeps the type's maximum and scheduling reports it.
+ */
+export function seatsPerCourse(
+  courseTypeId: string,
+  locationId: string,
+  snapshot: PlanningSnapshot,
+): { seats: number; limitedByRoom: boolean } {
+  const type = snapshot.courseTypes.get(courseTypeId);
+  const max = type?.maxParticipants ?? 12;
+  const purpose =
+    type && type.requiredDevices.length > 0
+      ? RoomPurpose.Practice
+      : RoomPurpose.Theory;
+  const rooms = [...snapshot.rooms.values()].filter(
+    (r) =>
+      r.locationId === locationId && r.active && r.purposes.includes(purpose),
+  );
+  if (rooms.length === 0 || rooms.some((r) => r.capacity === null)) {
+    return { seats: max, limitedByRoom: false };
+  }
+  const largest = Math.max(...rooms.map((r) => r.capacity ?? 0));
+  return largest > 0 && largest < max
+    ? { seats: largest, limitedByRoom: true }
+    : { seats: max, limitedByRoom: false };
 }
 
 export function compareGroups(
@@ -230,8 +272,7 @@ function netExistingSeats(
           course.locationId !== group.locationId ||
           course.language !== group.language ||
           course.status === CourseStatus.Cancelled ||
-          course.status === CourseStatus.Done ||
-          course.status === CourseStatus.Demand ||
+          course.status === CourseStatus.Draft ||
           course.days.length === 0
         ) {
           continue;
@@ -260,12 +301,21 @@ function sizeGroup(group: DemandGroup, snapshot: PlanningSnapshot): void {
     0,
     group.memberIds.length - group.existingFreeSeats,
   );
+  const { seats, limitedByRoom } = seatsPerCourse(
+    group.courseTypeId,
+    group.locationId,
+    snapshot,
+  );
   group.sizes = sizeCourses(
     group.participantCount,
-    type?.maxParticipants ?? 12,
+    seats,
     type?.minParticipants ?? null,
+    snapshot.scoring.bufferPercent,
   );
   group.coursesNeeded = group.sizes.length;
+  if (limitedByRoom && group.participantCount > 0) {
+    group.notes.push(`grösster Raum fasst ${seats} Plätze`);
+  }
   const min = type?.minParticipants ?? null;
   if (
     min !== null &&
@@ -275,7 +325,6 @@ function sizeGroup(group: DemandGroup, snapshot: PlanningSnapshot): void {
     group.notes.push(`unter Minimum (${min})`);
   }
 }
-
 /** Whether a course of the type still finds a contiguous block in a plain week when these weekdays are blocked. */
 export function fitsBlockedWeekdays(
   courseTypeId: string,

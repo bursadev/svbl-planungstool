@@ -9,10 +9,14 @@ function metaOf(run: PlanningRun, index: number): string {
   const c = run.counts;
   switch (index) {
     case 0:
-      return c.demandGroups ? `${count.format(c.coursesNeeded)} Kurse nötig` : "noch nicht erzeugt";
+      return "Klassenlisten der Schulen";
     case 1:
-      return c.coursesProposed + c.coursesUnplannable ? `${count.format(c.coursesProposed)} vorgeschlagen` : "offen";
+      return c.demandGroups ? `${count.format(c.coursesDraft)} Kurse nötig` : "offen";
     case 2:
+      return c.coursesProposed + c.coursesUnplannable
+        ? `${count.format(c.coursesProposed)} terminiert${c.coursesUnplannable ? ` · ${count.format(c.coursesUnplannable)} offen` : ""}`
+        : "offen";
+    case 3:
       return c.coursesStaffed ? `${count.format(c.coursesStaffed)} zugeteilt` : "offen";
     default:
       return run.status === "committed" ? "übernommen" : "offen";
@@ -20,15 +24,15 @@ function metaOf(run: PlanningRun, index: number): string {
 }
 
 /**
- * The four stages as a clickable bar (design §3): number, title, meta. Reached stages get a
+ * The five steps as a clickable bar (design §3): number, title, meta. Reached stages get a
  * green number, the active one the accent background; stages without data are not clickable.
  */
 export function StageBar({ run, active, href }: { run: PlanningRun; active: number; href: (stage: number) => string }) {
   const reached = reachedStage(run);
   return (
-    <nav aria-label="Stufen" className="grid gap-2 sm:grid-cols-4">
+    <nav aria-label="Schritte" className="grid gap-2 sm:grid-cols-5">
       {STAGES.map((stage, index) => {
-        const enabled = index === 0 || reached >= 0;
+        const enabled = index <= reached + 1;
         const done = index <= reached;
         const isActive = index === active;
         const body = (

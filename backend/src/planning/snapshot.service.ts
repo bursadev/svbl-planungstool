@@ -22,6 +22,7 @@ import { Qualification } from '../instructors/qualification.entity.js';
 import { Location } from '../locations/location.entity.js';
 import { Room } from '../locations/room.entity.js';
 import { Setting } from '../system/setting.entity.js';
+import { mergeScoring } from './engine/scoring.js';
 import { addDays, publicHolidays, schoolYearStart } from './engine/calendar.js';
 import {
   DEFAULT_WEIGHTS,
@@ -37,6 +38,7 @@ import {
 
 /** Setting key whose object overrides single keys of `DEFAULT_WEIGHTS`. */
 export const WEIGHTS_SETTING = 'planning.weights';
+export const SCORING_SETTING = 'planning.scoring';
 
 function byId<T extends { id: string }>(rows: T[]): Map<string, T> {
   return new Map(rows.map((row) => [row.id, row]));
@@ -103,6 +105,7 @@ export class SnapshotService {
       classDays,
       apprentices,
       weightsSetting,
+      scoringSetting,
     ] = await Promise.all([
       r(Location).find(),
       r(Room).find(),
@@ -135,6 +138,7 @@ export class SnapshotService {
         ? r(Apprentice).find({ where: { status: ApprenticeStatus.Active } })
         : [],
       r(Setting).findOneBy({ key: WEIGHTS_SETTING }),
+      r(Setting).findOneBy({ key: SCORING_SETTING }),
     ]);
 
     // Courses of the calendar years, with days, assignments and enrollments.
@@ -166,7 +170,7 @@ export class SnapshotService {
              JOIN course c ON c.id = e.course_id
              LEFT JOIN planning_run r ON r.id = e.planning_run_id
              WHERE e.status IN ('registered', 'confirmed', 'attended')
-               AND c.status NOT IN ('cancelled', 'demand')
+               AND c.status NOT IN ('cancelled', 'draft')
                AND (e.planning_run_id IS NULL OR r.status = 'committed')`,
           ) as Promise<{ apprentice_id: string; course_type_id: string }[]>)
         : Promise.resolve(
@@ -388,6 +392,7 @@ export class SnapshotService {
       classes: byId(snapshotClasses),
       apprentices: byId(snapshotApprentices),
       weights: mergeWeights(weightsSetting?.value),
+      scoring: mergeScoring(scoringSetting?.value),
       holidays,
     };
   }

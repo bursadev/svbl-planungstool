@@ -58,7 +58,7 @@ export class Ledger {
     private readonly courseTypes: ReadonlyMap<string, SnapshotCourseType>,
   ) {}
 
-  /** Books every course that is not cancelled or done; `exclude` leaves out ids (the course being re-planned). */
+  /** Books every course that is not cancelled; `exclude` leaves out ids (the course being re-planned). */
   static fromSnapshot(
     snapshot: PlanningSnapshot,
     opts: { exclude?: ReadonlySet<string> } = {},
@@ -66,12 +66,7 @@ export class Ledger {
     const ledger = new Ledger(snapshot.courseTypes);
     for (const course of snapshot.courses.values()) {
       if (opts.exclude?.has(course.id)) continue;
-      if (
-        course.status === CourseStatus.Cancelled ||
-        course.status === CourseStatus.Done
-      ) {
-        continue;
-      }
+      if (course.status === CourseStatus.Cancelled) continue;
       ledger.bookCourse({
         id: course.id,
         courseTypeId: course.courseTypeId,
