@@ -49,3 +49,16 @@ Planning may only staff a course with an Ausbilder who holds the qualifications 
   - Clean up the course types first (separate the bookkeeping entries), then link qualifications to course types.
   - Link qualifications to groups of course types (by code range, e.g. 3xxx Stapler) instead of single ones.
   - Start without requirements and add them course type by course type as planners notice gaps.
+
+## 6. Can a room serve more than one purpose?
+
+Today each room has exactly one Art: Theorieraum, Praxishalle or Aussenfläche. A Praxishalle with seats could also host theory, and a course day may need both.
+
+- **Built today (2026-12-03):** 279 rooms (Theorieraum 176, Praxishalle 83, Aussenfläche 20). Planning picks a Praxishalle for a course type that needs devices and a Theorieraum for every other one; an Aussenfläche is never picked. No course type needs devices yet, so planning only ever picks Theorieräume.
+- **What the imported courses did:** the same course types ran in all three kinds. Of 9,156 course days, 3,548 ÜK days were in a Praxishalle, 2,826 in a Theorieraum and 252 on an Aussenfläche. The Art of the room tells little about what the course needs.
+- **Why it is open:** with a single Art, a Praxishalle with seats never counts for theory courses, so planning sees fewer free rooms than there are. It is also unclear whether a course day uses one room or a theory room plus a hall.
+- **Options:**
+  - **Multiselect «Geeignet für»** (Theorie, Praxis, optionally Aussen): a room counts for every purpose ticked. Planning needs Praxis for courses with devices and Theorie for the others. Proposed.
+  - Keep the single Art and fold Aussenfläche into Praxishalle.
+  - Drop the Art: any room with enough seats fits, and only the devices decide where practice runs.
+  - One course day books several rooms (theory and hall): more realistic, but a bigger change to Kurstage and planning.
