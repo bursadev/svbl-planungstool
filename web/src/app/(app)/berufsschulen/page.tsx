@@ -37,7 +37,11 @@ export default async function BerufsschulenPage({ searchParams }: { searchParams
     listLocations(undefined, serverApiFetch),
   ]);
   // The ÜK-Standort picker only needs id, name and the ÜK flag; rooms stay on the server.
-  const locationOptions = locations.map(({ id, name, hostsUk }) => ({ id, name, hostsUk }));
+  const locationOptions = locations.map(({ id, name, hostsUk }) => ({
+    id,
+    name,
+    hostsUk,
+  }));
   const ukLocations = locationOptions.filter((location) => location.hostsUk);
 
   return (
@@ -58,13 +62,13 @@ export default async function BerufsschulenPage({ searchParams }: { searchParams
           }
         />
         <p className="text-sm text-muted-foreground">
-          Die Schul-Exporte sind die Quelle für die Lernenden; hier werden Standort-Zuordnung, Klassen,
-          Schultage und Ferien gepflegt.
+          Pro Berufsschule die Unterrichtssprache und den ÜK-Standort ihrer Lernenden, dazu die Klassen mit ihren
+          Schultagen. Die Planung legt keine ÜK-Tage auf Schultage.
         </p>
       </div>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <SearchInput placeholder="Name, Kurzname, Ort, Kontakt" className="w-72" />
+          <SearchInput placeholder="Name oder ÜK-Standort" className="w-72" />
           <SchoolFiltersBar locations={ukLocations} />
           <ArchiveFilter />
           <ResetFilters />

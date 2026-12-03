@@ -33,7 +33,7 @@ export interface ApprenticeRow {
   track: Track;
   status: Apprentice['status'];
   cohort: { id: string; label: string };
-  vocationalSchool: { id: string; shortName: string; name: string };
+  vocationalSchool: { id: string; name: string };
   schoolClass: { id: string; code: string } | null;
 }
 
@@ -149,7 +149,7 @@ export class ApprenticesService {
       query,
       {
         name: 'name_sort',
-        school: 'school.shortName',
+        school: 'school.name',
         cohort: 'cohort.label',
       },
       'name',
@@ -326,7 +326,7 @@ function auditView(a: Apprentice): Record<string, string | null> {
     cohort: a.cohort.label,
     ahvNumber: a.ahvNumber,
     email: a.email,
-    vocationalSchool: a.vocationalSchool.shortName,
+    vocationalSchool: a.vocationalSchool.name,
     schoolClass: a.schoolClass?.code ?? null,
   };
 }
@@ -345,7 +345,6 @@ function toRow(a: Apprentice): ApprenticeRow {
     cohort: { id: a.cohort.id, label: a.cohort.label },
     vocationalSchool: {
       id: a.vocationalSchool.id,
-      shortName: a.vocationalSchool.shortName,
       name: a.vocationalSchool.name,
     },
     schoolClass: a.schoolClass

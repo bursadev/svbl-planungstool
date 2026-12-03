@@ -17,20 +17,11 @@ export function ApprenticeFacts({ apprentice }: { apprentice: Apprentice }) {
       <CardContent>
         <MetaList>
           <MetaItem label="AHV-Nummer">
-            {apprentice.ahvNumber ? (
-              <span className="font-mono tabular-nums">
-                {apprentice.ahvNumber}
-              </span>
-            ) : (
-              dash
-            )}
+            {apprentice.ahvNumber ? <span className="font-mono tabular-nums">{apprentice.ahvNumber}</span> : dash}
           </MetaItem>
           <MetaItem label="E-Mail">
             {apprentice.email ? (
-              <a
-                href={`mailto:${apprentice.email}`}
-                className="hover:underline"
-              >
+              <a href={`mailto:${apprentice.email}`} className="hover:underline">
                 {apprentice.email}
               </a>
             ) : (
@@ -38,20 +29,12 @@ export function ApprenticeFacts({ apprentice }: { apprentice: Apprentice }) {
             )}
           </MetaItem>
           <MetaItem label="Berufsschule">
-            <Link
-              href={`/berufsschulen/${school.id}`}
-              title={school.name}
-              className="hover:underline"
-            >
-              {school.shortName}
+            <Link href={`/berufsschulen/${school.id}`} className="hover:underline">
+              {school.name}
             </Link>
           </MetaItem>
           <MetaItem label="Klasse">
-            {apprentice.schoolClass ? (
-              <span className="font-mono">{apprentice.schoolClass.code}</span>
-            ) : (
-              dash
-            )}
+            {apprentice.schoolClass ? <span className="font-mono">{apprentice.schoolClass.code}</span> : dash}
           </MetaItem>
           <MetaItem label="Jahrgang">{apprentice.cohort.label}</MetaItem>
           <MetaItem label="Status">

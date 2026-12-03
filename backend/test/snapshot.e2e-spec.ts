@@ -102,7 +102,6 @@ describe('Planning snapshot (e2e)', () => {
     ids.school = (
       await ds.getRepository(VocationalSchool).save({
         name: 'E2EP Berufsschule',
-        shortName: 'E2EP-BS',
         language: 'de',
         nearestLocationId: location.id,
       })
@@ -111,8 +110,6 @@ describe('Planning snapshot (e2e)', () => {
       await ds.getRepository(SchoolClass).save({
         vocationalSchoolId: ids.school,
         code: 'E2EP-K1',
-        track: 'efz',
-        startYear: 2088,
       })
     ).id;
     await ds
@@ -201,7 +198,7 @@ describe('Planning snapshot (e2e)', () => {
     );
     await ds.query(`DELETE FROM "school_class" WHERE code = 'E2EP-K1'`);
     await ds.query(
-      `DELETE FROM "vocational_school" WHERE short_name = 'E2EP-BS'`,
+      `DELETE FROM "vocational_school" WHERE name = 'E2EP Berufsschule'`,
     );
     await ds.query(
       `DELETE FROM "curriculum_module" WHERE course_type_id IN (SELECT id FROM "course_type" WHERE code = 'E2EP-UK')`,
@@ -253,7 +250,7 @@ describe('Planning snapshot (e2e)', () => {
       maintenanceCourseTypeIds: [ids.courseType],
     });
     expect(s.schools.get(ids.school)).toMatchObject({
-      name: 'E2EP-BS',
+      name: 'E2EP Berufsschule',
       nearestLocationId: ids.location,
     });
     expect(s.classes.get(ids.class)).toMatchObject({

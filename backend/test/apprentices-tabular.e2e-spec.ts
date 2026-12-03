@@ -33,7 +33,6 @@ describe('Apprentices CSV export and list (e2e)', () => {
     });
     const school = await ds.getRepository(VocationalSchool).save({
       name: 'E2E-BS-L Schule',
-      shortName: 'E2E-BS-LS',
       language: 'de',
       nearestLocationId: location.id,
     });
@@ -45,8 +44,6 @@ describe('Apprentices CSV export and list (e2e)', () => {
     const cls = await ds.getRepository(SchoolClass).save({
       vocationalSchoolId: school.id,
       code: 'E2E-BS-LK1',
-      track: 'efz',
-      startYear: 2084,
     });
     const base = {
       cohortId: cohort.id,
@@ -94,7 +91,7 @@ describe('Apprentices CSV export and list (e2e)', () => {
     await ds.query(`DELETE FROM "apprentice" WHERE last_name LIKE 'E2E-BS-L%'`);
     await ds.query(`DELETE FROM "school_class" WHERE code LIKE 'E2E-BS-L%'`);
     await ds.query(
-      `DELETE FROM "vocational_school" WHERE short_name LIKE 'E2E-BS-L%'`,
+      `DELETE FROM "vocational_school" WHERE name LIKE 'E2E-BS-L%'`,
     );
     await ds.query(`DELETE FROM "cohort" WHERE label LIKE 'E2E-BS-L%'`);
     await ds.query(`DELETE FROM "location" WHERE code LIKE 'E2E-BS-L%'`);
@@ -199,7 +196,7 @@ describe('Apprentices CSV export and list (e2e)', () => {
       'E-Mail': 'zoe@example.ch',
       Lehrgang: 'EFZ',
       Jahrgang: 'E2E-BS-L 2084 EFZ',
-      Berufsschule: 'E2E-BS-LS',
+      Berufsschule: 'E2E-BS-L Schule',
       Klasse: 'E2E-BS-LK1',
       Status: 'aktiv',
     });
@@ -276,7 +273,6 @@ describe('Apprentices CSV export and list (e2e)', () => {
     // A class of another school is refused; moving school clears the class.
     const other = await ds.getRepository(VocationalSchool).save({
       name: 'E2E-BS-L Andere Schule',
-      shortName: 'E2E-BS-LS2',
       language: 'fr',
       nearestLocationId: (
         await ds
@@ -297,7 +293,7 @@ describe('Apprentices CSV export and list (e2e)', () => {
       .expect(200);
     expect(moved.body).toMatchObject({
       email: null,
-      vocationalSchool: { shortName: 'E2E-BS-LS2' },
+      vocationalSchool: { name: 'E2E-BS-L Andere Schule' },
       schoolClass: null,
     });
 
@@ -308,7 +304,11 @@ describe('Apprentices CSV export and list (e2e)', () => {
     expect(history.body).toHaveLength(2);
     expect(history.body[0].changes).toEqual([
       { label: 'E-Mail', before: 'anna@example.ch', after: null },
-      { label: 'Berufsschule', before: 'E2E-BS-LS', after: 'E2E-BS-LS2' },
+      {
+        label: 'Berufsschule',
+        before: 'E2E-BS-L Schule',
+        after: 'E2E-BS-L Andere Schule',
+      },
       { label: 'Klasse', before: 'E2E-BS-LK1', after: null },
     ]);
     expect(history.body[1]).toMatchObject({
@@ -373,7 +373,7 @@ describe('Apprentices CSV export and list (e2e)', () => {
           { label: 'Name', before: null, after: 'Nina E2E-BS-L Neu' },
           { label: 'Jahrgang', before: null, after: 'E2E-BS-L 2084 EFZ' },
           { label: 'E-Mail', before: null, after: 'nina@example.ch' },
-          { label: 'Berufsschule', before: null, after: 'E2E-BS-LS' },
+          { label: 'Berufsschule', before: null, after: 'E2E-BS-L Schule' },
           { label: 'Klasse', before: null, after: 'E2E-BS-LK1' },
         ],
       }),

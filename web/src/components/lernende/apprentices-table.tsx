@@ -1,10 +1,5 @@
 import Link from "next/link";
-import {
-  DataTable,
-  DataTableCell,
-  DataTableEmpty,
-  DataTableHead,
-} from "@/components/data/data-table";
+import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data/data-table";
 import { LinkRow } from "@/components/data/link-row";
 import { SortableHead } from "@/components/data/sortable-head";
 import { StatusDot } from "@/components/data/status-dot";
@@ -13,21 +8,19 @@ import type { ApprenticeRow } from "@/lib/api/apprentices";
 import { APPRENTICE_STATUS_LABELS } from "@/lib/labels";
 import { APPRENTICE_STATUS_TONES } from "./labels";
 
-const COLUMNS = 5;
-
 const dash = <span className="text-muted-foreground">–</span>;
 
 type ApprenticesTableProps = {
   apprentices: ApprenticeRow[];
   /** Column heads sort the list through `?sortierung=` (the paged `/lernende` list); off elsewhere. */
   sortable?: boolean;
+  /** On a class page: the Berufsschule and Klasse columns would repeat the page title. */
+  inClass?: boolean;
 };
 
 /** The Lernende list; every row links to the Lernende/r's detail page. */
-export function ApprenticesTable({
-  apprentices,
-  sortable = false,
-}: ApprenticesTableProps) {
+export function ApprenticesTable({ apprentices, sortable = false, inClass = false }: ApprenticesTableProps) {
+  const columns = inClass ? 3 : 5;
   const head = (sortKey: string, label: string) =>
     sortable ? (
       <SortableHead sortKey={sortKey} defaultSort="name">
@@ -42,16 +35,18 @@ export function ApprenticesTable({
         <TableRow className="hover:bg-transparent">
           {head("name", "Name")}
           {head("cohort", "Jahrgang")}
-          {head("school", "Berufsschule")}
-          <DataTableHead>Klasse</DataTableHead>
+          {inClass ? null : (
+            <>
+              {head("school", "Berufsschule")}
+              <DataTableHead>Klasse</DataTableHead>
+            </>
+          )}
           <DataTableHead>Status</DataTableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {apprentices.length === 0 ? (
-          <DataTableEmpty colSpan={COLUMNS}>
-            Keine Lernenden gefunden.
-          </DataTableEmpty>
+          <DataTableEmpty colSpan={columns}>Keine Lernenden gefunden.</DataTableEmpty>
         ) : (
           apprentices.map((apprentice) => {
             const href = `/lernende/${apprentice.id}`;
@@ -66,14 +61,15 @@ export function ApprenticesTable({
                   </Link>
                 </DataTableCell>
                 <DataTableCell>{apprentice.cohort.label}</DataTableCell>
-                <DataTableCell>
-                  <span title={apprentice.vocationalSchool.name}>
-                    {apprentice.vocationalSchool.shortName}
-                  </span>
-                </DataTableCell>
-                <DataTableCell className="font-mono">
-                  {apprentice.schoolClass?.code ?? dash}
-                </DataTableCell>
+                {inClass ? null : (
+                  <>
+                    {/* Full names run to 70 characters: wrap instead of cutting them off. */}
+                    <DataTableCell className="min-w-56 whitespace-normal">
+                      {apprentice.vocationalSchool.name}
+                    </DataTableCell>
+                    <DataTableCell className="font-mono">{apprentice.schoolClass?.code ?? dash}</DataTableCell>
+                  </>
+                )}
                 <DataTableCell>
                   <StatusDot
                     tone={APPRENTICE_STATUS_TONES[apprentice.status]}

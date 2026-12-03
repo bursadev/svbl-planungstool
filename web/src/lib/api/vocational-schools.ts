@@ -2,7 +2,7 @@ import { apiFetch } from "./client";
 import { withQuery } from "./query";
 import type { ApiFetcher } from "./request";
 import { fetchPage, type ListPageParams, type Page } from "./tabular";
-import type { Language, Track } from "../format";
+import type { Language } from "../format";
 
 /** One school day of a class in one school year. */
 export type SchoolClassDay = {
@@ -11,78 +11,63 @@ export type SchoolClassDay = {
   schoolYearStart: number;
   /** ISO weekday, 1 = Montag … 7 = Sonntag. */
   weekday: number;
-  evening: boolean;
 };
 
 export type SchoolClass = {
   id: string;
   code: string;
-  track: Track;
-  startYear: number;
-  active: boolean;
+  /** The Jahrgang of the class: the one its learners belong to; null without learners. */
+  cohort: { id: string; label: string } | null;
   /** Sorted by school year, then weekday. */
   days: SchoolClassDay[];
   /** Active apprentices in this class. */
   apprenticeCount: number;
+  /** Apprentices in any status; a class with apprentices cannot be deleted. */
+  apprenticeTotal: number;
+};
+
+/** `GET /school-classes/:id`: one class with its school. */
+export type SchoolClassDetail = SchoolClass & {
+  school: { id: string; name: string };
 };
 
 /** `GET /vocational-schools` and `GET /vocational-schools/:id`; both include the classes. */
 export type VocationalSchool = {
   id: string;
   name: string;
-  shortName: string;
-  addressLine: string | null;
-  postalCode: string | null;
-  city: string | null;
-  canton: string | null;
-  /** Language of instruction; becomes the default course language of its apprentices. */
+  /** Language of instruction; the course language of its apprentices. */
   language: Language;
   /** The ÜK-Standort the school's apprentices are planned at. */
   nearestLocation: { id: string; code: string; name: string };
-  contactName: string | null;
-  contactEmail: string | null;
-  contactPhone: string | null;
   active: boolean;
-  /** Sorted by start year (newest first), then code. */
+  /** Sorted by code. */
   classes: SchoolClass[];
   /** Active apprentices at this school. */
   apprenticeCount: number;
+  /** Apprentices in any status; a school with classes or apprentices can only be archived. */
+  apprenticeTotal: number;
 };
 
 export type CreateVocationalSchool = {
   name: string;
-  shortName: string;
-  addressLine?: string | null;
-  postalCode?: string | null;
-  city?: string | null;
-  canton?: string | null;
   language: Language;
   nearestLocationId: string;
-  contactName?: string | null;
-  contactEmail?: string | null;
-  contactPhone?: string | null;
   active?: boolean;
 };
 
 export type UpdateVocationalSchool = Partial<CreateVocationalSchool>;
 
-export type CreateSchoolClass = {
-  code: string;
-  track: Track;
-  /** 2000–2100. */
-  startYear: number;
-  active?: boolean;
-};
+export type CreateSchoolClass = { code: string };
 
 export type UpdateSchoolClass = Partial<CreateSchoolClass>;
 
 /** `PUT /school-classes/:id/days`: replaces the days of one school year, other years stay. */
 export type ReplaceSchoolClassDays = {
   schoolYearStart: number;
-  days: { weekday: number; evening?: boolean }[];
+  days: { weekday: number }[];
 };
 
-/** Filters of `GET /vocational-schools` and its CSV export; `q` matches name, short name, address, contact and ÜK-Standort. */
+/** Filters of `GET /vocational-schools` and its CSV export; `q` matches the name and the ÜK-Standort. */
 export type VocationalSchoolFilters = ListPageParams & {
   q?: string;
   language?: Language;
@@ -126,7 +111,10 @@ export function createVocationalSchool(
   dto: CreateVocationalSchool,
   fetcher: ApiFetcher = apiFetch,
 ): Promise<VocationalSchool> {
-  return fetcher<VocationalSchool>("/vocational-schools", { method: "POST", body: dto });
+  return fetcher<VocationalSchool>("/vocational-schools", {
+    method: "POST",
+    body: dto,
+  });
 }
 
 export function updateVocationalSchool(
@@ -139,7 +127,9 @@ export function updateVocationalSchool(
 
 /** Hard delete; 409 with a message while classes or apprentices still reference the school. */
 export function deleteVocationalSchool(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
-  return fetcher<void>(`/vocational-schools/${encodeURIComponent(id)}`, { method: "DELETE" });
+  return fetcher<void>(`/vocational-schools/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 /** 409 when the code already exists at that school. */
@@ -159,12 +149,22 @@ export function updateSchoolClass(
   dto: UpdateSchoolClass,
   fetcher: ApiFetcher = apiFetch,
 ): Promise<SchoolClass> {
-  return fetcher<SchoolClass>(`/school-classes/${encodeURIComponent(id)}`, { method: "PATCH", body: dto });
+  return fetcher<SchoolClass>(`/school-classes/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: dto,
+  });
+}
+
+/** One class with its school and school days; throws `ApiError` 404 when it does not exist. */
+export function getSchoolClass(id: string, fetcher: ApiFetcher = apiFetch): Promise<SchoolClassDetail> {
+  return fetcher<SchoolClassDetail>(`/school-classes/${encodeURIComponent(id)}`);
 }
 
 /** Hard delete; 409 with a message while apprentices still reference the class. */
 export function deleteSchoolClass(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
-  return fetcher<void>(`/school-classes/${encodeURIComponent(id)}`, { method: "DELETE" });
+  return fetcher<void>(`/school-classes/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 /** Replaces the school days of one school year; returns the class with all its days. */
@@ -174,52 +174,4 @@ export function replaceSchoolClassDays(
   fetcher: ApiFetcher = apiFetch,
 ): Promise<SchoolClass> {
   return fetcher<SchoolClass>(`/school-classes/${encodeURIComponent(id)}/days`, { method: "PUT", body: dto });
-}
-
-/** Schulferien: a holiday period of one school; no school days fall inside it. */
-export type SchoolHoliday = {
-  id: string;
-  vocationalSchoolId: string;
-  /** `YYYY-MM-DD`. */
-  startsOn: string;
-  /** `YYYY-MM-DD`. */
-  endsOn: string;
-  name: string | null;
-};
-
-export type CreateSchoolHoliday = {
-  startsOn: string;
-  endsOn: string;
-  name?: string | null;
-};
-
-export type UpdateSchoolHoliday = Partial<CreateSchoolHoliday>;
-
-/** Holidays of one school, sorted by start date. */
-export function listSchoolHolidays(schoolId: string, fetcher: ApiFetcher = apiFetch): Promise<SchoolHoliday[]> {
-  return fetcher<SchoolHoliday[]>(`/vocational-schools/${encodeURIComponent(schoolId)}/holidays`);
-}
-
-/** 400 when the start lies after the end. */
-export function createSchoolHoliday(
-  schoolId: string,
-  dto: CreateSchoolHoliday,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<SchoolHoliday> {
-  return fetcher<SchoolHoliday>(`/vocational-schools/${encodeURIComponent(schoolId)}/holidays`, {
-    method: "POST",
-    body: dto,
-  });
-}
-
-export function updateSchoolHoliday(
-  id: string,
-  dto: UpdateSchoolHoliday,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<SchoolHoliday> {
-  return fetcher<SchoolHoliday>(`/school-holidays/${encodeURIComponent(id)}`, { method: "PATCH", body: dto });
-}
-
-export function deleteSchoolHoliday(id: string, fetcher: ApiFetcher = apiFetch): Promise<void> {
-  return fetcher<void>(`/school-holidays/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

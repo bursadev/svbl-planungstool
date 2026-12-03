@@ -67,7 +67,6 @@ export default async function LernendeDetailPage({
     : [[], []];
   const schoolOptions = schools.map((school) => ({
     id: school.id,
-    shortName: school.shortName,
     name: school.name,
     classes: school.classes.map((cls) => ({ id: cls.id, code: cls.code })),
   }));

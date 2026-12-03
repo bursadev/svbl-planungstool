@@ -43,7 +43,6 @@ function columnLabel(column: string): string {
     name: 'Name',
     email: 'E-Mail-Adresse',
     inventory_number: 'Inventarnummer',
-    short_name: 'Kurzname',
     ahv_number: 'AHV-Nummer',
     key: 'Schlüssel',
     sequence: 'Die Reihenfolge',

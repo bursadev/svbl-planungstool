@@ -24,7 +24,6 @@ const schema = z.object({
     z.object({
       weekday: z.number().int().min(1).max(7),
       selected: z.boolean(),
-      evening: z.boolean(),
     }),
   ),
 });
@@ -32,28 +31,28 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 /** The seven weekday rows, prefilled from the class's days of the given school year. */
-function daysFor(schoolClass: SchoolClass, schoolYearStart: number): FormValues["days"] {
+function daysFor(schoolClass: Pick<SchoolClass, "days">, schoolYearStart: number): FormValues["days"] {
   return WEEKDAYS.map((weekday) => {
     const day = schoolClass.days.find((d) => d.schoolYearStart === schoolYearStart && d.weekday === weekday);
-    return { weekday, selected: day !== undefined, evening: day?.evening ?? false };
+    return { weekday, selected: day !== undefined };
   });
 }
 
-function toFormValues(schoolClass: SchoolClass, schoolYearStart = currentSchoolYearStart()): FormValues {
+function toFormValues(schoolClass: Pick<SchoolClass, "days">, schoolYearStart = currentSchoolYearStart()): FormValues {
   return { schoolYearStart, days: daysFor(schoolClass, schoolYearStart) };
 }
 
 function toDto(values: FormValues): ReplaceSchoolClassDays {
   return {
     schoolYearStart: values.schoolYearStart,
-    days: values.days.filter((day) => day.selected).map(({ weekday, evening }) => ({ weekday, evening })),
+    days: values.days.filter((day) => day.selected).map(({ weekday }) => ({ weekday })),
   };
 }
 
 type SchoolDaysDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  schoolClass: SchoolClass;
+  schoolClass: Pick<SchoolClass, "id" | "code" | "days">;
 };
 
 /** «Schultage»: the weekdays of one school year; saving replaces that year only. */
@@ -69,8 +68,10 @@ export function SchoolDaysDialog({ open, onOpenChange, schoolClass }: SchoolDays
   }, [open, schoolClass, form]);
 
   // `useWatch` instead of `form.watch`: the React Compiler can memoize around a hook subscription.
-  const schoolYearStart = useWatch({ control: form.control, name: "schoolYearStart" });
-  const days = useWatch({ control: form.control, name: "days" });
+  const schoolYearStart = useWatch({
+    control: form.control,
+    name: "schoolYearStart",
+  });
   const yearLabel = Number.isInteger(schoolYearStart) ? formatSchoolYear(schoolYearStart) : "–";
 
   async function onSubmit(values: FormValues) {
@@ -127,51 +128,24 @@ export function SchoolDaysDialog({ open, onOpenChange, schoolClass }: SchoolDays
         )}
       />
 
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
-          <span>Schultag</span>
-          <span>abends</span>
-        </div>
+      <fieldset className="flex flex-col gap-2.5">
+        <legend className="mb-2.5 text-sm font-medium">Schultage</legend>
         {WEEKDAYS.map((weekday, index) => (
-          <div key={weekday} className="flex items-center justify-between gap-3">
-            <FormField
-              control={form.control}
-              name={`days.${index}.selected`}
-              render={({ field }) => (
-                <FormItem className="flex items-center gap-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={(checked) => {
-                        const selected = checked === true;
-                        field.onChange(selected);
-                        if (!selected) form.setValue(`days.${index}.evening`, false);
-                      }}
-                    />
-                  </FormControl>
-                  <FormLabel className="font-normal">{WEEKDAY_LABELS[weekday]}</FormLabel>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name={`days.${index}.evening`}
-              render={({ field }) => (
-                <FormItem className="flex items-center gap-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      disabled={!days[index]?.selected}
-                      onCheckedChange={(checked) => field.onChange(checked === true)}
-                      aria-label={`${WEEKDAY_LABELS[weekday]} abends`}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </div>
+          <FormField
+            key={weekday}
+            control={form.control}
+            name={`days.${index}.selected`}
+            render={({ field }) => (
+              <FormItem className="flex items-center gap-2">
+                <FormControl>
+                  <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
+                </FormControl>
+                <FormLabel className="font-normal">{WEEKDAY_LABELS[weekday]}</FormLabel>
+              </FormItem>
+            )}
+          />
         ))}
-      </div>
+      </fieldset>
     </FormDialog>
   );
 }

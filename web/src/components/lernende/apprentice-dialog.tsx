@@ -7,22 +7,9 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Combobox, FormDialog, applyApiErrors } from "@/components/form";
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   createApprentice,
   updateApprentice,
@@ -34,7 +21,6 @@ import {
 /** What the pickers need of a Berufsschule; the page trims `VocationalSchool` to this. */
 export type SchoolOption = {
   id: string;
-  shortName: string;
   name: string;
   classes: { id: string; code: string }[];
 };
@@ -54,17 +40,11 @@ const schema = z.object({
   ahvNumber: z
     .string()
     .trim()
-    .refine(
-      (value) => value === "" || /^756\.\d{4}\.\d{4}\.\d{2}$/.test(value),
-      "Format: 756.1234.5678.97",
-    ),
+    .refine((value) => value === "" || /^756\.\d{4}\.\d{4}\.\d{2}$/.test(value), "Format: 756.1234.5678.97"),
   email: z
     .string()
     .trim()
-    .refine(
-      (value) => value === "" || z.email().safeParse(value).success,
-      "Ungültige E-Mail-Adresse.",
-    ),
+    .refine((value) => value === "" || z.email().safeParse(value).success, "Ungültige E-Mail-Adresse."),
   vocationalSchoolId: z.string().min(1, "Pflichtfeld."),
   schoolClassId: z.string(),
 });
@@ -96,19 +76,13 @@ function toCreateDto(values: FormValues): CreateApprentice {
 }
 
 /** Only what changed goes to the API, so the history lists exactly the corrected fields. */
-function toUpdateDto(
-  values: FormValues,
-  initial: FormValues,
-): UpdateApprentice {
+function toUpdateDto(values: FormValues, initial: FormValues): UpdateApprentice {
   const dto: UpdateApprentice = {};
-  if (values.ahvNumber !== initial.ahvNumber)
-    dto.ahvNumber = values.ahvNumber || null;
+  if (values.ahvNumber !== initial.ahvNumber) dto.ahvNumber = values.ahvNumber || null;
   if (values.email !== initial.email) dto.email = values.email || null;
-  const schoolChanged =
-    values.vocationalSchoolId !== initial.vocationalSchoolId;
+  const schoolChanged = values.vocationalSchoolId !== initial.vocationalSchoolId;
   if (schoolChanged) dto.vocationalSchoolId = values.vocationalSchoolId;
-  if (schoolChanged || values.schoolClassId !== initial.schoolClassId)
-    dto.schoolClassId = values.schoolClassId || null;
+  if (schoolChanged || values.schoolClassId !== initial.schoolClassId) dto.schoolClassId = values.schoolClassId || null;
   return dto;
 }
 
@@ -126,13 +100,7 @@ type ApprenticeDialogProps = {
  * Create and edit share this dialog. Creating asks for name and Jahrgang as well and then opens
  * the new Lernende/r; editing corrects AHV number, e-mail, Berufsschule and Klasse.
  */
-export function ApprenticeDialog({
-  open,
-  onOpenChange,
-  apprentice,
-  schools,
-  cohorts = [],
-}: ApprenticeDialogProps) {
+export function ApprenticeDialog({ open, onOpenChange, apprentice, schools, cohorts = [] }: ApprenticeDialogProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -147,8 +115,7 @@ export function ApprenticeDialog({
     control: form.control,
     name: "vocationalSchoolId",
   });
-  const classes =
-    schools.find((school) => school.id === schoolId)?.classes ?? [];
+  const classes = schools.find((school) => school.id === schoolId)?.classes ?? [];
 
   async function onSubmit(values: FormValues) {
     try {
@@ -256,9 +223,7 @@ export function ApprenticeDialog({
                 className="font-mono"
               />
             </FormControl>
-            <FormDescription>
-              13 Ziffern mit Punkten, wie auf der Versichertenkarte.
-            </FormDescription>
+            <FormDescription>13 Ziffern mit Punkten, wie auf der Versichertenkarte.</FormDescription>
             <FormMessage />
           </FormItem>
         )}
@@ -290,13 +255,11 @@ export function ApprenticeDialog({
                 onChange={(next) => {
                   field.onChange(next);
                   // A class belongs to one school: a new school starts without one.
-                  if (next !== field.value)
-                    form.setValue("schoolClassId", "", { shouldDirty: true });
+                  if (next !== field.value) form.setValue("schoolClassId", "", { shouldDirty: true });
                 }}
                 options={schools.map((school) => ({
                   value: school.id,
-                  label: school.shortName,
-                  keywords: [school.name],
+                  label: school.name,
                 }))}
                 placeholder="Berufsschule wählen"
                 searchPlaceholder="Berufsschule suchen"

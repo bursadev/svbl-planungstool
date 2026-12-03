@@ -86,7 +86,6 @@ describe('Planning runs (e2e)', () => {
     ids.school = (
       await ds.getRepository(VocationalSchool).save({
         name: 'E2ER Berufsschule',
-        shortName: 'E2ER-BS',
         language: 'de',
         nearestLocationId: ids.location,
       })
@@ -95,8 +94,6 @@ describe('Planning runs (e2e)', () => {
       await ds.getRepository(SchoolClass).save({
         vocationalSchoolId: ids.school,
         code: 'E2ER-K1',
-        track: 'eba',
-        startYear: 2086,
       })
     ).id;
     await ds
@@ -148,7 +145,7 @@ describe('Planning runs (e2e)', () => {
     );
     await ds.query(`DELETE FROM "school_class" WHERE code = 'E2ER-K1'`);
     await ds.query(
-      `DELETE FROM "vocational_school" WHERE short_name = 'E2ER-BS'`,
+      `DELETE FROM "vocational_school" WHERE name = 'E2ER Berufsschule'`,
     );
     await ds.query(
       `DELETE FROM "curriculum_module" WHERE course_type_id IN (SELECT id FROM "course_type" WHERE code = 'E2ER-UK')`,

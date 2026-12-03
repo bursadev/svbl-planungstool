@@ -9,7 +9,7 @@ import { z } from "zod";
 import { applyApiErrors } from "@/components/form/api-errors";
 import { FormDialog } from "@/components/form/form-dialog";
 import { SwitchRow } from "@/components/form/switch-row";
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Location } from "@/lib/api/locations";
@@ -24,24 +24,11 @@ import { LANGUAGE_LABELS } from "@/lib/format";
 /** What the ÜK-Standort picker needs of a Standort; the page trims `Location` to this. */
 export type LocationOption = Pick<Location, "id" | "name" | "hostsUk">;
 
-const optionalText = z.string().trim();
-
-/** Mirrors `CreateVocationalSchoolDto`: name, short name, language and Standort required, e-mail optional but valid. */
+/** Mirrors `CreateVocationalSchoolDto`: name, language and ÜK-Standort required. */
 const schema = z.object({
   name: z.string().trim().min(1, "Pflichtfeld."),
-  shortName: z.string().trim().min(1, "Pflichtfeld."),
-  addressLine: optionalText,
-  postalCode: optionalText,
-  city: optionalText,
-  canton: optionalText,
   language: z.enum(["de", "fr", "it"], { error: "Ungültiger Wert." }),
   nearestLocationId: z.string().min(1, "Pflichtfeld."),
-  contactName: optionalText,
-  contactEmail: optionalText.refine(
-    (value) => value === "" || z.email().safeParse(value).success,
-    "Ungültige E-Mail-Adresse.",
-  ),
-  contactPhone: optionalText,
   active: z.boolean(),
 });
 
@@ -50,37 +37,14 @@ type FormValues = z.infer<typeof schema>;
 function toFormValues(school?: VocationalSchool): FormValues {
   return {
     name: school?.name ?? "",
-    shortName: school?.shortName ?? "",
-    addressLine: school?.addressLine ?? "",
-    postalCode: school?.postalCode ?? "",
-    city: school?.city ?? "",
-    canton: school?.canton ?? "",
     language: school?.language ?? "de",
     nearestLocationId: school?.nearestLocation.id ?? "",
-    contactName: school?.contactName ?? "",
-    contactEmail: school?.contactEmail ?? "",
-    contactPhone: school?.contactPhone ?? "",
     active: school?.active ?? true,
   };
 }
 
-/** Empty optional strings go to the API as `null`, so clearing a field clears the column. */
 function toDto(values: FormValues): CreateVocationalSchool {
-  const text = (value: string) => (value === "" ? null : value);
-  return {
-    name: values.name,
-    shortName: values.shortName,
-    addressLine: text(values.addressLine),
-    postalCode: text(values.postalCode),
-    city: text(values.city),
-    canton: text(values.canton),
-    language: values.language,
-    nearestLocationId: values.nearestLocationId,
-    contactName: text(values.contactName),
-    contactEmail: text(values.contactEmail),
-    contactPhone: text(values.contactPhone),
-    active: values.active,
-  };
+  return values;
 }
 
 /** ÜK-Standorte only (every Standort when none is flagged), plus the school's current one. */
@@ -135,117 +99,45 @@ export function SchoolDialog({ open, onOpenChange, locations, school }: SchoolDi
       form={form}
       onSubmit={onSubmit}
     >
-      <div className="grid grid-cols-[2fr_1fr] gap-3">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Name</FormLabel>
-              <FormControl>
-                <Input {...field} autoComplete="off" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="shortName"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Kurzname</FormLabel>
-              <FormControl>
-                <Input {...field} autoComplete="off" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
       <FormField
         control={form.control}
-        name="addressLine"
+        name="name"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Adresse</FormLabel>
+            <FormLabel>Name</FormLabel>
             <FormControl>
-              <Input {...field} autoComplete="street-address" />
+              <Input {...field} autoComplete="off" />
             </FormControl>
             <FormMessage />
           </FormItem>
         )}
       />
 
-      <div className="grid grid-cols-[1fr_2fr] gap-3">
-        <FormField
-          control={form.control}
-          name="postalCode"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>PLZ</FormLabel>
+      <FormField
+        control={form.control}
+        name="language"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Unterrichtssprache</FormLabel>
+            <Select value={field.value} onValueChange={field.onChange}>
               <FormControl>
-                <Input {...field} inputMode="numeric" autoComplete="postal-code" />
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
               </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="city"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Ort</FormLabel>
-              <FormControl>
-                <Input {...field} autoComplete="address-level2" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="canton"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Kanton</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="z. B. AG" autoComplete="off" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="language"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Sprache</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {Object.entries(LANGUAGE_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+              <SelectContent>
+                {Object.entries(LANGUAGE_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FormDescription>Die Lernenden der Schule besuchen ihre ÜK in dieser Sprache.</FormDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
       <FormField
         control={form.control}
@@ -267,53 +159,11 @@ export function SchoolDialog({ open, onOpenChange, locations, school }: SchoolDi
                 ))}
               </SelectContent>
             </Select>
+            <FormDescription>Hier planen wir die ÜK der Lernenden dieser Schule.</FormDescription>
             <FormMessage />
           </FormItem>
         )}
       />
-
-      <FormField
-        control={form.control}
-        name="contactName"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Kontakt</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="Name" autoComplete="off" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <div className="grid grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="contactEmail"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>E-Mail</FormLabel>
-              <FormControl>
-                <Input {...field} type="email" autoComplete="off" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="contactPhone"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Telefon</FormLabel>
-              <FormControl>
-                <Input {...field} type="tel" autoComplete="off" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
 
       {school ? (
         <FormField

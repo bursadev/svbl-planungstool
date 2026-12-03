@@ -38,23 +38,23 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
   async function cleanup(): Promise<void> {
     await ds.query(
       `DELETE FROM "school_class" WHERE vocational_school_id IN
-         (SELECT id FROM "vocational_school" WHERE short_name LIKE 'E2E-BS-S%')`,
+         (SELECT id FROM "vocational_school" WHERE name LIKE 'E2E-BS-S%')`,
     );
     await ds.query(
-      `DELETE FROM "vocational_school" WHERE short_name LIKE 'E2E-BS-S%'`,
+      `DELETE FROM "vocational_school" WHERE name LIKE 'E2E-BS-S%'`,
     );
     await ds.query(`DELETE FROM "location" WHERE code LIKE 'E2E-BS-S%'`);
   }
 
   const api = () => request(app.getHttpServer());
-  const header =
-    'Name;Kurzname;Ort;Kanton;Sprache;ÜK-Standort;Kontakt E-Mail;Aktiv';
+  const header = 'Name;Sprache;ÜK-Standort;Aktiv';
   const csv = (...lines: string[]) => [header, ...lines].join('\r\n');
   const importCsv = (body: string, dryRun: boolean) =>
     api()
       .post(`/vocational-schools/import?dryRun=${dryRun}`)
       .set(asPlanner)
       .send({ csv: body });
+  const names = (body: { name: string }[]) => body.map((s) => s.name);
 
   it('serves the template with header and two example rows', async () => {
     const res = await api()
@@ -67,18 +67,15 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
     );
     const rows = parseCsv(res.text);
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toEqual(
-      expect.arrayContaining(['Name', 'Kurzname', 'ÜK-Standort']),
-    );
-    expect(rows[0]).not.toContain('Klassen');
+    expect(rows[0]).toEqual(['Name', 'Sprache', 'ÜK-Standort', 'Aktiv']);
   });
 
   it('reports errors per line and column and writes nothing', async () => {
     const res = await importCsv(
       csv(
-        'E2E-BS-S Alpha;E2E-BS-SA;Baden;AG;Deutsch;E2E-BS-SLOC;;ja',
-        'E2E-BS-S Beta;E2E-BS-SB;;;Klingonisch;NIRGENDS;keine-mail;ja',
-        'Doppelt;E2E-BS-SA;;;Deutsch;E2E-BS-SLOC;;',
+        'E2E-BS-S Alpha;Deutsch;E2E-BS-SLOC;ja',
+        'E2E-BS-S Beta;Klingonisch;NIRGENDS;ja',
+        'E2E-BS-S Alpha;Deutsch;E2E-BS-SLOC;',
       ),
       false,
     ).expect(200);
@@ -97,25 +94,23 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
         },
         {
           line: 4,
-          column: 'Kurzname',
+          column: 'Name',
           message: 'Doppelt in der Datei (Zeile 2).',
         },
       ]),
     );
     const count = await ds.query(
-      `SELECT count(*)::int AS n FROM vocational_school WHERE short_name LIKE 'E2E-BS-S%'`,
+      `SELECT count(*)::int AS n FROM vocational_school WHERE name LIKE 'E2E-BS-S%'`,
     );
     expect(count[0].n).toBe(0);
   });
 
   it('needs the key column, and required fields only for new rows', async () => {
-    const noKey = await importCsv('Name\r\nX', true).expect(200);
+    const noKey = await importCsv('Sprache\r\nDeutsch', true).expect(200);
     expect(noKey.body.errors).toEqual([
-      { line: 1, column: 'Kurzname', message: 'Spalte fehlt.' },
+      { line: 1, column: 'Name', message: 'Spalte fehlt.' },
     ]);
-    const res = await importCsv('Kurzname;Name\r\nE2E-BS-SX;X', true).expect(
-      200,
-    );
+    const res = await importCsv('Name\r\nE2E-BS-S X', true).expect(200);
     expect(res.body.errors).toEqual(
       expect.arrayContaining([
         { line: 2, column: 'Sprache', message: 'Pflichtfeld (Spalte fehlt).' },
@@ -128,10 +123,10 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
     );
   });
 
-  it('dry-runs, imports, re-imports its export unchanged and updates by short name', async () => {
+  it('dry-runs, imports, re-imports its export unchanged and updates by name', async () => {
     const body = csv(
-      'E2E-BS-S Älpli Schule;E2E-BS-SA;Zürich;ZH;Deutsch;e2e-bs-sloc;info@alpli.ch;ja',
-      'E2E-BS-S Beta;E2E-BS-SB;Genève;GE;Französisch;E2E-BS-SLOC;;ja',
+      'E2E-BS-S Älpli Schule;Deutsch;e2e-bs-sloc;ja',
+      'E2E-BS-S Beta;Französisch;E2E-BS-SLOC;ja',
     );
     const dry = await importCsv(body, true).expect(200);
     expect(dry.body).toMatchObject({
@@ -144,7 +139,7 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
     const real = await importCsv(body, false).expect(200);
     expect(real.body).toMatchObject({ written: true, created: 2, updated: 0 });
     const [created] = await ds.query(
-      `SELECT nearest_location_id AS "locationId", language FROM vocational_school WHERE short_name = 'E2E-BS-SA'`,
+      `SELECT nearest_location_id AS "locationId", language FROM vocational_school WHERE name = 'E2E-BS-S Älpli Schule'`,
     );
     expect(created).toEqual({ locationId, language: 'de' });
 
@@ -167,43 +162,33 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
     });
 
     const update = await importCsv(
-      'Kurzname;Name;Kanton\r\nE2E-BS-SB;E2E-BS-S Beta Neu;',
+      'Name;Sprache\r\nE2E-BS-S Beta;Italienisch',
       false,
     ).expect(200);
     expect(update.body.errors).toEqual([]);
     expect(update.body).toMatchObject({ updated: 1, written: true });
     const [row] = await ds.query(
-      `SELECT name, canton, city FROM vocational_school WHERE short_name = 'E2E-BS-SB'`,
+      `SELECT language FROM vocational_school WHERE name = 'E2E-BS-S Beta'`,
     );
-    expect(row).toEqual({
-      name: 'E2E-BS-S Beta Neu',
-      canton: null,
-      city: 'Genève',
-    });
+    expect(row).toEqual({ language: 'it' });
   });
 
   it('searches ignoring accents and filters by language and ÜK-Standort', async () => {
     const res = await api()
-      .get('/vocational-schools?q=alpli%20zurich')
+      .get('/vocational-schools?q=alpli%20schule')
       .set(asPlanner)
       .expect(200);
-    expect(res.body.map((s: { shortName: string }) => s.shortName)).toEqual([
-      'E2E-BS-SA',
-    ]);
+    expect(names(res.body)).toEqual(['E2E-BS-S Älpli Schule']);
     expect(res.headers['x-total-count']).toBe('1');
 
-    const french = await api()
+    const italian = await api()
       .get(
-        `/vocational-schools?q=E2E-BS-S&language=fr&nearestLocationId=${locationId}`,
+        `/vocational-schools?q=E2E-BS-S&language=it&nearestLocationId=${locationId}`,
       )
       .set(asPlanner)
       .expect(200);
-    expect(french.body.map((s: { shortName: string }) => s.shortName)).toEqual([
-      'E2E-BS-SB',
-    ]);
+    expect(names(italian.body)).toEqual(['E2E-BS-S Beta']);
 
-    const short = (body: { shortName: string }[]) =>
-      body.map((s) => s.shortName);
     const asc = await api()
       .get('/vocational-schools?q=E2E-BS-S&sort=name')
       .set(asPlanner)
@@ -212,13 +197,13 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
       .get('/vocational-schools?q=E2E-BS-S&sort=name&dir=desc')
       .set(asPlanner)
       .expect(200);
-    expect(short(asc.body)).toHaveLength(2);
-    expect(short(desc.body)).toEqual(short(asc.body).reverse());
+    expect(names(asc.body)).toHaveLength(2);
+    expect(names(desc.body)).toEqual(names(asc.body).reverse());
   });
 
   it('archives and restores in bulk and filters by archive scope', async () => {
     const rows: { id: string }[] = await ds.query(
-      `SELECT id FROM vocational_school WHERE short_name LIKE 'E2E-BS-S%' ORDER BY short_name`,
+      `SELECT id FROM vocational_school WHERE name LIKE 'E2E-BS-S%' ORDER BY name`,
     );
     const ids = rows.map((r) => r.id);
 
@@ -254,24 +239,17 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
       .get('/vocational-schools?q=E2E-BS-S&archive=active')
       .set(asPlanner)
       .expect(200);
-    expect(after.body.map((s: { shortName: string }) => s.shortName)).toEqual([
-      'E2E-BS-SA',
-    ]);
+    expect(names(after.body)).toEqual(['E2E-BS-S Beta']);
   });
 
   it('deletes in bulk and reports referenced rows as failed', async () => {
     const rows: { id: string }[] = await ds.query(
-      `SELECT id FROM vocational_school WHERE short_name LIKE 'E2E-BS-S%' ORDER BY short_name`,
+      `SELECT id FROM vocational_school WHERE name LIKE 'E2E-BS-S%' ORDER BY name`,
     );
     const [a, b] = rows;
     await ds
       .getRepository(SchoolClass)
-      .save({
-        vocationalSchoolId: a.id,
-        code: 'E2E-BS-K',
-        track: 'efz',
-        startYear: 2083,
-      });
+      .save({ vocationalSchoolId: b.id, code: 'E2E-BS-K' });
 
     const res = await api()
       .post('/vocational-schools/bulk')
@@ -279,18 +257,18 @@ describe('Vocational schools CSV and bulk (e2e)', () => {
       .send({ action: 'delete', ids: [a.id, b.id] })
       .expect(200);
     expect(res.body).toEqual({
-      succeeded: [b.id],
+      succeeded: [a.id],
       failed: [
         {
-          id: a.id,
+          id: b.id,
           label: 'E2E-BS-S Älpli Schule',
           message: 'Wird noch von Schulklassen verwendet.',
         },
       ],
     });
     const left = await ds.query(
-      `SELECT short_name AS "shortName" FROM vocational_school WHERE short_name LIKE 'E2E-BS-S%'`,
+      `SELECT name FROM vocational_school WHERE name LIKE 'E2E-BS-S%'`,
     );
-    expect(left).toEqual([{ shortName: 'E2E-BS-SA' }]);
+    expect(left).toEqual([{ name: 'E2E-BS-S Älpli Schule' }]);
   });
 });

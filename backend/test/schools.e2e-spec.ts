@@ -43,11 +43,9 @@ describe('Schools and apprentices (e2e)', () => {
     await ds.query(`DELETE FROM "apprentice" WHERE last_name LIKE 'E2ES%'`);
     // Classes first: a run that failed midway leaves some behind.
     await ds.query(
-      `DELETE FROM "school_class" WHERE vocational_school_id IN (SELECT id FROM "vocational_school" WHERE short_name LIKE 'E2ES%')`,
+      `DELETE FROM "school_class" WHERE vocational_school_id IN (SELECT id FROM "vocational_school" WHERE name LIKE 'E2ES%')`,
     );
-    await ds.query(
-      `DELETE FROM "vocational_school" WHERE short_name LIKE 'E2ES%'`,
-    );
+    await ds.query(`DELETE FROM "vocational_school" WHERE name LIKE 'E2ES%'`);
     await ds.query(`DELETE FROM "cohort" WHERE label LIKE 'E2ES%'`);
     await ds.query(`DELETE FROM "location" WHERE code = 'E2ES-LOC'`);
   }
@@ -55,10 +53,8 @@ describe('Schools and apprentices (e2e)', () => {
   it('manages a school with classes and school days, and lists its apprentices', async () => {
     const schoolBody = {
       name: 'E2ES Berufsschule',
-      shortName: 'E2ES BS',
       language: 'de',
       nearestLocationId: locationId,
-      canton: 'AG',
     };
     await api()
       .post('/vocational-schools')
@@ -73,29 +69,35 @@ describe('Schools and apprentices (e2e)', () => {
       .expect(201);
     const schoolId: string = school.body.id;
     expect(school.body).toMatchObject({
-      shortName: 'E2ES BS',
+      name: 'E2ES Berufsschule',
       nearestLocation: { code: 'E2ES-LOC' },
       classes: [],
       apprenticeCount: 0,
+      apprenticeTotal: 0,
       active: true,
     });
+    // The name is unique.
+    await api()
+      .post('/vocational-schools')
+      .set(asPlanner)
+      .send(schoolBody)
+      .expect(409);
 
     const cls = await api()
       .post(`/vocational-schools/${schoolId}/classes`)
       .set(asPlanner)
-      .send({ code: 'LOG80a', track: 'efz', startYear: 2080 })
+      .send({ code: 'LOG80a' })
       .expect(201);
     expect(cls.body).toMatchObject({
       code: 'LOG80a',
-      track: 'efz',
-      startYear: 2080,
+      cohort: null,
       days: [],
       apprenticeCount: 0,
     });
     await api()
       .post(`/vocational-schools/${schoolId}/classes`)
       .set(asPlanner)
-      .send({ code: 'LOG80a', track: 'efz', startYear: 2080 })
+      .send({ code: 'LOG80a' })
       .expect(409);
 
     const withDays = await api()
@@ -103,20 +105,12 @@ describe('Schools and apprentices (e2e)', () => {
       .set(asPlanner)
       .send({
         schoolYearStart: 2080,
-        days: [{ weekday: 2 }, { weekday: 4, evening: true }],
+        days: [{ weekday: 4 }, { weekday: 2 }, { weekday: 2 }],
       })
       .expect(200);
     expect(withDays.body.days).toEqual([
-      expect.objectContaining({
-        schoolYearStart: 2080,
-        weekday: 2,
-        evening: false,
-      }),
-      expect.objectContaining({
-        schoolYearStart: 2080,
-        weekday: 4,
-        evening: true,
-      }),
+      expect.objectContaining({ schoolYearStart: 2080, weekday: 2 }),
+      expect.objectContaining({ schoolYearStart: 2080, weekday: 4 }),
     ]);
 
     const nextYear = await api()
@@ -149,7 +143,21 @@ describe('Schools and apprentices (e2e)', () => {
       .set(asInstructor)
       .expect(200);
     expect(detail.body.apprenticeCount).toBe(1);
-    expect(detail.body.classes[0].apprenticeCount).toBe(1);
+    expect(detail.body.classes[0]).toMatchObject({
+      apprenticeCount: 1,
+      // The Jahrgang of a class is the one of its learners.
+      cohort: { id: cohortId, label: 'E2ES 2080 EFZ' },
+    });
+
+    const classDetail = await api()
+      .get(`/school-classes/${cls.body.id}`)
+      .set(asInstructor)
+      .expect(200);
+    expect(classDetail.body).toMatchObject({
+      code: 'LOG80a',
+      school: { id: schoolId, name: 'E2ES Berufsschule' },
+      apprenticeTotal: 1,
+    });
 
     const list = await api()
       .get(`/apprentices?vocationalSchoolId=${schoolId}&track=efz&q=lea`)
@@ -183,7 +191,14 @@ describe('Schools and apprentices (e2e)', () => {
       .set(asPlanner)
       .expect(409);
     expect(referenced.body.message).toBe(
-      'Der Eintrag wird noch verwendet und kann nicht gelöscht werden.',
+      'Die Klasse hat noch 1 Lernende. Weisen Sie sie zuerst einer anderen Klasse zu.',
+    );
+    const schoolInUse = await api()
+      .delete(`/vocational-schools/${schoolId}`)
+      .set(asPlanner)
+      .expect(409);
+    expect(schoolInUse.body.message).toBe(
+      'Die Berufsschule hat noch 1 Klassen und 1 Lernende. Archivieren Sie sie stattdessen.',
     );
 
     await ds.getRepository(Apprentice).delete(apprentice.id);

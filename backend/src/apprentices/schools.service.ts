@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -17,48 +18,53 @@ import { AuditService, snapshot } from '../system/audit.service.js';
 import { Apprentice } from './apprentice.entity.js';
 import type {
   CreateSchoolClassDto,
-  CreateSchoolHolidayDto,
   CreateVocationalSchoolDto,
   ListVocationalSchoolsQuery,
   ReplaceSchoolClassDaysDto,
   UpdateSchoolClassDto,
-  UpdateSchoolHolidayDto,
   UpdateVocationalSchoolDto,
 } from './dto/school.dto.js';
 import { SchoolClassDay } from './school-class-day.entity.js';
 import { SchoolClass } from './school-class.entity.js';
-import { SchoolHoliday } from './school-holiday.entity.js';
 import { VocationalSchool } from './vocational-school.entity.js';
 
 export interface SchoolClassView {
   id: string;
   code: string;
-  track: SchoolClass['track'];
-  startYear: number;
-  active: boolean;
-  days: Pick<
-    SchoolClassDay,
-    'id' | 'schoolYearStart' | 'weekday' | 'evening'
-  >[];
+  /**
+   * The Jahrgang of the class: the one most of its learners belong to (all of
+   * them, in the OdAOrg data). Null for a class without learners.
+   */
+  cohort: { id: string; label: string } | null;
+  days: Pick<SchoolClassDay, 'id' | 'schoolYearStart' | 'weekday'>[];
+  /** Active learners. */
   apprenticeCount: number;
+  /** Learners in any status: a class with learners cannot be deleted. */
+  apprenticeTotal: number;
+}
+
+export interface SchoolClassDetail extends SchoolClassView {
+  school: { id: string; name: string };
 }
 
 export interface VocationalSchoolView {
   id: string;
   name: string;
-  shortName: string;
-  addressLine: string | null;
-  postalCode: string | null;
-  city: string | null;
-  canton: string | null;
   language: VocationalSchool['language'];
   nearestLocation: Pick<Location, 'id' | 'code' | 'name'>;
-  contactName: string | null;
-  contactEmail: string | null;
-  contactPhone: string | null;
   active: boolean;
   classes: SchoolClassView[];
+  /** Active learners. */
   apprenticeCount: number;
+  /** Learners in any status: a school with learners or classes can only be archived. */
+  apprenticeTotal: number;
+}
+
+/** Learner counts per school and class, and the Jahrgang of each class. */
+interface Counts {
+  schools: Map<string, { active: number; total: number }>;
+  classes: Map<string, { active: number; total: number }>;
+  cohortOfClass: Map<string, { id: string; label: string }>;
 }
 
 @Injectable()
@@ -70,8 +76,6 @@ export class SchoolsService {
     private readonly classes: Repository<SchoolClass>,
     @InjectRepository(SchoolClassDay)
     private readonly days: Repository<SchoolClassDay>,
-    @InjectRepository(SchoolHoliday)
-    private readonly holidays: Repository<SchoolHoliday>,
     @InjectRepository(Apprentice)
     private readonly apprentices: Repository<Apprentice>,
     @InjectRepository(Location)
@@ -82,8 +86,8 @@ export class SchoolsService {
 
   /**
    * Schools with their classes, filtered and (with `page`) paged; the total
-   * goes into `X-Total-Count`. `q` matches name, short name, address, city,
-   * canton, contact and the ÜK-Standort, word by word and ignoring accents.
+   * goes into `X-Total-Count`. `q` matches the name and the ÜK-Standort,
+   * word by word and ignoring accents.
    */
   async list(
     query: ListVocationalSchoolsQuery = {},
@@ -91,22 +95,7 @@ export class SchoolsService {
     const qb = this.schools
       .createQueryBuilder('s')
       .leftJoinAndSelect('s.nearestLocation', 'loc');
-    applySearch(
-      qb,
-      [
-        's.name',
-        's.shortName',
-        's.addressLine',
-        's.postalCode',
-        's.city',
-        's.canton',
-        's.contactName',
-        's.contactEmail',
-        'loc.code',
-        'loc.name',
-      ],
-      query.q,
-    );
+    applySearch(qb, ['s.name', 'loc.code', 'loc.name'], query.q);
     applyArchive(qb, query.archive, 's.active');
     if (query.language) {
       qb.andWhere('s.language = :language', { language: query.language });
@@ -119,7 +108,7 @@ export class SchoolsService {
     const page = await pageOf(
       qb,
       query,
-      { name: 's.name', shortName: 's.shortName', location: 'loc.name' },
+      { name: 's.name', location: 'loc.name' },
       'name',
       's.id',
     );
@@ -128,7 +117,7 @@ export class SchoolsService {
       ? await this.classes.find({
           where: { vocationalSchoolId: In(ids) },
           relations: { days: true },
-          order: { startYear: 'DESC', code: 'ASC', days: { weekday: 'ASC' } },
+          order: { code: 'ASC', days: { weekday: 'ASC' } },
         })
       : [];
     const counts = await this.apprenticeCounts();
@@ -149,7 +138,7 @@ export class SchoolsService {
     const classes = await this.classes.find({
       where: { vocationalSchoolId: id },
       relations: { days: true },
-      order: { startYear: 'DESC', code: 'ASC', days: { weekday: 'ASC' } },
+      order: { code: 'ASC', days: { weekday: 'ASC' } },
     });
     return this.toView(school, classes, await this.apprenticeCounts(id));
   }
@@ -194,8 +183,16 @@ export class SchoolsService {
     return this.get(id);
   }
 
+  /** Only an unused school can be deleted; one with classes or learners is archived instead. */
   async remove(id: string, actor: AuthUser): Promise<void> {
     const school = await this.load(id);
+    const classes = await this.classes.countBy({ vocationalSchoolId: id });
+    const learners = await this.apprentices.countBy({ vocationalSchoolId: id });
+    if (classes || learners) {
+      throw new ConflictException(
+        `Die Berufsschule hat noch ${classes} Klassen und ${learners} Lernende. Archivieren Sie sie stattdessen.`,
+      );
+    }
     await this.schools.delete(id);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -252,8 +249,15 @@ export class SchoolsService {
     return this.getClass(id);
   }
 
+  /** Only a class without learners can be deleted; its school days go with it. */
   async removeClass(id: string, actor: AuthUser): Promise<void> {
     const cls = await this.loadClass(id);
+    const learners = await this.apprentices.countBy({ schoolClassId: id });
+    if (learners) {
+      throw new ConflictException(
+        `Die Klasse hat noch ${learners} Lernende. Weisen Sie sie zuerst einer anderen Klasse zu.`,
+      );
+    }
     await this.classes.delete(id);
     await this.audit.record({
       actorUserId: actor.dbUserId,
@@ -272,22 +276,21 @@ export class SchoolsService {
     actor: AuthUser,
   ): Promise<SchoolClassView> {
     const cls = await this.loadClass(id);
-    const byWeekday = new Map(
-      dto.days.map((d) => [d.weekday, d.evening ?? false]),
+    const weekdays = [...new Set(dto.days.map((d) => d.weekday))].sort(
+      (a, b) => a - b,
     );
     await this.ds.transaction(async (em) => {
       await em.delete(SchoolClassDay, {
         schoolClassId: id,
         schoolYearStart: dto.schoolYearStart,
       });
-      if (byWeekday.size) {
+      if (weekdays.length) {
         await em.insert(
           SchoolClassDay,
-          [...byWeekday].map(([weekday, evening]) => ({
+          weekdays.map((weekday) => ({
             schoolClassId: id,
             schoolYearStart: dto.schoolYearStart,
             weekday,
-            evening,
           })),
         );
       }
@@ -301,98 +304,34 @@ export class SchoolsService {
         schoolYearStart: dto.schoolYearStart,
         days: cls.days
           .filter((d) => d.schoolYearStart === dto.schoolYearStart)
-          .map((d) => ({ weekday: d.weekday, evening: d.evening })),
+          .map((d) => d.weekday),
       },
       after: {
         schoolYearStart: dto.schoolYearStart,
-        days: [...byWeekday].map(([weekday, evening]) => ({
-          weekday,
-          evening,
-        })),
+        days: weekdays,
       },
       summary: `hat die Schultage ${dto.schoolYearStart}/${String(dto.schoolYearStart + 1).slice(2)} von Klasse «${cls.code}» gesetzt`,
     });
     return this.getClass(id);
   }
 
-  // --- Holidays -----------------------------------------------------------
-
-  async listHolidays(schoolId: string): Promise<SchoolHoliday[]> {
-    await this.load(schoolId);
-    return this.holidays.find({
-      where: { vocationalSchoolId: schoolId },
-      order: { startsOn: 'ASC' },
-    });
-  }
-
-  async createHoliday(
-    schoolId: string,
-    dto: CreateSchoolHolidayDto,
-    actor: AuthUser,
-  ): Promise<SchoolHoliday> {
-    const school = await this.load(schoolId);
-    assertHolidayRange(dto.startsOn, dto.endsOn);
-    const holiday = this.holidays.create(dto);
-    holiday.vocationalSchoolId = schoolId;
-    await this.holidays.save(holiday);
-    await this.audit.record({
-      actorUserId: actor.dbUserId,
-      entityType: 'school_holiday',
-      entityId: holiday.id,
-      action: 'create',
-      after: snapshot(holiday),
-      summary: `hat Ferien ${holiday.startsOn} – ${holiday.endsOn} an ${school.name} angelegt`,
-    });
-    return holiday;
-  }
-
-  async updateHoliday(
-    id: string,
-    dto: UpdateSchoolHolidayDto,
-    actor: AuthUser,
-  ): Promise<SchoolHoliday> {
-    const holiday = await this.loadHoliday(id);
-    const before = snapshot(holiday);
-    this.holidays.merge(holiday, dto);
-    assertHolidayRange(holiday.startsOn, holiday.endsOn);
-    await this.holidays.save(holiday);
-    await this.audit.record({
-      actorUserId: actor.dbUserId,
-      entityType: 'school_holiday',
-      entityId: id,
-      action: 'update',
-      before,
-      after: snapshot(holiday),
-      summary: `hat Ferien ${holiday.startsOn} – ${holiday.endsOn} geändert`,
-    });
-    return holiday;
-  }
-
-  async removeHoliday(id: string, actor: AuthUser): Promise<void> {
-    const holiday = await this.loadHoliday(id);
-    await this.holidays.delete(id);
-    await this.audit.record({
-      actorUserId: actor.dbUserId,
-      entityType: 'school_holiday',
-      entityId: id,
-      action: 'delete',
-      before: snapshot(holiday),
-      summary: `hat Ferien ${holiday.startsOn} – ${holiday.endsOn} gelöscht`,
-    });
-  }
-
-  private async loadHoliday(id: string): Promise<SchoolHoliday> {
-    const holiday = await this.holidays.findOneBy({ id });
-    if (!holiday) throw new NotFoundException('Ferien nicht gefunden.');
-    return holiday;
-  }
-
   // --- Helpers ------------------------------------------------------------
+
+  /** A class with its school, for the class page. */
+  async getClassDetail(id: string): Promise<SchoolClassDetail> {
+    const cls = await this.loadClass(id);
+    const school = await this.load(cls.vocationalSchoolId);
+    const counts = await this.apprenticeCounts(cls.vocationalSchoolId);
+    return {
+      ...toClassView(cls, counts),
+      school: { id: school.id, name: school.name },
+    };
+  }
 
   private async getClass(id: string): Promise<SchoolClassView> {
     const cls = await this.loadClass(id);
     const counts = await this.apprenticeCounts(cls.vocationalSchoolId);
-    return toClassView(cls, counts.classes.get(id) ?? 0);
+    return toClassView(cls, counts);
   }
 
   private async load(id: string): Promise<VocationalSchool> {
@@ -420,72 +359,96 @@ export class SchoolsService {
     }
   }
 
-  /** Active apprentices per school and per class. */
-  private async apprenticeCounts(
-    schoolId?: string,
-  ): Promise<{ schools: Map<string, number>; classes: Map<string, number> }> {
+  /**
+   * Learners per school and class (active and in total), and the Jahrgang of
+   * each class: the one most of its learners belong to.
+   */
+  private async apprenticeCounts(schoolId?: string): Promise<Counts> {
     const qb = this.apprentices
       .createQueryBuilder('a')
+      .innerJoin('a.cohort', 'c')
       .select('a.vocationalSchoolId', 'schoolId')
       .addSelect('a.schoolClassId', 'classId')
-      .addSelect('COUNT(*)', 'n')
-      .where("a.status = 'active'")
+      .addSelect('c.id', 'cohortId')
+      .addSelect('c.label', 'cohortLabel')
+      .addSelect('COUNT(*)', 'total')
+      .addSelect("COUNT(*) FILTER (WHERE a.status = 'active')", 'active')
       .groupBy('a.vocationalSchoolId')
-      .addGroupBy('a.schoolClassId');
+      .addGroupBy('a.schoolClassId')
+      .addGroupBy('c.id');
     if (schoolId) qb.andWhere('a.vocationalSchoolId = :schoolId', { schoolId });
     const rows = await qb.getRawMany<{
       schoolId: string;
       classId: string | null;
-      n: string;
+      cohortId: string;
+      cohortLabel: string;
+      total: string;
+      active: string;
     }>();
-    const schools = new Map<string, number>();
-    const classes = new Map<string, number>();
+    const counts: Counts = {
+      schools: new Map(),
+      classes: new Map(),
+      cohortOfClass: new Map(),
+    };
+    const add = (
+      map: Map<string, { active: number; total: number }>,
+      key: string,
+      active: number,
+      total: number,
+    ) => {
+      const current = map.get(key) ?? { active: 0, total: 0 };
+      map.set(key, {
+        active: current.active + active,
+        total: current.total + total,
+      });
+    };
+    // Largest group first, so the first cohort seen per class is its Jahrgang.
+    rows.sort((a, b) => Number(b.total) - Number(a.total));
     for (const r of rows) {
-      schools.set(r.schoolId, (schools.get(r.schoolId) ?? 0) + Number(r.n));
-      if (r.classId)
-        classes.set(r.classId, (classes.get(r.classId) ?? 0) + Number(r.n));
+      const active = Number(r.active);
+      const total = Number(r.total);
+      add(counts.schools, r.schoolId, active, total);
+      if (!r.classId) continue;
+      add(counts.classes, r.classId, active, total);
+      if (!counts.cohortOfClass.has(r.classId)) {
+        counts.cohortOfClass.set(r.classId, {
+          id: r.cohortId,
+          label: r.cohortLabel,
+        });
+      }
     }
-    return { schools, classes };
+    return counts;
   }
 
   private toView(
     s: VocationalSchool,
     classes: SchoolClass[],
-    counts: { schools: Map<string, number>; classes: Map<string, number> },
+    counts: Counts,
   ): VocationalSchoolView {
+    const learners = counts.schools.get(s.id);
     return {
       id: s.id,
       name: s.name,
-      shortName: s.shortName,
-      addressLine: s.addressLine,
-      postalCode: s.postalCode,
-      city: s.city,
-      canton: s.canton,
       language: s.language,
       nearestLocation: {
         id: s.nearestLocation.id,
         code: s.nearestLocation.code,
         name: s.nearestLocation.name,
       },
-      contactName: s.contactName,
-      contactEmail: s.contactEmail,
-      contactPhone: s.contactPhone,
       active: s.active,
-      classes: classes.map((c) =>
-        toClassView(c, counts.classes.get(c.id) ?? 0),
-      ),
-      apprenticeCount: counts.schools.get(s.id) ?? 0,
+      classes: classes.map((c) => toClassView(c, counts)),
+      apprenticeCount: learners?.active ?? 0,
+      apprenticeTotal: learners?.total ?? 0,
     };
   }
 }
 
-function toClassView(c: SchoolClass, apprenticeCount: number): SchoolClassView {
+function toClassView(c: SchoolClass, counts: Counts): SchoolClassView {
+  const learners = counts.classes.get(c.id);
   return {
     id: c.id,
     code: c.code,
-    track: c.track,
-    startYear: c.startYear,
-    active: c.active,
+    cohort: counts.cohortOfClass.get(c.id) ?? null,
     days: [...(c.days ?? [])]
       .sort(
         (a, b) =>
@@ -495,23 +458,14 @@ function toClassView(c: SchoolClass, apprenticeCount: number): SchoolClassView {
         id: d.id,
         schoolYearStart: d.schoolYearStart,
         weekday: d.weekday,
-        evening: d.evening,
       })),
-    apprenticeCount,
+    apprenticeCount: learners?.active ?? 0,
+    apprenticeTotal: learners?.total ?? 0,
   };
-}
-
-function assertHolidayRange(startsOn: string, endsOn: string): void {
-  if (startsOn > endsOn) {
-    throw new BadRequestException('Das Startdatum liegt nach dem Enddatum.');
-  }
 }
 
 function dtoColumns(dto: UpdateSchoolClassDto): Partial<SchoolClass> {
   const columns: Partial<SchoolClass> = {};
   if (dto.code !== undefined) columns.code = dto.code;
-  if (dto.track !== undefined) columns.track = dto.track;
-  if (dto.startYear !== undefined) columns.startYear = dto.startYear;
-  if (dto.active !== undefined) columns.active = dto.active;
   return columns;
 }

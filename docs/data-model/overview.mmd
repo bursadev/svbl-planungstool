@@ -57,7 +57,6 @@ flowchart LR
 
   subgraph lernende["Lernende"]
     vocational_school["Berufsschule<br/><span style='font-size:13px'>vocational_school</span>"]
-    school_holiday["Schulferien<br/><span style='font-size:13px'>school_holiday</span>"]
     school_class["Schulklasse<br/><span style='font-size:13px'>school_class</span>"]
     school_class_day["Schultag<br/><span style='font-size:13px'>school_class_day</span>"]
     apprentice["Lernende/r<br/><span style='font-size:13px'>apprentice</span>"]
@@ -127,7 +126,6 @@ flowchart LR
   cohort --> apprentice
 
   %% Lernende
-  vocational_school --> school_holiday
   vocational_school --> school_class
   school_class --> school_class_day
   school_class --> apprentice

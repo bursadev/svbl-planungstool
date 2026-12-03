@@ -3,7 +3,6 @@ import { Attendance } from '../apprentices/attendance.entity.js';
 import { Enrollment } from '../apprentices/enrollment.entity.js';
 import { SchoolClassDay } from '../apprentices/school-class-day.entity.js';
 import { SchoolClass } from '../apprentices/school-class.entity.js';
-import { SchoolHoliday } from '../apprentices/school-holiday.entity.js';
 import { VocationalSchool } from '../apprentices/vocational-school.entity.js';
 import { Assignment } from '../courses/assignment.entity.js';
 import { CourseDay } from '../courses/course-day.entity.js';
@@ -78,7 +77,6 @@ export const ALL_ENTITIES = [
   Cohort,
   TimeWindow,
   VocationalSchool,
-  SchoolHoliday,
   SchoolClass,
   SchoolClassDay,
   Apprentice,

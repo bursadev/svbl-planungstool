@@ -48,14 +48,10 @@ export function SchoolsTable({ schools }: { schools: VocationalSchool[] }) {
               return (
                 <LinkRow key={school.id} href={href}>
                   <SelectCell id={school.id} label={school.name} />
-                  <DataTableCell className="max-w-md">
-                    <Link
-                      href={href}
-                      className="block truncate font-medium outline-none hover:underline focus-visible:underline"
-                    >
+                  <DataTableCell className="min-w-64 whitespace-normal">
+                    <Link href={href} className="font-medium outline-none hover:underline focus-visible:underline">
                       {school.name}
                     </Link>
-                    <div className="truncate text-xs text-muted-foreground">{school.shortName}</div>
                   </DataTableCell>
                   <DataTableCell>{LANGUAGE_LABELS[school.language]}</DataTableCell>
                   <DataTableCell>{school.nearestLocation.name}</DataTableCell>

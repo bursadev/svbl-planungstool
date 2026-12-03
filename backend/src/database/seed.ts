@@ -1373,8 +1373,6 @@ async function seed(em: EntityManager): Promise<void> {
     const loc = locations.get(s.loc)!;
     const school = await insert(VocationalSchool, {
       name: s.name,
-      shortName: s.name,
-      canton: s.canton,
       language: loc.languageRegion,
       nearestLocationId: loc.id,
     });
@@ -1385,15 +1383,12 @@ async function seed(em: EntityManager): Promise<void> {
       const cls = await insert(SchoolClass, {
         vocationalSchoolId: school.id,
         code,
-        track: cohort.track,
-        startYear: cohort.startYear,
       });
       classes.set(`${s.name}|${label}`, cls);
       await insert(SchoolClassDay, {
         schoolClassId: cls.id,
         schoolYearStart: 2026,
         weekday: s.day,
-        evening: false,
       });
     }
   }

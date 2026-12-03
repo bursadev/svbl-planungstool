@@ -19,3 +19,11 @@ Or is knowing the Lernende enough?
 - **Built today (2026-12-02):** both are gone: the tables `training_company` and `trainer`, their API, the pages under «Lernende → Lehrbetriebe», the Lehrbetrieb column and filter on the Lernende list, and the link from a user account to a Berufsbildner. The planning run never read them.
 - **Why it is open:** the requirements foresee Berufsbildner logging in to see or register their learners. The user role «Berufsbildner» is removed as well, so there is no login for them.
 - **If the answer is "yes":** bring back the two tables and the links `apprentice.training_company_id` / `apprentice.trainer_id` / `user.trainer_id`, and the user role `trainer`. OdAOrg delivers the company name per learner (2,944 companies in the last import), but no Berufsbildner.
+
+## 3. Must ÜK days avoid the school holidays of the learners' Berufsschule?
+
+Or is it enough that they avoid school days and the national public holidays?
+
+- **Built today (2026-12-03):** the planning run avoids the weekdays a learner's class is at school and the national public holidays. It does **not** look at school holidays: the stored `school_holiday` rows (OdAOrg «Feier-/Ferientage & Sperrzeiten», 10 of 25 schools, almost only single days) are only shown on the «Ferien» tab. Proposed: drop them for the first version (see `docs/data-model/fields-berufsschulen.md`, section 4).
+- **Why it is open:** learners often take their company vacation during school holidays, so an ÜK in those weeks may find them away. Cantonal public holidays (e.g. Berchtoldstag, Fronleichnam) are not covered by the national list either.
+- **If the answer is "yes":** store holiday periods per Berufsschule (or per canton, then `vocational_school.canton` comes back), fill them once a year, and exclude them in `backend/src/planning/engine/calendar.ts` the way the national holidays are excluded.

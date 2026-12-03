@@ -22,7 +22,7 @@ export const APPRENTICES_TABULAR: TabularSpec<Apprentice> = {
       a.cohort ? TRACK_LABELS[a.cohort.track] : undefined,
     ),
     readOnly('Jahrgang', (a: Apprentice) => a.cohort?.label),
-    readOnly('Berufsschule', (a: Apprentice) => a.vocationalSchool?.shortName),
+    readOnly('Berufsschule', (a: Apprentice) => a.vocationalSchool?.name),
     readOnly('Klasse', (a: Apprentice) => a.schoolClass?.code),
     enumOf('Status', 'status', APPRENTICE_STATUS_LABELS),
   ],

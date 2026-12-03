@@ -1,159 +1,123 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Fragment, useState } from "react";
+import Link from "next/link";
 import { PlusIcon } from "lucide-react";
-import { toast } from "sonner";
-import { ActiveBadge } from "@/components/data/active-badge";
 import { DataTable, DataTableCell, DataTableEmpty, DataTableHead } from "@/components/data/data-table";
-import { ConfirmDialog } from "@/components/form/confirm-dialog";
+import { LinkRow } from "@/components/data/link-row";
+import { ResetFilters } from "@/components/data/reset-filters";
+import { SearchInput } from "@/components/data/search-input";
+import { SectionHeader } from "@/components/data/section-header";
+import { UrlSelect, type UrlSelectOption } from "@/components/data/url-select";
 import { Button } from "@/components/ui/button";
-import { TableBody, TableHeader, TableRow } from "@/components/ui/table";
-import { ApiError } from "@/lib/api/client";
-import { deleteSchoolClass, type SchoolClass, type VocationalSchool } from "@/lib/api/vocational-schools";
-import { TRACK_LABELS } from "@/lib/format";
+import { TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
+import type { SchoolClass } from "@/lib/api/vocational-schools";
 import { formatClassDays } from "./labels";
 import { SchoolClassDialog } from "./school-class-dialog";
-import { SchoolDaysDialog } from "./school-days-dialog";
 
-const COLUMNS = 7;
+/** Value of the Jahrgang filter for classes without learners (old classes from the import). */
+export const WITHOUT_LEARNERS = "ohne";
 
-/** Expanded row of a Berufsschule: its classes with Schultage, edit and delete, plus «Klasse anlegen». */
-export function SchoolClassesPanel({ school }: { school: VocationalSchool }) {
-  const router = useRouter();
-  // The dialogs keep their last target while closing, so the title does not flip mid-animation.
-  const [classDialogOpen, setClassDialogOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<SchoolClass | undefined>();
-  const [daysDialogOpen, setDaysDialogOpen] = useState(false);
-  const [daysTarget, setDaysTarget] = useState<SchoolClass | undefined>();
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<SchoolClass | undefined>();
+/** Classes of one Jahrgang, or of none. */
+export type ClassGroup = { key: string; label: string; classes: SchoolClass[] };
 
-  function openCreate() {
-    setEditTarget(undefined);
-    setClassDialogOpen(true);
-  }
+type SchoolClassesPanelProps = {
+  schoolId: string;
+  /** The classes left after the URL filters, grouped by Jahrgang (newest first, «Ohne Lernende» last). */
+  groups: ClassGroup[];
+  /** Number of classes of the school before filtering. */
+  total: number;
+  /** Jahrgang filter options, including «Ohne Lernende». */
+  cohortOptions: UrlSelectOption[];
+};
 
-  function openEdit(schoolClass: SchoolClass) {
-    setEditTarget(schoolClass);
-    setClassDialogOpen(true);
-  }
-
-  function openDays(schoolClass: SchoolClass) {
-    setDaysTarget(schoolClass);
-    setDaysDialogOpen(true);
-  }
-
-  function openDelete(schoolClass: SchoolClass) {
-    setDeleteTarget(schoolClass);
-    setConfirmOpen(true);
-  }
-
-  async function handleDelete() {
-    if (!deleteTarget) return;
-    try {
-      await deleteSchoolClass(deleteTarget.id);
-      toast.success("Klasse gelöscht");
-      router.refresh();
-    } catch (error) {
-      // 409 while apprentices reference the class: the API message names the reason.
-      toast.error(error instanceof ApiError ? error.message : "Unerwarteter Fehler.");
-    }
-  }
-
-  const classes = school.classes;
+/**
+ * Section «Klassen» of a Berufsschule: search by code, filter by Jahrgang, grouped by Jahrgang.
+ * Every row opens the class page (school days, learners, edit and delete live there).
+ */
+export function SchoolClassesPanel({ schoolId, groups, total, cohortOptions }: SchoolClassesPanelProps) {
+  const [creating, setCreating] = useState(false);
+  const shown = groups.reduce((sum, group) => sum + group.classes.length, 0);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {classes.length} {classes.length === 1 ? "Klasse" : "Klassen"}
-        </p>
-        <Button variant="outline" size="sm" onClick={openCreate}>
-          <PlusIcon data-icon="inline-start" />
-          Klasse anlegen
-        </Button>
+    <section className="flex flex-col gap-3">
+      <SectionHeader
+        title="Klassen"
+        count={total}
+        actions={
+          <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
+            <PlusIcon data-icon="inline-start" />
+            Klasse anlegen
+          </Button>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput placeholder="Klasse suchen" className="w-56" />
+        <UrlSelect
+          param="jahrgang"
+          label="Jahrgang"
+          allLabel="Alle Jahrgänge"
+          options={cohortOptions}
+          className="w-48"
+        />
+        <ResetFilters />
       </div>
 
       <DataTable>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <DataTableHead>Klasse</DataTableHead>
-            <DataTableHead>Lehrgang</DataTableHead>
-            <DataTableHead className="text-right">Startjahr</DataTableHead>
             <DataTableHead>Schultage</DataTableHead>
             <DataTableHead className="text-right">Lernende</DataTableHead>
-            <DataTableHead>Status</DataTableHead>
-            <DataTableHead className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </DataTableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {classes.length === 0 ? (
-            <DataTableEmpty colSpan={COLUMNS}>Noch keine Klassen erfasst.</DataTableEmpty>
+          {shown === 0 ? (
+            <DataTableEmpty colSpan={3}>
+              {total === 0 ? "Noch keine Klassen erfasst." : "Keine Klassen gefunden."}
+            </DataTableEmpty>
           ) : (
-            classes.map((schoolClass) => {
-              const dayLines = formatClassDays(schoolClass.days);
-              return (
-                <TableRow key={schoolClass.id}>
-                  <DataTableCell className="font-mono font-medium">{schoolClass.code}</DataTableCell>
-                  <DataTableCell>{TRACK_LABELS[schoolClass.track]}</DataTableCell>
-                  <DataTableCell className="text-right font-mono tabular-nums">{schoolClass.startYear}</DataTableCell>
-                  <DataTableCell className="whitespace-normal">
-                    {dayLines.length === 0 ? (
-                      <span className="text-muted-foreground">keine</span>
-                    ) : (
-                      dayLines.map((line) => <div key={line}>{line}</div>)
-                    )}
-                  </DataTableCell>
-                  <DataTableCell className="text-right font-mono tabular-nums">
-                    {schoolClass.apprenticeCount}
-                  </DataTableCell>
-                  <DataTableCell>
-                    <ActiveBadge active={schoolClass.active} />
-                  </DataTableCell>
-                  <DataTableCell className="py-1.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="xs" onClick={() => openDays(schoolClass)}>
-                        Schultage
-                      </Button>
-                      <Button variant="ghost" size="xs" onClick={() => openEdit(schoolClass)}>
-                        Bearbeiten
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => openDelete(schoolClass)}
-                      >
-                        Löschen
-                      </Button>
-                    </div>
-                  </DataTableCell>
+            groups.map((group) => (
+              <Fragment key={group.key}>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableCell colSpan={3} className="py-1.5 text-xs font-medium text-muted-foreground">
+                    {group.label}
+                    <span className="ms-2 font-mono tabular-nums">{group.classes.length}</span>
+                  </TableCell>
                 </TableRow>
-              );
-            })
+                {group.classes.map((schoolClass) => {
+                  const href = `/berufsschulen/${schoolId}/klassen/${schoolClass.id}`;
+                  const dayLines = formatClassDays(schoolClass.days);
+                  return (
+                    <LinkRow key={schoolClass.id} href={href}>
+                      <DataTableCell>
+                        <Link
+                          href={href}
+                          className="font-mono font-medium outline-none hover:underline focus-visible:underline"
+                        >
+                          {schoolClass.code}
+                        </Link>
+                      </DataTableCell>
+                      <DataTableCell className="whitespace-normal">
+                        {dayLines.length === 0 ? (
+                          <span className="text-muted-foreground">keine</span>
+                        ) : (
+                          dayLines.map((line) => <div key={line}>{line}</div>)
+                        )}
+                      </DataTableCell>
+                      <DataTableCell className="text-right font-mono tabular-nums">
+                        {schoolClass.apprenticeCount}
+                      </DataTableCell>
+                    </LinkRow>
+                  );
+                })}
+              </Fragment>
+            ))
           )}
         </TableBody>
       </DataTable>
 
-      <SchoolClassDialog
-        open={classDialogOpen}
-        onOpenChange={setClassDialogOpen}
-        schoolId={school.id}
-        schoolClass={editTarget}
-      />
-      {daysTarget ? (
-        <SchoolDaysDialog open={daysDialogOpen} onOpenChange={setDaysDialogOpen} schoolClass={daysTarget} />
-      ) : null}
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={deleteTarget ? `Klasse «${deleteTarget.code}» löschen?` : "Klasse löschen?"}
-        description="Die Klasse und ihre Schultage werden dauerhaft gelöscht. Solange Lernende zugeordnet sind, ist das nicht möglich."
-        onConfirm={handleDelete}
-      />
-    </div>
+      <SchoolClassDialog open={creating} onOpenChange={setCreating} schoolId={schoolId} />
+    </section>
   );
 }

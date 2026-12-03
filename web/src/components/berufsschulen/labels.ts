@@ -15,7 +15,7 @@ function shortWeekday(weekday: number): string {
   return WEEKDAY_SHORT_LABELS[weekday as Weekday] ?? String(weekday);
 }
 
-/** One line per school year, oldest first: `2026/27: Di, Do (abends)`. Empty when the class has no days. */
+/** One line per school year, oldest first: `2026/27: Di, Do`. Empty when the class has no days. */
 export function formatClassDays(days: SchoolClassDay[]): string[] {
   const byYear = new Map<number, SchoolClassDay[]>();
   for (const day of days) {
@@ -26,9 +26,7 @@ export function formatClassDays(days: SchoolClassDay[]): string[] {
   return [...byYear.entries()]
     .sort(([a], [b]) => a - b)
     .map(([year, list]) => {
-      const parts = [...list]
-        .sort((a, b) => a.weekday - b.weekday)
-        .map((day) => `${shortWeekday(day.weekday)}${day.evening ? " (abends)" : ""}`);
+      const parts = [...list].sort((a, b) => a.weekday - b.weekday).map((day) => shortWeekday(day.weekday));
       return `${formatSchoolYear(year)}: ${parts.join(", ")}`;
     });
 }

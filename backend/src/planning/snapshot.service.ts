@@ -425,7 +425,7 @@ export class SnapshotService {
       schools: byId(
         schools.map((s) => ({
           id: s.id,
-          name: s.shortName,
+          name: s.name,
           nearestLocationId: s.nearestLocationId,
           language: s.language,
         })),

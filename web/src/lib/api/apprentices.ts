@@ -15,7 +15,7 @@ export type ApprenticeRow = {
   track: Track;
   status: ApprenticeStatus;
   cohort: { id: string; label: string };
-  vocationalSchool: { id: string; shortName: string; name: string };
+  vocationalSchool: { id: string; name: string };
   schoolClass: { id: string; code: string } | null;
 };
 
@@ -83,9 +83,7 @@ export type ApprenticeFilters = ListPageParams & {
 export const APPRENTICES_PATH = "/apprentices";
 
 /** The filters as API query parameters (also for «Gefilterte Ansicht exportieren»). */
-export function apprenticeQuery(
-  filters: ApprenticeFilters = {},
-): Record<string, string | number | undefined> {
+export function apprenticeQuery(filters: ApprenticeFilters = {}): Record<string, string | number | undefined> {
   return { ...filters };
 }
 
@@ -97,9 +95,7 @@ export function listApprentices(
   filters: ApprenticeFilters = {},
   fetcher: ApiFetcher = apiFetch,
 ): Promise<ApprenticeRow[]> {
-  return fetcher<ApprenticeRow[]>(
-    withQuery(APPRENTICES_PATH, apprenticeQuery(filters)),
-  );
+  return fetcher<ApprenticeRow[]>(withQuery(APPRENTICES_PATH, apprenticeQuery(filters)));
 }
 
 /** One page of Lernende with the total number of matches. */
@@ -107,25 +103,16 @@ export function listApprenticesPage(
   filters: ApprenticeFilters,
   fetcher: ApiFetcher = apiFetch,
 ): Promise<Page<ApprenticeRow>> {
-  return fetchPage<ApprenticeRow>(
-    withQuery(APPRENTICES_PATH, apprenticeQuery(filters)),
-    fetcher,
-  );
+  return fetchPage<ApprenticeRow>(withQuery(APPRENTICES_PATH, apprenticeQuery(filters)), fetcher);
 }
 
 /** One Lernende/r with all Stammdaten; throws `ApiError` 404 when the id does not exist. */
-export function getApprentice(
-  id: string,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<Apprentice> {
+export function getApprentice(id: string, fetcher: ApiFetcher = apiFetch): Promise<Apprentice> {
   return fetcher<Apprentice>(`/apprentices/${encodeURIComponent(id)}`);
 }
 
 /** Planner and admin only: enters a Lernende/r by hand; the creation starts its history. */
-export function createApprentice(
-  dto: CreateApprentice,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<Apprentice> {
+export function createApprentice(dto: CreateApprentice, fetcher: ApiFetcher = apiFetch): Promise<Apprentice> {
   return fetcher<Apprentice>(APPRENTICES_PATH, { method: "POST", body: dto });
 }
 
@@ -142,11 +129,6 @@ export function updateApprentice(
 }
 
 /** Planner and admin only: the audited corrections of one Lernende/r, newest first. */
-export function getApprenticeHistory(
-  id: string,
-  fetcher: ApiFetcher = apiFetch,
-): Promise<ApprenticeHistoryEntry[]> {
-  return fetcher<ApprenticeHistoryEntry[]>(
-    `/apprentices/${encodeURIComponent(id)}/history`,
-  );
+export function getApprenticeHistory(id: string, fetcher: ApiFetcher = apiFetch): Promise<ApprenticeHistoryEntry[]> {
+  return fetcher<ApprenticeHistoryEntry[]>(`/apprentices/${encodeURIComponent(id)}/history`);
 }

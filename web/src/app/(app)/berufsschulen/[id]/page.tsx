@@ -3,19 +3,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
-import { HolidaysPanel } from "@/components/berufsschulen/holidays-panel";
 import { SchoolActions } from "@/components/berufsschulen/school-actions";
-import { SchoolClassesPanel } from "@/components/berufsschulen/school-classes-panel";
-import { ActiveBadge, MetaItem, MetaList, UrlTabs } from "@/components/data";
+import { SchoolClassesPanel, WITHOUT_LEARNERS, type ClassGroup } from "@/components/berufsschulen/school-classes-panel";
+import { ActiveBadge, MetaItem, MetaList } from "@/components/data";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { listLocations } from "@/lib/api/locations";
 import { ApiError, serverApiFetch } from "@/lib/api/server";
-import { getVocationalSchool, listSchoolHolidays } from "@/lib/api/vocational-schools";
-import { LANGUAGE_LABELS, formatAddress } from "@/lib/format";
+import { getVocationalSchool, type SchoolClass } from "@/lib/api/vocational-schools";
+import { LANGUAGE_LABELS } from "@/lib/format";
+import { first, type SearchParams } from "@/lib/list-params";
 
 type BerufsschuleDetailPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
 };
 
 /** One request per render: `generateMetadata` and the page share the result. */
@@ -24,6 +25,34 @@ const loadSchool = cache((id: string) => getVocationalSchool(id, serverApiFetch)
 /** 404 for an unknown id, 400 for a malformed one: both are «Nicht gefunden» for the user. */
 function isMissing(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 404 || error.status === 400);
+}
+
+/** Lower case without accents, so «lof» finds «LÖF». */
+function normalize(text: string): string {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/**
+ * The classes grouped by Jahrgang, newest first; classes without learners (mostly old classes
+ * from the import) come last as «Ohne Lernende».
+ */
+function groupByCohort(classes: SchoolClass[]): ClassGroup[] {
+  const groups = new Map<string, ClassGroup>();
+  for (const schoolClass of classes) {
+    const key = schoolClass.cohort?.id ?? WITHOUT_LEARNERS;
+    const group = groups.get(key) ?? {
+      key,
+      label: schoolClass.cohort?.label ?? "Ohne Lernende",
+      classes: [],
+    };
+    group.classes.push(schoolClass);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((a, b) => {
+    if (a.key === WITHOUT_LEARNERS) return 1;
+    if (b.key === WITHOUT_LEARNERS) return -1;
+    return b.label.localeCompare(a.label, "de");
+  });
 }
 
 export async function generateMetadata({ params }: BerufsschuleDetailPageProps): Promise<Metadata> {
@@ -36,8 +65,13 @@ export async function generateMetadata({ params }: BerufsschuleDetailPageProps):
   }
 }
 
-export default async function BerufsschuleDetailPage({ params }: BerufsschuleDetailPageProps) {
+/**
+ * `/berufsschulen/[id]`: what planning reads of the school (language, ÜK-Standort) and its classes,
+ * searchable by code (`?q=`) and filterable by Jahrgang (`?jahrgang=<cohort id>|ohne`).
+ */
+export default async function BerufsschuleDetailPage({ params, searchParams }: BerufsschuleDetailPageProps) {
   const { id } = await params;
+  const query = await searchParams;
   const [school, locations] = await Promise.all([
     loadSchool(id).catch((error: unknown) => {
       if (isMissing(error)) return null;
@@ -46,11 +80,23 @@ export default async function BerufsschuleDetailPage({ params }: BerufsschuleDet
     listLocations(undefined, serverApiFetch),
   ]);
   if (!school) notFound();
-  const holidays = await listSchoolHolidays(school.id, serverApiFetch);
   // The ÜK-Standort picker only needs id, name and the ÜK flag.
   const locationOptions = locations.map(({ id: locationId, name, hostsUk }) => ({ id: locationId, name, hostsUk }));
 
-  const address = formatAddress(school);
+  const allGroups = groupByCohort(school.classes);
+  const cohortOptions = allGroups.map((group) => ({
+    value: group.key,
+    label: group.label,
+  }));
+  const search = normalize(first(query.q)?.trim() ?? "");
+  const cohort = first(query.jahrgang);
+  const groups = allGroups
+    .filter((group) => !cohort || group.key === cohort)
+    .map((group) => ({
+      ...group,
+      classes: search ? group.classes.filter((c) => normalize(c.code).includes(search)) : group.classes,
+    }))
+    .filter((group) => group.classes.length > 0);
 
   return (
     <>
@@ -68,23 +114,16 @@ export default async function BerufsschuleDetailPage({ params }: BerufsschuleDet
       <Card size="sm">
         <CardContent>
           <MetaList>
-            <MetaItem label="Kurzname">{school.shortName}</MetaItem>
-            <MetaItem label="Sprache">{LANGUAGE_LABELS[school.language]}</MetaItem>
+            <MetaItem label="Unterrichtssprache">{LANGUAGE_LABELS[school.language]}</MetaItem>
             <MetaItem label="ÜK-Standort">
               <Link href={`/standorte/${school.nearestLocation.id}`} className="hover:underline">
                 {school.nearestLocation.name}
               </Link>
             </MetaItem>
-            {address ? <MetaItem label="Adresse">{address}</MetaItem> : null}
-            {school.contactName || school.contactEmail ? (
-              <MetaItem label="Kontakt">
-                {school.contactName}
-                {school.contactName && school.contactEmail ? " · " : null}
-                {school.contactEmail}
-              </MetaItem>
-            ) : null}
             <MetaItem label="Lernende">
-              <span className="font-mono tabular-nums">{school.apprenticeCount}</span>
+              <Link href={`/lernende?schule=${school.id}`} className="font-mono tabular-nums hover:underline">
+                {school.apprenticeCount}
+              </Link>
             </MetaItem>
             <MetaItem label="Status">
               <ActiveBadge active={school.active} />
@@ -93,29 +132,11 @@ export default async function BerufsschuleDetailPage({ params }: BerufsschuleDet
         </CardContent>
       </Card>
 
-      <UrlTabs
-        tabs={[
-          {
-            value: "klassen",
-            label: (
-              <>
-                Klassen
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">{school.classes.length}</span>
-              </>
-            ),
-            content: <SchoolClassesPanel school={school} />,
-          },
-          {
-            value: "ferien",
-            label: (
-              <>
-                Ferien
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">{holidays.length}</span>
-              </>
-            ),
-            content: <HolidaysPanel schoolId={school.id} holidays={holidays} />,
-          },
-        ]}
+      <SchoolClassesPanel
+        schoolId={school.id}
+        groups={groups}
+        total={school.classes.length}
+        cohortOptions={cohortOptions}
       />
     </>
   );

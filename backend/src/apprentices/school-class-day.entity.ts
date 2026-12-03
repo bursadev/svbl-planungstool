@@ -31,7 +31,4 @@ export class SchoolClassDay extends BaseEntity {
   /** ISO weekday, Monday = 1. */
   @Column('smallint')
   weekday: number;
-
-  @Column({ type: 'boolean', default: false })
-  evening: boolean;
 }
